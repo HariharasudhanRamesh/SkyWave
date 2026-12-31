@@ -16,7 +16,8 @@ data class SupabaseReleaseInfo(
     val versionCode: Int,
     val downloadUrl: String,
     val releaseNotes: String,
-    val publishedAt: String
+    val publishedAt: String,
+    val forceUpdate: Boolean = false
 )
 
 data class SupabaseGenre(
@@ -65,13 +66,19 @@ class SupabaseClient(
     }
 
     /**
-     * Fetches the latest published release metadata from public.app_releases.
+     * Fetches the latest published release metadata from public.app_releases,
+     * bypassing stale HTTP caches.
      */
     suspend fun fetchLatestAppRelease(flavor: String = "vivoOrigin"): Result<SupabaseReleaseInfo?> = withContext(Dispatchers.IO) {
         if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
         runCatching {
-            val url = "$baseUrl/rest/v1/app_releases?select=version_name,version_code,download_url,apk_url,release_notes,published_at,created_at&flavor=eq.$flavor&is_latest=eq.true&order=version_code.desc&limit=1"
-            val req = baseRequest(url).get().build()
+            val bust = System.currentTimeMillis()
+            val url = "$baseUrl/rest/v1/app_releases?select=version_name,version_code,download_url,apk_url,release_notes,published_at,created_at&flavor=eq.$flavor&is_latest=eq.true&order=version_code.desc&limit=1&_t=$bust"
+            val req = baseRequest(url)
+                .header("Cache-Control", "no-cache, no-store")
+                .header("Pragma", "no-cache")
+                .get()
+                .build()
             okHttpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
                 val body = resp.body?.string().orEmpty()
@@ -83,10 +90,64 @@ class SupabaseClient(
                     versionCode = obj.optInt("version_code", 0),
                     downloadUrl = resolvedUrl,
                     releaseNotes = obj.optString("release_notes"),
-                    publishedAt = obj.optString("created_at").ifBlank { obj.optString("published_at") }
+                    publishedAt = obj.optString("created_at").ifBlank { obj.optString("published_at") },
+                    forceUpdate = obj.optBoolean("is_force_update", false)
                 )
             }
         }
+    }
+
+    /**
+     * Robust dual-source update check: checks Supabase app_releases first,
+     * and falls back to the public GitHub Releases API so users always see new updates.
+     */
+    suspend fun fetchLatestAppReleaseWithFallback(flavor: String = "vivoOrigin"): Result<SupabaseReleaseInfo?> =
+        withContext(Dispatchers.IO) {
+            val supa = fetchLatestAppRelease(flavor).getOrNull()
+            val gh = fetchLatestFromGitHubReleases().getOrNull()
+            val winner = when {
+                supa != null && gh != null -> if (gh.versionCode > supa.versionCode) gh else supa
+                supa != null -> supa
+                else -> gh
+            }
+            if (winner != null) Result.success(winner)
+            else Result.failure(IllegalStateException("Unable to check for updates"))
+        }
+
+    private fun fetchLatestFromGitHubReleases(): Result<SupabaseReleaseInfo?> = runCatching {
+        val req = Request.Builder()
+            .url("https://api.github.com/repos/HariharasudhanRamesh/SkyWave/releases/latest?_t=${System.currentTimeMillis()}")
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "SkyWave-Android/${BuildConfig.VERSION_NAME}")
+            .header("Cache-Control", "no-cache")
+            .get()
+            .build()
+        okHttpClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("GitHub HTTP ${resp.code}")
+            val json = JSONObject(resp.body?.string().orEmpty())
+            val tag = json.optString("tag_name").trimStart('v', 'V')
+            if (tag.isBlank()) return@use null
+            val assets = json.optJSONArray("assets")
+            val apkUrl = if (assets != null && assets.length() > 0) {
+                assets.optJSONObject(0)?.optString("browser_download_url").orEmpty()
+            } else BuildConfig.GITHUB_DOWNLOAD_URL
+            val semCode = parseVersionToCode(tag)
+            SupabaseReleaseInfo(
+                versionName = "SkyWave-$tag",
+                versionCode = semCode,
+                downloadUrl = apkUrl.ifBlank { BuildConfig.GITHUB_DOWNLOAD_URL },
+                releaseNotes = json.optString("body").ifBlank { "A new version of SkyWave is available." },
+                publishedAt = json.optString("published_at")
+            )
+        }
+    }
+
+    private fun parseVersionToCode(version: String): Int {
+        val parts = version.replace(Regex("[^0-9.]"), "").split(".").mapNotNull { it.toIntOrNull() }
+        val major = parts.getOrElse(0) { 0 }
+        val minor = parts.getOrElse(1) { 0 }
+        val patch = parts.getOrElse(2) { 0 }
+        return major * 100 + minor * 10 + patch
     }
 
     /**
