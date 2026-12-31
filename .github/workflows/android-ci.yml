@@ -1,17 +1,18 @@
-name: Android CI
+name: Android CI & Release
 
 on:
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ "main" ]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
-    name: Build Debug APK & Verify
+    name: Build SkyWave APK & Publish Release
     runs-on: ubuntu-latest
 
     steps:
@@ -27,7 +28,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Create debug keystore for CI build
+      - name: Create debug keystore for build
         run: |
           keytool -genkeypair -v \
             -keystore debug.keystore \
@@ -39,13 +40,22 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Build Debug APK
+      - name: Build APK
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk SkyWave.apk
 
       - name: Upload SkyWave APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: SkyWave-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: SkyWave.apk
+
+      - name: Publish GitHub Release on Tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: SkyWave.apk
+          generate_release_notes: true
+          make_latest: "true"
