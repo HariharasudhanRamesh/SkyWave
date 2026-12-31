@@ -181,9 +181,14 @@ class SupabaseClient(
 
     /**
      * Signs up a new user using Supabase Auth email/password flow.
+     * Passes explicit redirect_to so confirmation emails NEVER fall back to localhost:3000.
      * Returns null session if email confirmation is required by project settings.
      */
-    suspend fun signUpWithPassword(email: String, password: String): Result<SupabaseAuthSession?> =
+    suspend fun signUpWithPassword(
+        email: String,
+        password: String,
+        redirectTo: String = DEFAULT_AUTH_REDIRECT_URL
+    ): Result<SupabaseAuthSession?> =
         withContext(Dispatchers.IO) {
             if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
             runCatching {
@@ -191,7 +196,8 @@ class SupabaseClient(
                     put("email", email.trim())
                     put("password", password)
                 }
-                val req = baseRequest("$baseUrl/auth/v1/signup")
+                val encodedRedirect = java.net.URLEncoder.encode(redirectTo, "UTF-8")
+                val req = baseRequest("$baseUrl/auth/v1/signup?redirect_to=$encodedRedirect")
                     .post(payload.toString().toRequestBody(jsonMediaType))
                     .build()
                 okHttpClient.newCall(req).execute().use { resp ->
@@ -209,6 +215,31 @@ class SupabaseClient(
                 }
             }
         }
+
+    /**
+     * Fetches the authenticated user's profile info (id, email) from an access token
+     * obtained via deep-link email confirmation callback.
+     */
+    suspend fun fetchUserFromToken(accessToken: String): Result<Pair<String, String>> =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+            runCatching {
+                val req = baseRequest("$baseUrl/auth/v1/user", bearerToken = accessToken).get().build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    val body = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                    val obj = JSONObject(body)
+                    val id = obj.optString("id").ifBlank { error("Missing user ID") }
+                    val email = obj.optString("email")
+                    id to email
+                }
+            }
+        }
+
+    companion object {
+        const val DEFAULT_AUTH_REDIRECT_URL = "https://hariharasudhanramesh.github.io/SkyWave/auth-callback.html"
+        const val APP_DEEP_LINK_REDIRECT = "skywave://auth-callback"
+    }
 
     /**
      * Signs in an existing user using Supabase Auth email/password flow.
