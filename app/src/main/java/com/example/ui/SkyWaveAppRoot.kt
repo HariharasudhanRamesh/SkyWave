@@ -603,6 +603,7 @@ fun SkyWaveAppRoot(
                     onBandChange = { idx, db -> viewModel.setEqBand(idx, db) },
                     onBassChange = { viewModel.setBassBoost(it) },
                     onVirtualizerChange = { viewModel.setVirtualizer(it) },
+                    onLoudnessBoostChange = { viewModel.setLoudnessBoost(it) },
                     onCrossfadeChange = { viewModel.setCrossfadeSeconds(it) },
                     onGaplessChange = { viewModel.setGapless(it) },
                     onNormalizeChange = { viewModel.setNormalize(it) }
