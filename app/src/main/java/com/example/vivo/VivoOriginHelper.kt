@@ -151,7 +151,7 @@ object VivoOriginHelper {
 
         val extras = Bundle().apply {
             putString("android.substName", context.getString(R.string.app_name))
-            putInt("vivo.summaryIconRes", R.mipmap.ic_launcher_round)
+            putInt("vivo.summaryIconRes", android.R.drawable.ic_media_play)
             putBoolean("vivo.isLiveCapsule", true)
             putBoolean("vivo.media.capsule.enabled", true)
             putString("vivo.media.capsule.title", title)
@@ -162,7 +162,7 @@ object VivoOriginHelper {
             putLong("vivo.media.capsule.positionMs", positionMs)
             putLong("vivo.media.capsule.durationMs", durationMs)
             putBoolean("android.requestPromotedOngoing", isPlaying)
-            putInt("android.colorized", 0xFF0EA5E9.toInt())
+            putBoolean("android.colorized", true)
         }
         builder.addExtras(extras)
         builder.setCategory(NotificationCompat.CATEGORY_TRANSPORT)
