@@ -986,13 +986,43 @@ class InnerTubeClient(
     private suspend fun fetchDirectSaavnSong(queryOrId: String, isId: Boolean, quality: AudioQuality): StreamFormat? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val url = if (isId) {
-                    "https://www.jiosaavn.com/api.php?__call=song.getDetails&_format=json&_marker=0&api_version=4&ctx=web6dot0&pids=${encodeQuery(queryOrId)}"
+                // Step 1: If searching by query, use live-verified autocomplete.get (search.getResults returns empty)
+                val targetPid = if (isId) {
+                    queryOrId
                 } else {
-                    "https://www.jiosaavn.com/api.php?__call=search.getResults&_format=json&_marker=0&api_version=4&ctx=web6dot0&q=${encodeQuery(queryOrId.trim())}&n=3"
+                    val autoUrl = "https://www.jiosaavn.com/api.php?__call=autocomplete.get&_format=json&_marker=0&cc=in&includeMetaTags=1&query=${encodeQuery(queryOrId.trim())}"
+                    val autoReq = Request.Builder()
+                        .url(autoUrl)
+                        .header("User-Agent", userAgentWeb)
+                        .header("Accept", "application/json")
+                        .build()
+                    val autoBody = okHttpClient.newCall(autoReq).execute().use { resp ->
+                        if (!resp.isSuccessful) {
+                            StreamDiagnosticsLog.record("", queryOrId, "SAAVN_AUTO", "jiosaavn.com", resp.code, "HTTP ${resp.code}", false)
+                            return@use ""
+                        }
+                        resp.body?.string().orEmpty()
+                    }
+                    if (autoBody.isBlank()) return@runCatching null
+                    val autoJson = JSONObject(autoBody)
+                    val songId = autoJson.optJSONObject("songs")?.optJSONArray("data")?.optJSONObject(0)?.optString("id").orEmpty()
+                    val albumPid = autoJson.optJSONObject("albums")?.optJSONArray("data")?.optJSONObject(0)
+                        ?.optJSONObject("more_info")?.optString("song_pids")?.substringBefore(",")?.trim().orEmpty()
+                    val topPid = autoJson.optJSONObject("topquery")?.optJSONArray("data")?.optJSONObject(0)
+                        ?.optJSONObject("more_info")?.optString("song_pids")?.substringBefore(",")?.trim().orEmpty()
+                    val topSongId = autoJson.optJSONObject("topquery")?.optJSONArray("data")?.optJSONObject(0)
+                        ?.takeIf { it.optString("type") == "song" }?.optString("id").orEmpty()
+                    listOf(songId, topSongId, albumPid, topPid).firstOrNull { it.isNotBlank() }.orEmpty()
                 }
+                if (targetPid.isBlank()) {
+                    StreamDiagnosticsLog.record("", queryOrId, "SAAVN_AUTO", "jiosaavn.com", 200, "No song PID matched", false)
+                    return@runCatching null
+                }
+
+                // Step 2: Fetch full song details (contains encrypted_media_url) via song.getDetails
+                val detailUrl = "https://www.jiosaavn.com/api.php?__call=song.getDetails&_format=json&_marker=0&pids=${encodeQuery(targetPid)}"
                 val req = Request.Builder()
-                    .url(url)
+                    .url(detailUrl)
                     .header("User-Agent", userAgentWeb)
                     .header("Accept", "application/json")
                     .build()
@@ -1003,22 +1033,20 @@ class InnerTubeClient(
                     }
                     val body = resp.body?.string().orEmpty()
                     val json = JSONObject(body)
-                    val songObj = if (isId) {
-                        json.optJSONObject("songs")?.optJSONObject(queryOrId)
-                            ?: json.optJSONObject(queryOrId)
-                            ?: json.optJSONArray("songs")?.optJSONObject(0)
-                    } else {
-                        json.optJSONArray("results")?.optJSONObject(0)
-                    } ?: return@use null
-                    val enc = songObj.optJSONObject("more_info")?.optString("encrypted_media_url").orEmpty()
-                        .ifBlank { songObj.optString("encrypted_media_url") }
+                    val songObj = json.optJSONObject(targetPid)
+                        ?: json.optJSONObject("songs")?.optJSONObject(targetPid)
+                        ?: json.keys().asSequence().mapNotNull { json.optJSONObject(it) }.firstOrNull()
+                        ?: return@use null
+                    val enc = songObj.optString("encrypted_media_url")
+                        .ifBlank { songObj.optJSONObject("more_info")?.optString("encrypted_media_url").orEmpty() }
                     val targetKbps = when (quality) {
                         AudioQuality.DATA_SAVER -> 96
                         AudioQuality.STANDARD -> 160
                         AudioQuality.HIGH, AudioQuality.LOSSLESS_PREF -> 320
                     }
                     val streamUrl = decryptSaavnUrl(enc, targetKbps) ?: return@use null
-                    StreamDiagnosticsLog.record("", queryOrId, "SAAVN_DIRECT", "jiosaavn.com", 200, "Decrypted ${targetKbps}k AAC", true)
+                    val matchedTitle = songObj.optString("song").ifBlank { queryOrId }
+                    StreamDiagnosticsLog.record("", matchedTitle, "SAAVN_DIRECT", "jiosaavn.com", 200, "Decrypted ${targetKbps}k AAC (pid=$targetPid)", true)
                     StreamFormat(
                         url = streamUrl,
                         mimeType = "audio/mp4",
@@ -1038,36 +1066,45 @@ class InnerTubeClient(
         val enc = encodeQuery(query.trim())
         runCatching {
             val req = Request.Builder()
-                .url("https://www.jiosaavn.com/api.php?__call=search.getResults&_format=json&_marker=0&api_version=4&ctx=web6dot0&q=$enc&n=15")
+                .url("https://www.jiosaavn.com/api.php?__call=autocomplete.get&_format=json&_marker=0&cc=in&includeMetaTags=1&query=$enc")
                 .header("User-Agent", userAgentWeb)
                 .header("Accept", "application/json")
                 .build()
             okHttpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use emptyList()
                 val json = JSONObject(resp.body?.string() ?: return@use emptyList())
-                val results = json.optJSONArray("results") ?: return@use emptyList()
-                buildList {
-                    for (i in 0 until results.length()) {
-                        val obj = results.optJSONObject(i) ?: continue
-                        val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
-                        val name = obj.optString("title").ifBlank { obj.optString("name") }
-                            .replace("&quot;", "\"").replace("&amp;", "&")
-                        val artistStr = obj.optString("subtitle")
-                            .ifBlank { obj.optJSONObject("more_info")?.optJSONObject("artistMap")?.optJSONArray("primary_artists")?.let { arr ->
-                                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name") }.joinToString(", ")
-                            }.orEmpty() }
-                        val thumb = obj.optString("image").replace("150x150", "500x500").replace("50x50", "500x500")
-                        val album = obj.optJSONObject("more_info")?.optString("album").orEmpty()
-                        val dur = obj.optJSONObject("more_info")?.optString("duration")?.toLongOrNull() ?: 0L
-                        if (name.isNotBlank()) {
+                val pids = linkedSetOf<String>()
+                json.optJSONObject("songs")?.optJSONArray("data")?.let { arr ->
+                    for (i in 0 until arr.length()) arr.optJSONObject(i)?.optString("id")?.takeIf { it.isNotBlank() }?.let(pids::add)
+                }
+                json.optJSONObject("albums")?.optJSONArray("data")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        arr.optJSONObject(i)?.optJSONObject("more_info")?.optString("song_pids")
+                            ?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() }?.take(3)?.forEach(pids::add)
+                    }
+                }
+                if (pids.isEmpty()) return@use emptyList()
+                val detailReq = Request.Builder()
+                    .url("https://www.jiosaavn.com/api.php?__call=song.getDetails&_format=json&_marker=0&pids=${encodeQuery(pids.take(12).joinToString(","))}")
+                    .header("User-Agent", userAgentWeb)
+                    .header("Accept", "application/json")
+                    .build()
+                okHttpClient.newCall(detailReq).execute().use { dResp ->
+                    if (!dResp.isSuccessful) return@use emptyList()
+                    val dJson = JSONObject(dResp.body?.string() ?: return@use emptyList())
+                    buildList {
+                        for (pid in pids.take(12)) {
+                            val obj = dJson.optJSONObject(pid) ?: continue
+                            val name = obj.optString("song").replace("&quot;", "\"").replace("&amp;", "&")
+                            if (name.isBlank()) continue
                             add(
                                 TrackItem(
-                                    id = "saavn_$id",
+                                    id = "saavn_$pid",
                                     title = name,
-                                    artist = artistStr.ifBlank { "Saavn" },
-                                    album = album,
-                                    thumbnailUrl = thumb,
-                                    durationSec = dur,
+                                    artist = obj.optString("primary_artists").ifBlank { obj.optString("singers") }.ifBlank { "Saavn" },
+                                    album = obj.optString("album"),
+                                    thumbnailUrl = obj.optString("image").replace("150x150", "500x500").replace("50x50", "500x500"),
+                                    durationSec = obj.optString("duration").toLongOrNull() ?: 0L,
                                     isVideo = false,
                                     type = MediaItemType.SONG
                                 )
