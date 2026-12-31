@@ -728,6 +728,7 @@ fun SkyWaveAppRoot(
     val updateContext = androidx.compose.ui.platform.LocalContext.current
     var availableUpdate by remember { mutableStateOf<SupabaseReleaseInfo?>(null) }
     LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(1500L) // Keep startup frame completely jank-free
         val supabase = SupabaseClient()
         supabase.fetchLatestAppReleaseWithFallback(flavor = "vivoOrigin").onSuccess { release ->
             if (release != null && release.versionCode > BuildConfig.VERSION_CODE && release.downloadUrl.isNotBlank()) {
