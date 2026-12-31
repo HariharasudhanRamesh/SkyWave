@@ -97,7 +97,7 @@ enum class SettingsCategory(
     INTEGRATIONS("Integrations", Icons.Filled.Hub, "lastfm listenbrainz scrobble discord rpc token verify"),
     NOTIFICATIONS("Notifications & Privacy", Icons.Filled.Notifications, "notification wavy privacy local only diagnostic log"),
     EXPERIMENTAL("Experimental", Icons.Filled.Science, "experimental gpu blur early lyrics infinite radio precache"),
-    BACKUP("Data, Downloads & Backup", Icons.Filled.Backup, "backup restore json cookie free m3u m3u8 csv import export local folder saf storage cache"),
+    BACKUP("Data, Downloads & Backup", Icons.Filled.Backup, "backup restore json youtube spotify playlist import export local folder saf storage cache"),
     LANGUAGE("Language", Icons.Filled.Language, "language english tamil தமிழ் locale"),
     DIAGNOSTICS("About & Diagnostics", Icons.Filled.Info, "about version diagnostics stream log codec signal path report")
 }
@@ -132,6 +132,7 @@ private val SETTINGS_SEARCH_INDEX = listOf(
     SettingsSearchEntry("Wavy Notification & Privacy Mode", "Notifications & Privacy", SettingsCategory.NOTIFICATIONS),
     SettingsSearchEntry("GPU Blur & Infinite Radio Refill", "Experimental", SettingsCategory.EXPERIMENTAL),
     SettingsSearchEntry("Cookie-Free JSON Backup & Restore", "Data & Backup", SettingsCategory.BACKUP),
+    SettingsSearchEntry("Import YouTube / Spotify Playlist (Online)", "Data & Backup", SettingsCategory.BACKUP),
     SettingsSearchEntry("Import M3U / M3U8 / CSV Playlist", "Data & Backup", SettingsCategory.BACKUP),
     SettingsSearchEntry("Local Music Folder (Zero-Permission SAF)", "Data & Backup", SettingsCategory.BACKUP),
     SettingsSearchEntry("Language (English / தமிழ்)", "Language", SettingsCategory.LANGUAGE),
