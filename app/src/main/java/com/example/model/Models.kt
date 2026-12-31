@@ -258,7 +258,18 @@ enum class HapticStrength(val label: String, val amplitude: Int) {
 
 enum class AppLanguage(val code: String, val label: String) {
     EN("en", "English"),
-    TA("ta", "தமிழ் (Tamil)")
+    TA("ta", "தமிழ் (Tamil)"),
+    HI("hi", "हिन्दी (Hindi)"),
+    TE("te", "తెలుగు (Telugu)"),
+    ML("ml", "മലയാളം (Malayalam)"),
+    KN("kn", "ಕನ್ನಡ (Kannada)"),
+    BN("bn", "বাংলা (Bengali)"),
+    MR("mr", "मराठी (Marathi)"),
+    GU("gu", "ગુજરાતી (Gujarati)"),
+    PA("pa", "ਪੰਜਾਬੀ (Punjabi)"),
+    OR("or", "ଓଡ଼ିଆ (Odia)"),
+    AS("as", "অসমীয়া (Assamese)"),
+    UR("ur", "اردو (Urdu)")
 }
 
 enum class StatsRange(val label: String, val days: Int?) {
@@ -418,6 +429,10 @@ data class PlayerPreferences(
     val earlyLyricsAnimations: Boolean = true,
     val infiniteRadioRefill: Boolean = true,
     val aggressivePrecache: Boolean = false,
+    // Live Animated Background (40 curated themes)
+    val liveBgEnabled: Boolean = true,
+    val liveBgThemeId: String = "default_liquid_wave",
+    val liveBgOpacity: Float = 0.65f,
     // Language & Local SAF
     val appLanguage: AppLanguage = AppLanguage.EN,
     val localMusicTreeUri: String = ""
