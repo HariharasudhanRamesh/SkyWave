@@ -73,6 +73,21 @@ object UpdateNotificationHelper {
     private const val CHANNEL_UPDATES_ID = "skywave_updates_channel"
     private const val UPDATE_NOTIFICATION_ID = 4299
 
+    /**
+     * Strips raw markdown tokens (headings, bold, italics, inline code, link syntax)
+     * so release_notes always render cleanly inside the In-App Update Popup and notification.
+     */
+    fun formatCleanReleaseNotes(raw: String): String {
+        if (raw.isBlank()) return ""
+        return raw
+            .replace(Regex("(?m)^\\s*#{1,6}\\s*"), "")
+            .replace(Regex("\\[([^]]+)]\\([^)]+\\)"), "$1")
+            .replace(Regex("[*_`~]+"), "")
+            .replace(Regex("(?m)^\\s*[-*]\\s+"), "• ")
+            .replace(Regex("\\n{3,}"), "\n\n")
+            .trim()
+    }
+
     fun showUpdateNotification(context: Context, release: SupabaseReleaseInfo) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
@@ -111,7 +126,8 @@ object UpdateNotificationHelper {
             .setContentText("Tap to open SkyWave and install the update in-app.")
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    release.releaseNotes.ifBlank { "A new version of SkyWave is ready to install." }
+                    formatCleanReleaseNotes(release.releaseNotes)
+                        .ifBlank { "A new version of SkyWave is ready to install." }
                 )
             )
             .setContentIntent(pendingIntent)
@@ -309,7 +325,7 @@ fun AppUpdateAvailableSheet(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = release.releaseNotes,
+                        text = UpdateNotificationHelper.formatCleanReleaseNotes(release.releaseNotes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
