@@ -1,0 +1,16 @@
+{
+  "name": "SkyWave — Liquid Glass Music & Video Player",
+  "short_name": "SkyWave",
+  "description": "Free open-source Android YouTube Music & Video streaming player with Liquid Glass UI, +9 dB amplifier, Vivo Origin Island, and synced lyrics.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040716",
+  "theme_color": "#0ea5e9",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
