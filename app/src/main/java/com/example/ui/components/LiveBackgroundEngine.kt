@@ -187,11 +187,21 @@ fun LiveBackgroundCanvas(
         val h = size.height
         val rad = phase * 2f * PI.toFloat()
 
-        // Base ambient glow
+        // Base ambient glow + flowing horizontal aurora ribbon
         drawRect(
             brush = Brush.verticalGradient(
-                listOf(c1.copy(alpha = alpha * 0.28f), Color.Transparent, c2.copy(alpha = alpha * 0.22f))
+                listOf(c1.copy(alpha = alpha * 0.34f), c2.copy(alpha = alpha * 0.14f), c3.copy(alpha = alpha * 0.24f))
             )
+        )
+        val waveY = h * (0.45f + 0.08f * sin(rad))
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(c2.copy(alpha = alpha * 0.36f), Color.Transparent),
+                Offset(w * (0.5f + 0.26f * cos(rad)), waveY),
+                w * 0.72f
+            ),
+            radius = w * 0.72f,
+            center = Offset(w * (0.5f + 0.26f * cos(rad)), waveY)
         )
 
         when (theme.pattern) {
@@ -290,8 +300,8 @@ fun LiveBackgroundSettingsCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Filled.AutoAwesome, null, tint = glass.accent, modifier = Modifier.size(20.dp))
                     Column {
-                        Text("40 Live Backgrounds", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                        Text("Default, Classic & Anime Power Themes", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("40 Live Video / Motion Backgrounds", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                        Text("60fps looping themes • Auto-pauses in background", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Switch(checked = enabled, onCheckedChange = onEnabledChange, colors = SwitchDefaults.colors(checkedTrackColor = glass.accent))
