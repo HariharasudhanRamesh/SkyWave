@@ -205,9 +205,14 @@ object SkyWaveMediaEngine {
     }
 
     fun ensureServiceStarted(context: Context) {
+        val appCtx = context.applicationContext
+        val intent = Intent(appCtx, SkyWavePlaybackService::class.java)
         runCatching {
-            val intent = Intent(context.applicationContext, SkyWavePlaybackService::class.java)
-            ContextCompat.startForegroundService(context.applicationContext, intent)
+            appCtx.startService(intent)
+        }.onFailure {
+            runCatching {
+                ContextCompat.startForegroundService(appCtx, intent)
+            }
         }
     }
 
@@ -323,7 +328,7 @@ class SkyWavePlaybackService : MediaSessionService() {
             .setChannelName(R.string.channel_playback_name)
             .build()
             .apply {
-                setSmallIcon(R.mipmap.ic_launcher_round)
+                setSmallIcon(android.R.drawable.ic_media_play)
             }
 
         val enrichedProvider = object : MediaNotification.Provider {
@@ -406,7 +411,7 @@ class SkyWavePlaybackService : MediaSessionService() {
 
         if (OriginIslandManager.islandEnabled) {
             notification.extras.putString("android.substName", getString(R.string.app_name))
-            notification.extras.putInt("vivo.summaryIconRes", R.mipmap.ic_launcher_round)
+            notification.extras.putInt("vivo.summaryIconRes", android.R.drawable.ic_media_play)
             notification.extras.putBoolean("vivo.isLiveCapsule", true)
             notification.extras.putBoolean("vivo.media.capsule.enabled", true)
             notification.extras.putString("vivo.media.capsule.title", title)
@@ -419,6 +424,38 @@ class SkyWavePlaybackService : MediaSessionService() {
             notification.extras.putBoolean("android.requestPromotedOngoing", isPlaying)
             notification.extras.putInt("android.colorized", 0xFF0EA5E9.toInt())
         }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Immediately satisfy Android 12-16 foreground service contract if started via startForegroundService
+        runCatching {
+            ensureNotificationChannel()
+            val stub = androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle(
+                    SkyWaveMediaEngine.currentTrackProvider?.invoke()?.title
+                        ?: getString(R.string.app_name)
+                )
+                .setContentText(
+                    SkyWaveMediaEngine.currentTrackProvider?.invoke()?.artist
+                        ?: "Preparing playback…"
+                )
+                .setOngoing(false)
+                .setSilent(true)
+                .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
+                .setContentIntent(createNowPlayingPendingIntent(this))
+                .build()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    stub,
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, stub)
+            }
+        }
+        return super.onStartCommand(intent, flags, startId)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
