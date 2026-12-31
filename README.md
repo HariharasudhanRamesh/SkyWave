@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v1.3.0 — Vibrant Liquid Glass Music & Video Streaming" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v1.7.2 — Vibrant Liquid Glass Music & Video Streaming" />
 
 <br/>
 
@@ -10,13 +10,13 @@
 
 # **SkyWave 🌊✨**
 ### **The Next-Gen Colourful Liquid Glass Music & Video Player for Android**
-*Fast YouTube Music & Synced Video · Direct 320k AAC · +9 dB Audio Amplifier · Vivo Origin / Notch Island · Supabase Auto-Updater*
+*13 Indian Languages · 40 Live Anime & Classic Backgrounds · YT/Spotify Import · +9 dB Amplifier · Origin Island · In-Place Updates*
 
 <br/>
 
 [![Latest Release](https://img.shields.io/github/v/release/HariharasudhanRamesh/SkyWave?style=for-the-badge&logo=github&color=38BDF8&labelColor=0F172A&label=RELEASE)](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest)
 [![Direct APK](https://img.shields.io/badge/DOWNLOAD-SkyWave.apk-0EA5E9?style=for-the-badge&logo=android&logoColor=white&labelColor=0F172A)](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk)
-[![Live Website](https://img.shields.io/badge/WEBSITE-LIVE_ON_VERCEL-EC4899?style=for-the-badge&logo=vercel&logoColor=white&labelColor=0F172A)](https://skywave-app-hari-4687.vercel.app)
+[![Live Website](https://img.shields.io/badge/WEBSITE-LIVE_ON_VERCEL-EC4899?style=for-the-badge&logo=vercel&logoColor=white&labelColor=0F172A)](https://skywave-app.vercel.app)
 [![License](https://img.shields.io/badge/LICENSE-APACHE_2.0-8B5CF6?style=for-the-badge&labelColor=0F172A)](./LICENSE)
 [![Supabase](https://img.shields.io/badge/CLOUD-SUPABASE_RLS-10B981?style=for-the-badge&logo=supabase&logoColor=white&labelColor=0F172A)](https://supabase.com)
 [![Platform](https://img.shields.io/badge/ANDROID-7.0%2B_(API_24--37)-22D3EE?style=for-the-badge&logo=android&logoColor=white&labelColor=0F172A)](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest)
@@ -26,7 +26,8 @@
 [**⬇ Download SkyWave.apk (v1.7.2)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
-[**🔒 Security Policy**](./SECURITY.md)
+[**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
+[**📦 Release Rules**](./RELEASE_RULES.md)
 
 <br/>
 
@@ -46,17 +47,15 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in v1.3.0 — Stream Fix & Amplified Audio!**
+## 🚀 **What's New in v1.7.2 — Critical Fixes & Live Motion**
 
-> **Fixed `"Stream issue • Tap to retry"` permanently!** Upgraded the entire extraction & playback pipeline to match **LastWave-style** speed, reliability, and loud, crisp audio clarity.
-
-| Fix / Upgrade | Colourful Breakdown |
+| Fix / Upgrade | Details |
 |---|---|
-| **⚡ Live-Verified Multi-Client Engine** | Switched to **`VISIONOS` (`0.1` / Client `101`)** + **`ANDROID_VR` (`1.62.27` / Client `28`)** with proper `X-YouTube-Client-Name` / `Version` headers, no-referer direct CDN streaming, and `302` redirect acceptance — verified `HTTP 200` / `206` live! |
-| **🎶 Official JioSaavn Direct 320 kbps API** | Replaced dead community proxies (`saavn.dev`, `jio.shnwaz.dev`, `privatecvc2`) with **direct `jiosaavn.com/api.php` DES-ECB decryption** for instant, unblocked 320 kbps AAC songs worldwide! |
-| **🔊 +9 dB Audio Amplifier (`LoudnessEnhancer`)** | Added hardware-accelerated **`LoudnessEnhancer`** with soft anti-clipping BassBoost headroom + a sleek **Audio Amplifier** slider inside the 15-Band Equalizer (persisted in DataStore). |
-| **🐛 Pinpoint Diagnostics (`Log` Button)** | Every InnerTube client's HTTP code, `playabilityStatus`, format count (`a=/v=/m=`), CDN probe result, and Saavn decryption result now appears cleanly inside the **Stream Diagnostics Log**! |
-| **🔄 Live Mirror Cleanup** | Removed dead Piped/Invidious mirrors causing 20s timeouts; promoted live `api.piped.private.coffee` for blazing-fast resolution. |
+| **🛠️ Playback Crash Fix** | Fixed auto-exit when playing music by adding immediate safe `startForeground()` + `startService()` fallback and a guaranteed system notification icon in `SkyWavePlaybackService`. |
+| **🎨 Full App Font & Contrast Fix** | Fixed black/invisible text on dark backgrounds by wiring `LocalContentColor` in `SkyWaveTheme` and `LiquidGlassCard` across Midnight, OLED, and Daylight themes. |
+| **🌌 40 Live Video / Motion Backgrounds** | Upgraded **Settings → Appearance** with flowing aurora waves & 60fps looping themes across Default/Classic (10), Naruto (6), Solo Leveling (6), JJK (6), Black Clover (6), and Death Note (6) — auto-pauses when backgrounded. |
+| **📥 YouTube & Spotify Playlist Importer** | Enhanced **Settings → Data, Downloads & Backup** search discoverability and instant Toast feedback when imported playlists are ready to play in Library. |
+| **✨ Clean In-App Update Popup** | Automatically strips raw markdown (`###`, `**`, backticks) so "What's New" notes always look crisp inside the in-app downloader dialog. |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -66,11 +65,21 @@
   <tr>
     <td width="50%" valign="top">
       <h3>🎬 Online Audio + Synced Video</h3>
-      <p>Seamless <b>Song ↔ Video</b> toggle preserving exact playback position (<code>seekTo</code>). Uses <b><code>MergingMediaSource</code> (HLS + Progressive)</b> with a 6-hour in-memory TTL cache and auto HTTP 403 retry.</p>
+      <p>Seamless <b>Song ↔ Video</b> toggle preserving exact playback position (<code>seekTo</code>). Powered by <b>VISIONOS / ANDROID_VR</b> InnerTube, <b>2-Step JioSaavn 320 kbps API</b>, <code>MergingMediaSource</code> (HLS + Progressive), 6h TTL cache, and auto HTTP 403 retry.</p>
     </td>
     <td width="50%" valign="top">
       <h3>🔊 Amplified Audio &amp; 15-Band Pro EQ</h3>
-      <p>Hardware <b><code>LoudnessEnhancer</code> (+0 to +9 dB)</b>, 15-band parametric EQ, AutoEQ presets (Harman, XM5, AirPods Pro 2, HD600), Bass Boost, Spatial Virtualizer, gapless &amp; crossfade.</p>
+      <p>Hardware <b><code>LoudnessEnhancer</code> (+0 to +9 dB)</b> with anti-clipping headroom, 15-band parametric EQ, AutoEQ presets, Bass Boost, Spatial Virtualizer, gapless &amp; crossfade.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🌏 13 Indian Languages + Live Backgrounds</h3>
+      <p>Instant switching across English, Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, Marathi, Gujarati, Punjabi, Odia, Assamese &amp; Urdu — paired with <b>40 Live Animated Backgrounds</b>.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧭 Swipeable Tabs &amp; Scroll Collapse</h3>
+      <p>Horizontal swipe between main tabs via <b><code>HorizontalPager</code></b>. Scrolling down smoothly collapses the bottom navigation bar and docks the Mini-Player at the bottom.</p>
     </td>
   </tr>
   <tr>
@@ -79,18 +88,8 @@
       <p>Safe Vivo/iQOO &amp; OriginOS detection with colorized (<code>#0EA5E9</code>) live capsule popup, animated waveform, expanded media card, and Android 15/16 Live Updates extras.</p>
     </td>
     <td width="50%" valign="top">
-      <h3>🔋 Background &amp; Swipe-Away Survival</h3>
-      <p>Foreground <b><code>MediaSessionService</code></b> with 256 MB LRU <b><code>SimpleCache</code></b>, <code>WAKE_MODE_NETWORK</code>, headset-disconnect pause, and uninterrupted playback after swiping from Recents.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🎤 Synced Karaoke Lyrics (LRCLIB)</h3>
-      <p>Real-time LRC &amp; word-level sync with romanization, translation, wave/classic/halo animations, offset tuning, and offline <code>.lrc</code> caching.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🔄 Supabase Auto-Updater &amp; Security</h3>
-      <p>Checks <b>Supabase <code>app_releases</code></b> (HTTPS + RLS) on launch and alerts users with a <b>Liquid Glass Update Popup + Notification</b>. Cleartext HTTP blocked, backup exclusions active, 16 MB import cap.</p>
+      <h3>🔐 Supabase Auth &amp; In-App Auto-Updater</h3>
+      <p><b>Email/Password Login &amp; Sign Up</b> with <code>skywave://auth-callback</code> deep link, DataStore session persistence, plus <b>100% in-app APK downloading &amp; <code>FileProvider</code> install</b> with permanent keystore verification.</p>
     </td>
   </tr>
 </table>
@@ -103,16 +102,26 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Android APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk)** | `v1.3.0` (`versionCode 130`) • Android 7.0+ |
-| **🌐 Official Web App** | **[skywave-app-hari-4687.vercel.app](https://skywave-app-hari-4687.vercel.app)** | Liquid Glass landing page & live capsule demo |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk)** | `v1.7.2` (`versionCode 172`) • Android 7.0+ • `20.1 MB` |
+| **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-1. Download **[SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk)**.
-2. Enable **Install from unknown sources** for your browser/file manager.
-3. Open SkyWave → Allow **Notifications** & (on Vivo/iQOO) **Unrestricted Battery** for smooth Origin Island & background survival.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v1.7.2`.
+
+<img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
+
+## 🛡️ **Supported Versions**
+
+| Version | Supported | Notes |
+| --- | --- | --- |
+| `1.7.2` (Latest) | :white_check_mark: | Recommended signed release |
+| `1.6.1` – `1.7.1` | :white_check_mark: | In-place update directly to `1.7.2` |
+| `1.0.0` – `1.6.0` | :x: | Legacy debug-signed builds (uninstall once) |
+
+See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -123,11 +132,11 @@ flowchart LR
     UI["🌈 Liquid Glass UI\n(Jetpack Compose)"] --> PC["PlayerController\n(Media3 ExoPlayer)"]
     PC --> SR["StreamResolver\n(6h Cache + 403 Retry)"]
     SR --> YT["VISIONOS / ANDROID_VR\n/ IOS InnerTube"]
-    SR --> SV["JioSaavn Direct API\n(DES-ECB 320k AAC)"]
+    SR --> SV["JioSaavn Direct API\n(2-Step DES-ECB 320k)"]
     SR --> PM["Piped Mirror\n(private.coffee)"]
     PC --> FX["AudioEffectsController\n(15-Band EQ + +9 dB Amp)"]
     PC --> SVC["SkyWavePlaybackService\n(SimpleCache + Origin Island)"]
-    UI --> SUP["Supabase Cloud\n(Auto-Updater • RLS)"]
+    UI --> SUP["Supabase Cloud\n(Auth + Auto-Updater • RLS)"]
 ```
 
 ---
@@ -138,18 +147,26 @@ flowchart LR
 git clone https://github.com/HariharasudhanRamesh/SkyWave.git
 cd SkyWave
 cp .env.example .env
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
+
+See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 verification, and release automation.
 
 ---
 
 ## 📝 **Changelog Summary**
 
-- **`v1.5.0`** — Eliminated 2s cold-start black screen (Android 12+ native `windowSplashScreenBackground` theme), added **2s Animated Liquid Glass Logo Splash Intro**, integrated **Supabase Email/Password Auth** (Login, Create Account, Guest mode, session persistence & Sign Out in Settings), and deferred startup update check for zero lag.
-- **`v1.4.0`** — Fixed JioSaavn empty search bug (2-step `autocomplete.get` → `song.getDetails` → DES-ECB 320k AAC), added **In-App APK Updater Dialog** with progress bar & `FileProvider` install flow, dual-source update sync (Supabase + GitHub Releases API).
-- **`v1.3.0`** — Fixed `"Stream issue • Tap to retry"` (live `VISIONOS`/`ANDROID_VR` headers, `302` redirect probe), added `+9 dB LoudnessEnhancer` amplifier, detailed diagnostics log & vibrant README.
+- **`v1.7.2`** — Fixed music playback crash / auto-exit (`onStartCommand` safe `startForeground` + icon fix), fixed black/invisible text on dark backgrounds (`LocalContentColor`), upgraded 40 live motion backgrounds with aurora waves, enhanced YouTube/Spotify importer UX, and stripped raw markdown from in-app update notes.
+- **`v1.7.1`** — Redesigned instant-on animated logo splash intro (frame-1 spring pop, diagonal shimmer, sonar ripple rings & dancing equalizer bars).
+- **`v1.7.0`** — Added 13 languages (English + 12 Indian languages), 40 anime/classic live animated backgrounds, YouTube & Spotify playlist importer, and swipeable `HorizontalPager` + scroll-collapsing bottom navigation bar.
+- **`v1.6.2`** — Fixed Supabase email confirmation redirect (`localhost:3000`) with `skywave://auth-callback` deep link & Liquid Glass callback page.
+- **`v1.6.1`** — Permanent release keystore (`my-upload-key.jks` + GitHub Secrets) enabling conflict-free in-place updates forever.
+- **`v1.6.0`** — True 100% in-app APK downloader & `FileProvider` installer with Cancel button, integrity check & Android 8+ permission flow.
+- **`v1.5.0`** — Eliminated 2s cold-start black screen, added 2s animated splash intro, integrated Supabase Email/Password Auth & session persistence.
+- **`v1.4.0`** — Fixed JioSaavn empty search bug (2-step `autocomplete.get` → `song.getDetails`), added dual-source updater (Supabase + GitHub Releases API).
+- **`v1.3.0`** — Fixed `"Stream issue • Tap to retry"` (`VISIONOS`/`ANDROID_VR` headers, `302` probe) and added `+9 dB LoudnessEnhancer` amplifier.
 - **`v1.2.0`** — Google Search Console SEO & `sitemap.xml`, `app_releases` schema alignment.
-- **`v1.1.0`** — HLS `MergingMediaSource` synced audio/video fix, colorized OriginOS capsule extras, automated tag-release CI.
+- **`v1.1.0`** — HLS `MergingMediaSource` synced audio/video fix & colorized OriginOS capsule extras.
 - **`v1.0.0`** — Initial public release with Supabase sync, security hardening, and Apache-2.0 license.
 
 ---
