@@ -61,7 +61,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -810,6 +813,34 @@ fun DiagnosticsSettingsSection(
                         style = MaterialTheme.typography.bodySmall,
                         color = if (supabaseConfigured) Color(0xFF34D399) else MaterialTheme.colorScheme.error
                     )
+                }
+                val appInstance = context.applicationContext as? com.example.SkyWaveApp
+                if (appInstance != null) {
+                    val authState by appInstance.authRepository.authState.collectAsStateWithLifecycle(
+                        initialValue = com.example.data.local.AuthState()
+                    )
+                    val scope = rememberCoroutineScope()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (authState.isSignedIn) "Account: ${authState.email}" else "Account: Guest Mode",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { scope.launch { appInstance.authRepository.clearSession() } }) {
+                            Text(
+                                text = if (authState.isSignedIn) "Sign Out" else "Sign In",
+                                color = if (authState.isSignedIn) MaterialTheme.colorScheme.error else glass.accent,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Filled.Security, contentDescription = null, tint = glass.accent, modifier = Modifier.size(18.dp))
