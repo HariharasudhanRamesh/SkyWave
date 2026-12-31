@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Verified — SkyWave</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #f0f9ff;
+      background: radial-gradient(circle at top, #0c4a6e 0%, #040716 62%);
+    }
+    .card {
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      padding: 36px 28px;
+      border-radius: 28px;
+      background: rgba(12, 28, 52, 0.62);
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      backdrop-filter: blur(24px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .logo { width: 72px; height: 72px; border-radius: 20px; margin-bottom: 18px; }
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 1.75rem; font-weight: 800; margin-bottom: 10px; }
+    p { color: #cbd5e1; font-size: 0.96rem; line-height: 1.55; margin-bottom: 24px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #7dd3fc, #38bdf8 50%, #0ea5e9);
+      color: #031926;
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      color: #e0f2fe;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png" alt="SkyWave Logo" />
+    <div><span class="badge">✓ Email Verified</span></div>
+    <h1>You're All Set!</h1>
+    <p>Your email has been verified. Return to the <strong>SkyWave</strong> app — we'll open it and sign you in automatically.</p>
+    <a class="btn btn-primary" id="openAppBtn" href="skywave://auth-callback">Open SkyWave App</a>
+    <a class="btn btn-secondary" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk">Download Latest APK</a>
+  </main>
+  <script>
+    const hash = window.location.hash || '';
+    const query = window.location.search || '';
+    const deepLink = 'skywave://auth-callback' + query + hash;
+    document.getElementById('openAppBtn').href = deepLink;
+    if (hash.includes('access_token=') || query.includes('code=')) {
+      setTimeout(() => { window.location.href = deepLink; }, 600);
+    }
+  </script>
+</body>
+</html>
