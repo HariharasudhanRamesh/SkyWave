@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -236,6 +237,9 @@ fun SkyWaveAppRoot(
                 showSettings = false
                 showEqualizer = true
             },
+            onLiveBgEnabledChange = { viewModel.setLiveBgEnabled(it) },
+            onLiveBgThemeChange = { viewModel.setLiveBgThemeId(it) },
+            onLiveBgOpacityChange = { viewModel.setLiveBgOpacity(it) },
             onClearDownloads = { viewModel.clearAllDownloads() },
             onClearHistory = { viewModel.clearHistory() },
             onClearDiagnostics = { viewModel.clearDiagnostics() },
@@ -257,6 +261,43 @@ fun SkyWaveAppRoot(
         val p = playerExpansion.value
 
         SkyWaveBackdrop {
+            // 40 Curated Hardware-Accelerated Live Animated Backgrounds
+            com.example.ui.components.LiveBackgroundCanvas(
+                themeId = prefs.liveBgThemeId,
+                enabled = prefs.liveBgEnabled,
+                opacity = prefs.liveBgOpacity
+            )
+            // Swipeable HorizontalPager + LastWave-Style Scroll-Reactive Bottom Bar Collapse
+            val pagerState = androidx.compose.foundation.pager.rememberPagerState(
+                initialPage = currentTab.ordinal,
+                pageCount = { SkyWaveTab.entries.size }
+            )
+            var bottomBarExpanded by remember { mutableStateOf(true) }
+            val scrollCollapseConnection = remember {
+                object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                    override fun onPreScroll(
+                        available: androidx.compose.ui.geometry.Offset,
+                        source: androidx.compose.ui.input.nestedscroll.NestedScrollSource
+                    ): androidx.compose.ui.geometry.Offset {
+                        if (available.y < -12f) bottomBarExpanded = false
+                        else if (available.y > 12f) bottomBarExpanded = true
+                        return androidx.compose.ui.geometry.Offset.Zero
+                    }
+                }
+            }
+            LaunchedEffect(currentTab) {
+                if (pagerState.currentPage != currentTab.ordinal) {
+                    pagerState.animateScrollToPage(currentTab.ordinal)
+                }
+                bottomBarExpanded = true
+            }
+            LaunchedEffect(pagerState.currentPage) {
+                val target = SkyWaveTab.entries.getOrNull(pagerState.currentPage)
+                if (target != null && target != currentTab) {
+                    currentTab = target
+                }
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -293,18 +334,17 @@ fun SkyWaveAppRoot(
                     }
                 }
 
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    // Expressive Spring Horizontal Slide + Fade Tab Transitions
-                    AnimatedContent(
-                        targetState = currentTab,
-                        transitionSpec = {
-                            val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
-                            (slideInHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { dir * it / 6 } + fadeIn()) togetherWith
-                                (slideOutHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { -dir * it / 8 } + fadeOut())
-                        },
-                        label = "tab_content"
-                    ) { tab ->
-                        when (tab) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .nestedScroll(scrollCollapseConnection)
+                ) {
+                    androidx.compose.foundation.pager.HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        when (SkyWaveTab.entries[page]) {
                             SkyWaveTab.HOME -> HomeScreen(
                                 sections = homeState.sections,
                                 recentlyPlayed = historyTracks,
@@ -480,14 +520,20 @@ fun SkyWaveAppRoot(
                             )
                         }
                         if (!isExpanded) {
-                            FloatingGlassBottomBar(
-                                currentTab = currentTab,
-                                navbarStyle = prefs.navbarStyle,
-                                onSelectTab = {
-                                    showCollection = false
-                                    currentTab = it
-                                }
-                            )
+                            AnimatedVisibility(
+                                visible = bottomBarExpanded,
+                                enter = slideInVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
+                                exit = slideOutVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)) { it } + fadeOut()
+                            ) {
+                                FloatingGlassBottomBar(
+                                    currentTab = currentTab,
+                                    navbarStyle = prefs.navbarStyle,
+                                    onSelectTab = {
+                                        showCollection = false
+                                        currentTab = it
+                                    }
+                                )
+                            }
                         }
                     }
                 }
