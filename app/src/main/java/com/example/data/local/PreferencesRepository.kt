@@ -83,6 +83,7 @@ class PreferencesRepository(private val context: Context) {
         val EQ_BANDS = stringPreferencesKey("eq_bands_15")
         val BASS_BOOST = floatPreferencesKey("bass_boost")
         val VIRTUALIZER = floatPreferencesKey("virtualizer")
+        val LOUDNESS_BOOST = floatPreferencesKey("loudness_boost")
 
         val CUSTOM_ADDON_URL = stringPreferencesKey("custom_addon_url")
         val LASTFM_USER = stringPreferencesKey("lastfm_user")
@@ -166,6 +167,7 @@ class PreferencesRepository(private val context: Context) {
             eqBands15 = bands,
             bassBoost = p[Keys.BASS_BOOST] ?: 0.15f,
             virtualizer = p[Keys.VIRTUALIZER] ?: 0.25f,
+            loudnessBoost = p[Keys.LOUDNESS_BOOST] ?: 0.25f,
 
             customAddonUrl = p[Keys.CUSTOM_ADDON_URL] ?: "",
             lastFmUsername = p[Keys.LASTFM_USER] ?: "",
@@ -259,6 +261,7 @@ class PreferencesRepository(private val context: Context) {
     }
     suspend fun setBassBoost(value: Float) { context.dataStore.edit { it[Keys.BASS_BOOST] = value.coerceIn(0f, 1f) } }
     suspend fun setVirtualizer(value: Float) { context.dataStore.edit { it[Keys.VIRTUALIZER] = value.coerceIn(0f, 1f) } }
+    suspend fun setLoudnessBoost(value: Float) { context.dataStore.edit { it[Keys.LOUDNESS_BOOST] = value.coerceIn(0f, 1f) } }
 
     suspend fun setCustomAddonUrl(url: String) { context.dataStore.edit { it[Keys.CUSTOM_ADDON_URL] = url.trim() } }
     suspend fun setLastFm(user: String, enabled: Boolean) {
