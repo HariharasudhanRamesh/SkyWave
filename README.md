@@ -23,8 +23,8 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v1.3.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk) &nbsp;•&nbsp;
-[**🌐 Official Website**](https://skywave-app-hari-4687.vercel.app) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v1.5.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk) &nbsp;•&nbsp;
+[**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md)
 
@@ -145,8 +145,10 @@ cp .env.example .env
 
 ## 📝 **Changelog Summary**
 
-- **`v1.3.0`** — Fixed `"Stream issue • Tap to retry"` (live `VISIONOS`/`ANDROID_VR` headers, direct JioSaavn DES-ECB 320k API, dead mirror cleanup, `302` redirect probe), added `+9 dB LoudnessEnhancer` amplifier, detailed diagnostics log, vibrant README & updated Vercel website.
-- **`v1.2.0`** — In-App Auto-Updater popup & system notification, Google Search Console SEO & `sitemap.xml`, `app_releases` schema alignment.
+- **`v1.5.0`** — Eliminated 2s cold-start black screen (Android 12+ native `windowSplashScreenBackground` theme), added **2s Animated Liquid Glass Logo Splash Intro**, integrated **Supabase Email/Password Auth** (Login, Create Account, Guest mode, session persistence & Sign Out in Settings), and deferred startup update check for zero lag.
+- **`v1.4.0`** — Fixed JioSaavn empty search bug (2-step `autocomplete.get` → `song.getDetails` → DES-ECB 320k AAC), added **In-App APK Updater Dialog** with progress bar & `FileProvider` install flow, dual-source update sync (Supabase + GitHub Releases API).
+- **`v1.3.0`** — Fixed `"Stream issue • Tap to retry"` (live `VISIONOS`/`ANDROID_VR` headers, `302` redirect probe), added `+9 dB LoudnessEnhancer` amplifier, detailed diagnostics log & vibrant README.
+- **`v1.2.0`** — Google Search Console SEO & `sitemap.xml`, `app_releases` schema alignment.
 - **`v1.1.0`** — HLS `MergingMediaSource` synced audio/video fix, colorized OriginOS capsule extras, automated tag-release CI.
 - **`v1.0.0`** — Initial public release with Supabase sync, security hardening, and Apache-2.0 license.
 
