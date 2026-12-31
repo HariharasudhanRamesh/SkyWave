@@ -391,12 +391,13 @@ data class PlayerPreferences(
     val musicHapticsEnabled: Boolean = false,
     val uiHapticsEnabled: Boolean = true,
     val hapticStrength: HapticStrength = HapticStrength.MEDIUM,
-    // Equalizer
+    // Equalizer & Amplification
     val eqEnabled: Boolean = false,
     val activeEqPresetId: String = "flat",
     val eqBands15: List<Float> = List(15) { 0f },
     val bassBoost: Float = 0.15f,
     val virtualizer: Float = 0.25f,
+    val loudnessBoost: Float = 0.25f,
     // Addons & Integrations
     val customAddonUrl: String = "",
     val lastFmUsername: String = "",
