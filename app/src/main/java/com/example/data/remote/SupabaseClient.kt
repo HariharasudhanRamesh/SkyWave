@@ -1,0 +1,202 @@
+package com.example.data.remote
+
+import com.example.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+data class SupabaseReleaseInfo(
+    val versionName: String,
+    val versionCode: Int,
+    val downloadUrl: String,
+    val releaseNotes: String,
+    val publishedAt: String
+)
+
+data class SupabaseGenre(
+    val name: String,
+    val slug: String,
+    val accentColor: String
+)
+
+data class SupabaseAuthSession(
+    val accessToken: String,
+    val refreshToken: String,
+    val userId: String,
+    val email: String
+)
+
+/**
+ * Lightweight, security-hardened REST client for Supabase (PostgREST + GoTrue Auth).
+ * Uses OkHttp with HTTPS-only requests and Supabase publishable keys (RLS enforced server-side).
+ */
+class SupabaseClient(
+    val baseUrl: String = BuildConfig.SUPABASE_URL.trimEnd('/'),
+    val publishableKey: String = BuildConfig.SUPABASE_PUBLISHABLE_KEY,
+    private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
+        .build()
+) {
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+
+    val isConfigured: Boolean
+        get() = baseUrl.startsWith("https://") && publishableKey.isNotBlank()
+
+    /**
+     * Pings Supabase PostgREST to verify database connectivity.
+     */
+    suspend fun checkHealth(): Result<Boolean> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+        runCatching {
+            val req = baseRequest("$baseUrl/rest/v1/genres?select=id&limit=1").get().build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                true
+            }
+        }
+    }
+
+    /**
+     * Fetches the latest published release metadata from public.app_releases.
+     */
+    suspend fun fetchLatestAppRelease(): Result<SupabaseReleaseInfo?> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+        runCatching {
+            val url = "$baseUrl/rest/v1/app_releases?select=version_name,version_code,download_url,release_notes,published_at&is_latest=eq.true&order=version_code.desc&limit=1"
+            val req = baseRequest(url).get().build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                val body = resp.body?.string().orEmpty()
+                val arr = JSONArray(body)
+                val obj = arr.optJSONObject(0) ?: return@use null
+                SupabaseReleaseInfo(
+                    versionName = obj.optString("version_name"),
+                    versionCode = obj.optInt("version_code", 0),
+                    downloadUrl = obj.optString("download_url"),
+                    releaseNotes = obj.optString("release_notes"),
+                    publishedAt = obj.optString("published_at")
+                )
+            }
+        }
+    }
+
+    /**
+     * Fetches curated music genres from public.genres.
+     */
+    suspend fun fetchGenres(): Result<List<SupabaseGenre>> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+        runCatching {
+            val url = "$baseUrl/rest/v1/genres?select=name,slug,accent_color&order=sort_order.asc"
+            val req = baseRequest(url).get().build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                val body = resp.body?.string().orEmpty()
+                val arr = JSONArray(body)
+                buildList {
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.optJSONObject(i) ?: continue
+                        val name = obj.optString("name").ifBlank { continue }
+                        add(
+                            SupabaseGenre(
+                                name = name,
+                                slug = obj.optString("slug"),
+                                accentColor = obj.optString("accent_color", "#38BDF8")
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Signs in an existing user using Supabase Auth email/password flow.
+     */
+    suspend fun signInWithPassword(email: String, password: String): Result<SupabaseAuthSession> =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+            runCatching {
+                val payload = JSONObject().apply {
+                    put("email", email.trim())
+                    put("password", password)
+                }
+                val req = baseRequest("$baseUrl/auth/v1/token?grant_type=password")
+                    .post(payload.toString().toRequestBody(jsonMediaType))
+                    .build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    val body = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) {
+                        val msg = runCatching { JSONObject(body).optString("msg").ifBlank { JSONObject(body).optString("error_description") } }.getOrDefault("")
+                        error(msg.ifBlank { "Sign-in failed (HTTP ${resp.code})" })
+                    }
+                    parseAuthSession(body)
+                }
+            }
+        }
+
+    /**
+     * Syncs a liked track into public.favorites for an authenticated user (RLS enforced).
+     */
+    suspend fun syncFavoriteTrack(
+        accessToken: String,
+        userId: String,
+        externalTrackId: String,
+        title: String,
+        artistName: String,
+        artworkUrl: String,
+        durationMs: Long
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+        runCatching {
+            val payload = JSONObject().apply {
+                put("user_id", userId)
+                put("external_track_id", externalTrackId)
+                put("title", title)
+                put("artist_name", artistName)
+                put("artwork_url", artworkUrl)
+                put("duration_ms", durationMs)
+            }
+            val req = baseRequest("$baseUrl/rest/v1/favorites", bearerToken = accessToken)
+                .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) error("Sync failed (HTTP ${resp.code})")
+                Unit
+            }
+        }
+    }
+
+    private fun baseRequest(url: String, bearerToken: String? = null): Request.Builder {
+        require(url.startsWith("https://")) { "Only HTTPS endpoints are permitted" }
+        return Request.Builder()
+            .url(url)
+            .header("apikey", publishableKey)
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
+            .apply {
+                if (!bearerToken.isNullOrBlank()) {
+                    header("Authorization", "Bearer $bearerToken")
+                }
+            }
+    }
+
+    private fun parseAuthSession(body: String): SupabaseAuthSession {
+        val obj = JSONObject(body)
+        val user = obj.optJSONObject("user") ?: error("Missing user in auth response")
+        return SupabaseAuthSession(
+            accessToken = obj.optString("access_token").ifBlank { error("Missing access token") },
+            refreshToken = obj.optString("refresh_token"),
+            userId = user.optString("id").ifBlank { error("Missing user ID") },
+            email = user.optString("email")
+        )
+    }
+}

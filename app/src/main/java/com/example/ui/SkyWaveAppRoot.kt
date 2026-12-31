@@ -1,0 +1,720 @@
+package com.example.ui
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.model.AppLanguage
+import com.example.model.DownloadStatus
+import com.example.model.TrackItem
+import com.example.ui.components.FloatingGlassBottomBar
+import com.example.ui.components.FloatingMiniPlayer
+import com.example.ui.components.OnboardingPermissionSheet
+import com.example.ui.components.PlaylistPickerModalSheet
+import com.example.ui.components.ProfileModalSheet
+import com.example.ui.components.SkyWaveBackdrop
+import com.example.ui.components.SkyWaveTab
+import com.example.ui.components.TrackActionModalSheet
+import com.example.ui.screens.CollectionDetailScreen
+import com.example.ui.screens.EqualizerScreen
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.NowPlayingSheet
+import com.example.ui.screens.SearchScreen
+import com.example.ui.screens.SettingsCallbacks
+import com.example.ui.screens.SettingsCategory
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SkyWaveWrappedDialog
+import com.example.ui.screens.StatsScreen
+import com.example.ui.theme.LocalSkyWaveGlass
+import com.example.ui.theme.LocalSkyWaveStrings
+import kotlinx.coroutines.launch
+
+@Composable
+fun SkyWaveAppRoot(
+    viewModel: SkyWaveViewModel,
+    openNowPlayingTrigger: Int = 0
+) {
+    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
+    val playerState by viewModel.playerState.collectAsStateWithLifecycle()
+    val homeState by viewModel.homeState.collectAsStateWithLifecycle()
+    val searchState by viewModel.searchState.collectAsStateWithLifecycle()
+    val likedTracks by viewModel.likedTracks.collectAsStateWithLifecycle()
+    val likedIds by viewModel.likedIds.collectAsStateWithLifecycle()
+    val historyTracks by viewModel.historyTracks.collectAsStateWithLifecycle()
+    val listeningStats by viewModel.listeningStats.collectAsStateWithLifecycle()
+    val statsRange by viewModel.statsRange.collectAsStateWithLifecycle()
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val downloadStatuses by viewModel.downloadStatuses.collectAsStateWithLifecycle()
+    val localTracks by viewModel.localTracks.collectAsStateWithLifecycle()
+    val collectionDetail by viewModel.collectionDetail.collectAsStateWithLifecycle()
+    val isCollectionLoading by viewModel.isCollectionLoading.collectAsStateWithLifecycle()
+    val sourceHealth by viewModel.sourceHealth.collectAsStateWithLifecycle()
+    val isCheckingHealth by viewModel.isCheckingHealth.collectAsStateWithLifecycle()
+    val diagnosticsLog by viewModel.diagnosticsLog.collectAsStateWithLifecycle()
+    val lastFmStatus by viewModel.lastFmStatus.collectAsStateWithLifecycle()
+    val listenBrainzStatus by viewModel.listenBrainzStatus.collectAsStateWithLifecycle()
+    val strings = LocalSkyWaveStrings.current
+    val scope = rememberCoroutineScope()
+
+    var currentTab by remember { mutableStateOf(SkyWaveTab.HOME) }
+    var showFullPlayer by remember { mutableStateOf(false) }
+    var showProfileSheet by remember { mutableStateOf(false) }
+    var showWrappedDeck by remember { mutableStateOf(false) }
+    var showEqualizer by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var settingsInitialCategory by remember { mutableStateOf<SettingsCategory?>(null) }
+    var showCollection by remember { mutableStateOf(false) }
+    var actionTrack by remember { mutableStateOf<TrackItem?>(null) }
+    var playlistPickerTrack by remember { mutableStateOf<TrackItem?>(null) }
+
+    // Continuous spring morph progress: 0f = floating Mini-Player, 1f = full Now Playing
+    val playerExpansion = remember { Animatable(0f) }
+    LaunchedEffect(showFullPlayer, playerState.currentTrack) {
+        val target = if (showFullPlayer && playerState.currentTrack != null) 1f else 0f
+        playerExpansion.animateTo(
+            targetValue = target,
+            animationSpec = spring(
+                dampingRatio = if (target == 1f) Spring.DampingRatioLowBouncy else Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        )
+    }
+
+    // Deep-link from Media Notification / Vivo Origin Island straight into Now Playing
+    LaunchedEffect(openNowPlayingTrigger) {
+        if (openNowPlayingTrigger > 0 && playerState.currentTrack != null) {
+            showSettings = false
+            showEqualizer = false
+            showFullPlayer = true
+        }
+    }
+
+    // One-time polite permission onboarding sheet after first install
+    var showOnboardingPerms by remember { mutableStateOf(false) }
+    LaunchedEffect(prefs.onboardingPermissionsCompleted) {
+        if (!prefs.onboardingPermissionsCompleted) {
+            kotlinx.coroutines.delay(450L)
+            showOnboardingPerms = true
+        }
+    }
+
+    val localFolderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri -> if (uri != null) viewModel.setLocalMusicFolder(uri) }
+
+    val importPlaylistLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) viewModel.importPlaylistFile(uri) }
+
+    val downloadsSizeMb = remember(downloads) {
+        downloads.sumOf { it.fileSizeBytes } / (1024.0 * 1024.0)
+    }
+
+    val settingsCallbacks = remember(viewModel) {
+        SettingsCallbacks(
+            onThemeModeChange = { viewModel.setThemeMode(it) },
+            onAccentChange = { viewModel.setAccentPreset(it) },
+            onFontChange = { viewModel.setFontOption(it) },
+            onNavbarStyleChange = { viewModel.setNavbarStyle(it) },
+            onGlassIntensityChange = { viewModel.setGlassIntensity(it) },
+            onDynamicArtTintChange = { viewModel.setDynamicArtTint(it) },
+            onSignalPathBannerChange = { viewModel.setSignalPathBanner(it) },
+            onCompactCardsChange = { viewModel.setCompactCards(it) },
+            onPlayerVisualStyleChange = { viewModel.setPlayerVisualStyle(it) },
+            onMiniTimelineStyleChange = { viewModel.setMiniPlayerTimelineStyle(it) },
+            onMiniSwipeSkipChange = { viewModel.setMiniPlayerSwipeSkip(it) },
+            onMiniSwipeDismissChange = { viewModel.setMiniPlayerSwipeDismiss(it) },
+            onCanvasArtworkLoopChange = { viewModel.setCanvasArtworkLoop(it) },
+            onKeepScreenOnChange = { viewModel.setKeepScreenOnPlayer(it) },
+            onPauseOnHeadsetDisconnectChange = { viewModel.setPauseOnHeadsetDisconnect(it) },
+            onAudioQualityChange = { viewModel.setAudioQuality(it) },
+            onVideoQualityChange = { viewModel.setVideoQuality(it) },
+            onStreamPriorityChange = { viewModel.setStreamPriority(it) },
+            onBitPerfectChange = { viewModel.setBitPerfect(it) },
+            onDacDriverChange = { viewModel.setDacDriver(it) },
+            onBufferPresetChange = { viewModel.setBufferPreset(it) },
+            onCrossfadeChange = { viewModel.setCrossfadeSeconds(it) },
+            onGaplessChange = { viewModel.setGapless(it) },
+            onNormalizeChange = { viewModel.setNormalize(it) },
+            onSkipSilenceChange = { viewModel.setSkipSilence(it) },
+            onStopOnClearChange = { viewModel.setStopOnTaskClear(it) },
+            onPitchChange = { viewModel.setPlaybackPitch(it) },
+            onLyricsProviderChange = { viewModel.setLyricsProvider(it) },
+            onLyricsAnimationStyleChange = { viewModel.setLyricsAnimationStyle(it) },
+            onKaraokeSyncChange = { viewModel.setKaraokeWordSync(it) },
+            onAutoSaveLyricsChange = { viewModel.setAutoSaveLyrics(it) },
+            onRomanizationChange = { viewModel.setShowRomanization(it) },
+            onTranslationChange = { viewModel.setShowTranslation(it) },
+            onBlurLyricsChange = { viewModel.setBlurLyrics(it) },
+            onContributeLyricsChange = { viewModel.setContributeLyrics(it) },
+            onLyricOffsetChange = { viewModel.setLyricOffsetMs(it) },
+            onLyricFontScaleChange = { viewModel.setLyricFontScale(it) },
+            onMusicHapticsChange = { viewModel.setMusicHaptics(it) },
+            onUiHapticsChange = { viewModel.setUiHaptics(it) },
+            onHapticStrengthChange = { viewModel.setHapticStrength(it) },
+            onTestHapticPulse = { viewModel.testHapticPulse() },
+            onCustomAddonUrlSave = { viewModel.setCustomAddonUrl(it) },
+            onCheckHealth = { viewModel.checkSourcesHealth() },
+            onSaveLastFm = { u, e -> viewModel.setLastFm(u, e) },
+            onSaveListenBrainz = { t, e -> viewModel.setListenBrainz(t, e) },
+            onDiscordRpcChange = { viewModel.setDiscordRpc(it) },
+            onWavyNotificationChange = { viewModel.setWavyNotification(it) },
+            onLocalOnlyPrivacyChange = { viewModel.setLocalOnlyPrivacy(it) },
+            onDisableDiagnosticLogsChange = { viewModel.setDisableDiagnosticLogs(it) },
+            onOriginIslandEnabledChange = { viewModel.setOriginIslandEnabled(it) },
+            onOriginIslandWaveformChange = { viewModel.setOriginIslandShowWaveform(it) },
+            onGpuBlurChange = { viewModel.setGpuBlur(it) },
+            onEarlyLyricsAnimationsChange = { viewModel.setEarlyLyricsAnimations(it) },
+            onInfiniteRadioRefillChange = { viewModel.setInfiniteRadioRefill(it) },
+            onAggressivePrecacheChange = { viewModel.setAggressivePrecache(it) },
+            onLanguageChange = { viewModel.setAppLanguage(it) },
+            onPickLocalFolder = { localFolderLauncher.launch(null) },
+            onImportPlaylistFile = {
+                importPlaylistLauncher.launch(arrayOf("audio/x-mpegurl", "text/csv", "text/plain", "*/*"))
+            },
+            onExportBackupJson = { viewModel.exportBackupJson(it) },
+            onImportBackupJson = { viewModel.importBackupJson(it) },
+            onExportM3u8 = { viewModel.exportM3u8(it) },
+            onOpenEqualizer = {
+                showSettings = false
+                showEqualizer = true
+            },
+            onClearDownloads = { viewModel.clearAllDownloads() },
+            onClearHistory = { viewModel.clearHistory() },
+            onClearDiagnostics = { viewModel.clearDiagnostics() },
+            onExportDiagnosticsReport = { viewModel.exportDiagnosticsReport() }
+        )
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isExpanded = maxWidth >= 700.dp
+        val maxHeightPx = with(LocalDensity.current) { maxHeight.toPx().coerceAtLeast(1f) }
+        val bottomOverlayPadding = PaddingValues(
+            bottom = when {
+                isExpanded && playerState.currentTrack != null -> 96.dp
+                isExpanded -> 16.dp
+                playerState.currentTrack != null -> 170.dp
+                else -> 96.dp
+            }
+        )
+        val p = playerExpansion.value
+
+        SkyWaveBackdrop {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
+                if (isExpanded) {
+                    NavigationRail(
+                        containerColor = LocalSkyWaveGlass.current.glassSurfaceStrong,
+                        modifier = Modifier.fillMaxHeight()
+                    ) {
+                        Spacer(Modifier.height(16.dp))
+                        SkyWaveTab.entries.forEach { tab ->
+                            val label = when (tab) {
+                                SkyWaveTab.HOME -> strings.feed
+                                SkyWaveTab.STATS -> strings.stats
+                                SkyWaveTab.SEARCH -> strings.search
+                                SkyWaveTab.LIBRARY -> strings.library
+                            }
+                            NavigationRailItem(
+                                selected = currentTab == tab,
+                                onClick = {
+                                    showCollection = false
+                                    currentTab = tab
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentTab == tab) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = label
+                                    )
+                                },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                }
+
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    // Expressive Spring Horizontal Slide + Fade Tab Transitions
+                    AnimatedContent(
+                        targetState = currentTab,
+                        transitionSpec = {
+                            val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                            (slideInHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { dir * it / 6 } + fadeIn()) togetherWith
+                                (slideOutHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { -dir * it / 8 } + fadeOut())
+                        },
+                        label = "tab_content"
+                    ) { tab ->
+                        when (tab) {
+                            SkyWaveTab.HOME -> HomeScreen(
+                                sections = homeState.sections,
+                                recentlyPlayed = historyTracks,
+                                stats = listeningStats,
+                                selectedMood = homeState.selectedMood,
+                                isLoading = homeState.isLoading,
+                                errorMessage = homeState.error,
+                                currentTrackId = playerState.currentTrack?.id,
+                                isPlaying = playerState.isPlaying,
+                                bottomPadding = bottomOverlayPadding,
+                                compactCards = prefs.compactTrackCards,
+                                onMoodSelected = { viewModel.selectHomeMood(it) },
+                                onItemClick = { item, list ->
+                                    viewModel.openItemOrCollection(
+                                        item = item,
+                                        contextList = list,
+                                        onOpenedCollection = { showCollection = true },
+                                        onStartedPlayback = { showFullPlayer = true }
+                                    )
+                                },
+                                onItemMoreClick = { actionTrack = it },
+                                onStartMix = {
+                                    viewModel.playerController.startMix(it)
+                                    showFullPlayer = true
+                                },
+                                onOpenProfile = { showProfileSheet = true },
+                                onOpenWrapped = { showWrappedDeck = true },
+                                onOpenEqualizer = { showEqualizer = true },
+                                onOpenSettings = {
+                                    settingsInitialCategory = null
+                                    showSettings = true
+                                },
+                                onRetry = { viewModel.loadHome() }
+                            )
+
+                            SkyWaveTab.STATS -> StatsScreen(
+                                stats = listeningStats,
+                                selectedRange = statsRange,
+                                onSelectRange = { viewModel.setStatsRange(it) },
+                                currentTrackId = playerState.currentTrack?.id,
+                                isPlaying = playerState.isPlaying,
+                                bottomPadding = bottomOverlayPadding,
+                                onPlayTrack = { track, queue ->
+                                    viewModel.playerController.playTrack(track, queue, preferVideo = track.isVideo)
+                                    showFullPlayer = true
+                                },
+                                onOpenSettings = {
+                                    settingsInitialCategory = null
+                                    showSettings = true
+                                },
+                                onOpenEqualizer = { showEqualizer = true }
+                            )
+
+                            SkyWaveTab.SEARCH -> SearchScreen(
+                                query = searchState.query,
+                                activeFilter = searchState.activeFilter,
+                                suggestions = searchState.suggestions,
+                                recentSearches = searchState.recentSearches,
+                                results = searchState.results,
+                                isSearching = searchState.isSearching,
+                                errorMessage = searchState.error,
+                                currentTrackId = playerState.currentTrack?.id,
+                                isPlaying = playerState.isPlaying,
+                                bottomPadding = bottomOverlayPadding,
+                                onQueryChange = { viewModel.onSearchQueryChange(it) },
+                                onSearchSubmit = { viewModel.submitSearch(it) },
+                                onClearRecentSearches = { viewModel.clearRecentSearches() },
+                                onFilterChange = { viewModel.setSearchFilter(it) },
+                                onItemClick = { item, list ->
+                                    viewModel.openItemOrCollection(
+                                        item = item,
+                                        contextList = list,
+                                        onOpenedCollection = { showCollection = true },
+                                        onStartedPlayback = { showFullPlayer = true }
+                                    )
+                                },
+                                onItemMoreClick = { actionTrack = it }
+                            )
+
+                            SkyWaveTab.LIBRARY -> LibraryScreen(
+                                likedTracks = likedTracks,
+                                downloads = downloads,
+                                playlists = playlists,
+                                historyTracks = historyTracks,
+                                localTracks = localTracks,
+                                localFolderLinked = prefs.localMusicTreeUri.isNotBlank(),
+                                currentTrackId = playerState.currentTrack?.id,
+                                isPlaying = playerState.isPlaying,
+                                bottomPadding = bottomOverlayPadding,
+                                onPlayTrack = { track, queue ->
+                                    viewModel.playerController.playTrack(track, queue, preferVideo = track.isVideo)
+                                    showFullPlayer = true
+                                },
+                                onTrackMoreClick = { actionTrack = it },
+                                onCreatePlaylist = { viewModel.createPlaylist(it) },
+                                onImportPlaylistClick = {
+                                    importPlaylistLauncher.launch(arrayOf("audio/x-mpegurl", "text/csv", "text/plain", "*/*"))
+                                },
+                                onPickLocalFolderClick = { localFolderLauncher.launch(null) },
+                                onOpenPlaylist = { pl ->
+                                    viewModel.openLocalPlaylist(pl)
+                                    showCollection = true
+                                },
+                                onDeletePlaylist = { viewModel.deletePlaylist(it) },
+                                onDeleteDownload = { viewModel.deleteDownload(it) },
+                                onClearHistory = { viewModel.clearHistory() },
+                                onOpenSettings = {
+                                    settingsInitialCategory = null
+                                    showSettings = true
+                                }
+                            )
+                        }
+                    }
+
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showCollection,
+                        enter = slideInHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { it / 2 } + fadeIn(),
+                        exit = slideOutHorizontally { it / 2 } + fadeOut()
+                    ) {
+                        CollectionDetailScreen(
+                            detail = collectionDetail,
+                            isLoading = isCollectionLoading,
+                            currentTrackId = playerState.currentTrack?.id,
+                            isPlaying = playerState.isPlaying,
+                            bottomPadding = bottomOverlayPadding,
+                            downloadStatuses = downloadStatuses,
+                            onBack = {
+                                showCollection = false
+                                viewModel.closeCollection()
+                            },
+                            onPlayTrack = { track, list ->
+                                viewModel.playerController.playTrack(track, list, preferVideo = track.isVideo)
+                                showFullPlayer = true
+                            },
+                            onShufflePlay = { list ->
+                                if (list.isNotEmpty()) {
+                                    val shuffled = list.shuffled()
+                                    viewModel.playerController.playTrack(shuffled.first(), shuffled)
+                                    showFullPlayer = true
+                                }
+                            },
+                            onDownloadAll = { viewModel.downloadAll(it) },
+                            onCancelDownloadAll = { viewModel.cancelDownloadAll(it) },
+                            onTrackMoreClick = { actionTrack = it }
+                        )
+                    }
+
+                    // Floating Mini-Player + Bouncy Glass Bottom Bar
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                alpha = (1f - p * 1.6f).coerceIn(0f, 1f)
+                                translationY = p * 90f
+                            }
+                    ) {
+                        if (playerState.currentTrack != null && p < 0.96f) {
+                            FloatingMiniPlayer(
+                                playerState = playerState,
+                                onOpenPlayer = { showFullPlayer = true },
+                                onTogglePlayPause = { viewModel.playerController.togglePlayPause() },
+                                onSkipNext = { viewModel.playerController.skipNext() },
+                                onSkipPrevious = { viewModel.playerController.skipPrevious() },
+                                onDismiss = { viewModel.playerController.stopAndClearSession() },
+                                timelineStyle = prefs.miniPlayerTimelineStyle,
+                                swipeSkipEnabled = prefs.miniPlayerSwipeSkip,
+                                swipeDismissEnabled = prefs.miniPlayerSwipeDismiss,
+                                modifier = Modifier
+                                    .padding(horizontal = 16.dp)
+                                    .padding(bottom = if (isExpanded) 12.dp else 0.dp)
+                                    .then(if (isExpanded) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier)
+                            )
+                        }
+                        if (!isExpanded) {
+                            FloatingGlassBottomBar(
+                                currentTab = currentTab,
+                                navbarStyle = prefs.navbarStyle,
+                                onSelectTab = {
+                                    showCollection = false
+                                    currentTab = it
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Continuous Spring Morph Scrim + Full Now Playing Sheet (with interactive drag-down collapse!)
+        if (playerState.currentTrack != null && p > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = p * 0.58f))
+            )
+            val cornerDp = ((1f - p) * 28f).dp
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationY = (1f - p) * maxHeightPx * 0.88f
+                        val sc = 0.93f + 0.07f * p
+                        scaleX = sc
+                        scaleY = sc
+                        alpha = (p * 1.4f).coerceIn(0f, 1f)
+                    }
+                    .clip(RoundedCornerShape(topStart = cornerDp, topEnd = cornerDp))
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                val expand = playerExpansion.value > 0.72f
+                                showFullPlayer = expand
+                                scope.launch {
+                                    playerExpansion.animateTo(
+                                        if (expand) 1f else 0f,
+                                        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                                    )
+                                }
+                            },
+                            onDragCancel = {
+                                scope.launch { playerExpansion.animateTo(if (showFullPlayer) 1f else 0f, spring()) }
+                            },
+                            onVerticalDrag = { _, dragAmount ->
+                                val delta = -dragAmount / (maxHeightPx * 0.7f)
+                                val next = (playerExpansion.value + delta).coerceIn(0f, 1f)
+                                scope.launch { playerExpansion.snapTo(next) }
+                            }
+                        )
+                    }
+            ) {
+                val trackId = playerState.currentTrack?.id
+                val isDownloaded = trackId != null && downloads.any { it.id == trackId }
+                val dlStatus = if (isDownloaded) DownloadStatus.Completed
+                else trackId?.let { downloadStatuses[it] } ?: DownloadStatus.Idle
+
+                NowPlayingSheet(
+                    playerState = playerState,
+                    exoPlayer = viewModel.playerController.exoPlayer,
+                    prefs = prefs,
+                    isLiked = trackId != null && trackId in likedIds,
+                    downloadStatus = dlStatus,
+                    onCollapse = { showFullPlayer = false },
+                    onTogglePlayPause = { viewModel.playerController.togglePlayPause() },
+                    onSeekTo = { viewModel.playerController.seekTo(it) },
+                    onSkipNext = { viewModel.playerController.skipNext() },
+                    onSkipPrevious = { viewModel.playerController.skipPrevious() },
+                    onToggleShuffle = { viewModel.playerController.toggleShuffle() },
+                    onCycleRepeat = { viewModel.playerController.cycleRepeatMode() },
+                    onSwitchMode = { viewModel.switchPlaybackMode(it) },
+                    onToggleLike = { viewModel.toggleLike(it) },
+                    onDownloadClick = { viewModel.downloadTrack(it) },
+                    onAddToPlaylistClick = { playlistPickerTrack = it },
+                    onSaveQueueAsPlaylist = { name, tracks -> viewModel.saveQueueAsPlaylist(name, tracks) },
+                    onOpenMoreSheet = { track -> actionTrack = track },
+                    onOpenEqualizer = { showEqualizer = true },
+                    onPlayFromQueue = { viewModel.playerController.playFromQueue(it) },
+                    onRemoveFromQueue = { viewModel.playerController.removeFromQueue(it) },
+                    onSetSleepTimer = { viewModel.playerController.setSleepTimerMinutes(it) },
+                    onSetPlaybackSpeed = { viewModel.playerController.setPlaybackSpeed(it) },
+                    onLyricFontScaleChange = { viewModel.setLyricFontScale(it) },
+                    onLyricOffsetChange = { viewModel.setLyricOffsetMs(it) },
+                    onLyricStyleChange = { viewModel.setLyricsAnimationStyle(it) },
+                    onStartMix = { viewModel.playerController.startMix(it) },
+                    onOpenDiagnostics = {
+                        showFullPlayer = false
+                        settingsInitialCategory = SettingsCategory.DIAGNOSTICS
+                        showSettings = true
+                    },
+                    onRetryStream = { viewModel.playerController.retryCurrent() }
+                )
+            }
+        }
+
+        // Equalizer Expressive Spring Sheet
+        AnimatedVisibility(
+            visible = showEqualizer,
+            enter = slideInVertically(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.48f))
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(top = 12.dp)
+                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+            ) {
+                EqualizerScreen(
+                    prefs = prefs,
+                    activeStream = playerState.activeStreamFormat,
+                    sourceClient = playerState.streamSourceClient,
+                    onBack = { showEqualizer = false },
+                    onToggleEq = { viewModel.setEqEnabled(it) },
+                    onSelectPreset = { viewModel.applyEqPreset(it) },
+                    onBandChange = { idx, db -> viewModel.setEqBand(idx, db) },
+                    onBassChange = { viewModel.setBassBoost(it) },
+                    onVirtualizerChange = { viewModel.setVirtualizer(it) },
+                    onCrossfadeChange = { viewModel.setCrossfadeSeconds(it) },
+                    onGaplessChange = { viewModel.setGapless(it) },
+                    onNormalizeChange = { viewModel.setNormalize(it) }
+                )
+            }
+        }
+
+        // Settings Liquid Glass Modal Sheet (all 12 LastWave categories)
+        AnimatedVisibility(
+            visible = showSettings,
+            enter = slideInVertically(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.52f))
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
+                SettingsScreen(
+                    prefs = prefs,
+                    downloadsCount = downloads.size,
+                    downloadsSizeMb = downloadsSizeMb,
+                    localTracksCount = localTracks.size,
+                    sourceHealth = sourceHealth,
+                    isCheckingHealth = isCheckingHealth,
+                    activeStream = playerState.activeStreamFormat,
+                    sourceClient = playerState.streamSourceClient,
+                    diagnosticsLog = diagnosticsLog,
+                    lastFmStatus = lastFmStatus,
+                    listenBrainzStatus = listenBrainzStatus,
+                    hapticsStatus = viewModel.hapticsStatusSummary(),
+                    initialCategory = settingsInitialCategory,
+                    callbacks = settingsCallbacks,
+                    onBack = {
+                        showSettings = false
+                        settingsInitialCategory = null
+                    }
+                )
+            }
+        }
+    }
+
+    // Home Top-Right Profile Avatar Sheet
+    if (showProfileSheet) {
+        ProfileModalSheet(
+            stats = listeningStats,
+            downloadsCount = downloads.size,
+            localCount = localTracks.size,
+            currentLanguage = prefs.appLanguage,
+            onDismiss = { showProfileSheet = false },
+            onOpenWrapped = { showWrappedDeck = true },
+            onOpenStats = { currentTab = SkyWaveTab.STATS },
+            onOpenEqualizer = { showEqualizer = true },
+            onOpenLibrary = { currentTab = SkyWaveTab.LIBRARY },
+            onToggleLanguage = {
+                val next = if (prefs.appLanguage == AppLanguage.EN) AppLanguage.TA else AppLanguage.EN
+                viewModel.setAppLanguage(next)
+            },
+            onOpenSettings = {
+                settingsInitialCategory = null
+                showSettings = true
+            }
+        )
+    }
+
+    // Global 5-Card Swipeable Wrapped Deck (launched from Home card or Profile sheet)
+    if (showWrappedDeck) {
+        SkyWaveWrappedDialog(
+            stats = listeningStats,
+            rangeLabel = statsRange.label,
+            onDismiss = { showWrappedDeck = false }
+        )
+    }
+
+    // Liquid Glass Track Action Modal Sheet
+    actionTrack?.let { track ->
+        TrackActionModalSheet(
+            track = track,
+            isLiked = track.id in likedIds,
+            isDownloaded = downloads.any { it.id == track.id },
+            onDismiss = { actionTrack = null },
+            onStartMix = {
+                viewModel.playerController.startMix(track)
+                showFullPlayer = true
+            },
+            onPlayNext = { viewModel.playerController.playNext(track) },
+            onWatchVideo = {
+                viewModel.playerController.playTrack(track, preferVideo = true)
+                showFullPlayer = true
+            },
+            onAddToQueue = { viewModel.playerController.addToQueue(track) },
+            onToggleLike = { viewModel.toggleLike(track) },
+            onDownload = { viewModel.downloadTrack(track) },
+            onAddToPlaylist = {
+                playlistPickerTrack = track
+                actionTrack = null
+            }
+        )
+    }
+
+    // Liquid Glass Playlist Picker Modal Sheet
+    playlistPickerTrack?.let { track ->
+        PlaylistPickerModalSheet(
+            playlists = playlists,
+            onPick = { playlistId -> viewModel.addTrackToPlaylist(playlistId, track) },
+            onDismiss = { playlistPickerTrack = null }
+        )
+    }
+
+    // First-Launch Permissions Onboarding Sheet (Notifications + Vivo/Android Battery)
+    if (showOnboardingPerms && !prefs.onboardingPermissionsCompleted) {
+        OnboardingPermissionSheet(
+            onComplete = {
+                showOnboardingPerms = false
+                viewModel.setOnboardingPermissionsCompleted(true)
+            }
+        )
+    }
+}

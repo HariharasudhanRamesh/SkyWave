@@ -1,0 +1,473 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.R
+import com.example.model.HomeSection
+import com.example.model.ListeningStats
+import com.example.model.TrackItem
+import com.example.ui.components.GlassFilterChip
+import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.MediaShelfCard
+import com.example.ui.components.TrackRowItem
+import com.example.ui.theme.LocalSkyWaveGlass
+import com.example.ui.theme.LocalSkyWaveStrings
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.defaultMinSize
+
+private val HOME_MOOD_CHIPS = listOf("All", "Tamil", "Trending", "Chill", "Workout", "Focus", "Videos")
+
+@Composable
+fun HomeScreen(
+    sections: List<HomeSection>,
+    recentlyPlayed: List<TrackItem>,
+    stats: ListeningStats = ListeningStats(),
+    selectedMood: String,
+    isLoading: Boolean,
+    errorMessage: String?,
+    currentTrackId: String?,
+    isPlaying: Boolean,
+    bottomPadding: PaddingValues,
+    onMoodSelected: (String) -> Unit,
+    onItemClick: (TrackItem, List<TrackItem>) -> Unit,
+    onItemMoreClick: (TrackItem) -> Unit,
+    onOpenProfile: () -> Unit = {},
+    onOpenWrapped: () -> Unit = {},
+    onOpenEqualizer: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onRetry: () -> Unit,
+    compactCards: Boolean = false,
+    onStartMix: ((TrackItem) -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val glass = LocalSkyWaveGlass.current
+    val strings = LocalSkyWaveStrings.current
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = 12.dp,
+            bottom = bottomPadding.calculateBottomPadding() + 24.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        // LastWave-style Brand Header with SkyWave Logo (left) and circular Profile Avatar (top-right)
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = glass.glassSurfaceStrong,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_skywave_fg),
+                        contentDescription = stringResource(R.string.cd_logo),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "Sky Blue • Audio & Video",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = glass.accent
+                    )
+                }
+                // Top-Right Profile Avatar (opens Stats, Wrapped, EQ & Settings modal sheet)
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onOpenProfile)
+                        .testTag("home_profile_button"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(glass.glassSurfaceStrong)
+                            .border(
+                                width = 2.dp,
+                                brush = Brush.linearGradient(listOf(glass.accentBright, glass.accent)),
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Person,
+                            contentDescription = "Profile & Settings",
+                            tint = glass.accentBright,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Interactive Wrapped Card directly below Home header (LastWave v5.5.0 style)
+        item {
+            val previewPainter = if (LocalInspectionMode.current) {
+                painterResource(R.drawable.img_skywave_hero)
+            } else null
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(144.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .border(
+                        1.dp,
+                        Brush.linearGradient(
+                            listOf(glass.accentBright.copy(alpha = 0.55f), Color.Transparent)
+                        ),
+                        RoundedCornerShape(26.dp)
+                    )
+                    .clickable(onClick = onOpenWrapped)
+                    .testTag("home_wrapped_card")
+            ) {
+                AsyncImage(
+                    model = R.drawable.img_skywave_hero,
+                    contentDescription = strings.wrappedTitle,
+                    placeholder = previewPainter ?: painterResource(R.drawable.img_skywave_hero),
+                    error = painterResource(R.drawable.img_skywave_hero),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFF03101F).copy(alpha = 0.92f),
+                                    Color(0xFF062A4C).copy(alpha = 0.72f),
+                                    Color(0xFF03101F).copy(alpha = 0.28f)
+                                )
+                            )
+                        )
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                color = glass.accent.copy(alpha = 0.28f),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Filled.AutoAwesome, null, tint = glass.accentBright, modifier = Modifier.size(12.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = strings.wrappedTitle.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = glass.accentBright
+                                    )
+                                }
+                            }
+                            if (stats.streakDays > 0) {
+                                Surface(
+                                    color = Color.Black.copy(alpha = 0.35f),
+                                    shape = RoundedCornerShape(50)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Filled.LocalFireDepartment, null, tint = Color(0xFFFBBF24), modifier = Modifier.size(12.dp))
+                                        Spacer(Modifier.width(2.dp))
+                                        Text("${stats.streakDays}d", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                                    }
+                                }
+                            }
+                        }
+                        Text(
+                            text = stats.musicPersonality,
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = Color.White,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = if (stats.totalPlays > 0) {
+                                "${stats.totalMinutes} min • ${stats.totalPlays} plays • Tap to open recap"
+                            } else {
+                                "Your live recap • Tap to swipe 5 Wrapped cards"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFBAE6FD),
+                            maxLines = 1
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(glass.accent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = "Open Wrapped",
+                            tint = Color(0xFF031926),
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Mood / Quick Filter Chips
+        item {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(HOME_MOOD_CHIPS) { mood ->
+                    GlassFilterChip(
+                        label = mood,
+                        selected = mood == selectedMood,
+                        onClick = { onMoodSelected(mood) },
+                        modifier = Modifier.testTag("mood_chip_${mood.lowercase()}")
+                    )
+                }
+            }
+        }
+
+        // Recently Played compact shelf (from Room history)
+        if (recentlyPlayed.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Jump Back In",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(recentlyPlayed.take(12), key = { "recent_${it.id}" }) { track ->
+                            MediaShelfCard(
+                                track = track,
+                                isVideoStyle = track.isVideo,
+                                onClick = { onItemClick(track, recentlyPlayed) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Loading / Error States
+        if (isLoading && sections.isEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = glass.accent)
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = "Tuning into YouTube Music…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        } else if (errorMessage != null && sections.isEmpty()) {
+            item {
+                LiquidGlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CloudOff,
+                            contentDescription = null,
+                            tint = glass.accent,
+                            modifier = Modifier.size(38.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.offline_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = errorMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = onRetry,
+                            colors = ButtonDefaults.buttonColors(containerColor = glass.accent),
+                            modifier = Modifier.testTag("home_retry_button")
+                        ) {
+                            Icon(Icons.Filled.Refresh, contentDescription = null, tint = Color(0xFF031926))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.retry), color = Color(0xFF031926))
+                        }
+                    }
+                }
+            }
+        }
+
+        // Dynamic Home Shelves from YouTube Music InnerTube
+        items(sections, key = { it.id }) { section ->
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    if (section.subtitle.isNotBlank()) {
+                        Text(
+                            text = section.subtitle.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = glass.accent
+                        )
+                    }
+                    Text(
+                        text = section.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                if (section.items.size >= 4 && !section.isVideoRow && section.title.contains("quick", ignoreCase = true)) {
+                    // Quick Picks vertical list styled inside glass card with one-tap Start Mix
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (onStartMix != null && section.items.isNotEmpty()) {
+                            Surface(
+                                onClick = { onStartMix(section.items.first()) },
+                                color = glass.accent.copy(alpha = 0.2f),
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.padding(horizontal = 16.dp).testTag("home_start_mix_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Filled.Radio, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Start Mix", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = glass.accentBright)
+                                }
+                            }
+                        }
+                        LiquidGlassCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            shape = RoundedCornerShape(24.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                                section.items.take(6).forEach { item ->
+                                    TrackRowItem(
+                                        track = item,
+                                        isCurrent = item.id == currentTrackId,
+                                        isPlaying = isPlaying,
+                                        compact = compactCards,
+                                        onClick = { onItemClick(item, section.items) },
+                                        onMoreClick = { onItemMoreClick(item) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(section.items, key = { "${section.id}_${it.id}" }) { item ->
+                            MediaShelfCard(
+                                track = item,
+                                isVideoStyle = section.isVideoRow || item.isVideo,
+                                onClick = { onItemClick(item, section.items) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

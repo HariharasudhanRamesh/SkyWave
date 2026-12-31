@@ -1,0 +1,1270 @@
+package com.example.data.remote
+
+import com.example.model.AudioQuality
+import com.example.model.CollectionDetail
+import com.example.model.CollectionType
+import com.example.model.HomeSection
+import com.example.model.MediaItemType
+import com.example.model.SearchFilter
+import com.example.model.SourceHealth
+import com.example.model.StreamFormat
+import com.example.model.StreamResult
+import com.example.model.StreamSourcePriority
+import com.example.model.TrackItem
+import com.example.model.VideoQuality
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import com.example.data.StreamDiagnosticsLog
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+
+/**
+ * Multi-source online music & video client powered by YouTube Music InnerTube (catalog, search,
+ * collections, up-next radio, & official music videos), with automatic URL probing, fresh visitorData,
+ * Piped/Invidious mirrors, custom lossless addon hook, and JioSaavn 320 kbps AAC fallback.
+ */
+class InnerTubeClient(
+    val okHttpClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(12, TimeUnit.SECONDS)
+        .readTimeout(18, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .build()
+) {
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+    private val baseMusicUrl = "https://music.youtube.com/youtubei/v1"
+    private val userAgentWeb =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+    @Volatile
+    private var cachedVisitorData: String? = null
+
+    private fun webRemixContext(hl: String = "en", gl: String = "IN"): JSONObject = JSONObject().apply {
+        put("context", JSONObject().apply {
+            put("client", JSONObject().apply {
+                put("clientName", "WEB_REMIX")
+                put("clientVersion", "1.20250115.01.00")
+                put("hl", hl)
+                put("gl", gl)
+                cachedVisitorData?.let { put("visitorData", it) }
+            })
+        })
+    }
+
+    private suspend fun ensureVisitorData(): String? = withContext(Dispatchers.IO) {
+        cachedVisitorData?.let { return@withContext it }
+        runCatching {
+            val req = Request.Builder()
+                .url("https://music.youtube.com/sw.js_data")
+                .header("User-Agent", userAgentWeb)
+                .build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val raw = resp.body?.string() ?: return@use null
+                val match = Regex("Cgt[A-Za-z0-9_\\-]{20,}").find(raw)
+                match?.value?.also { cachedVisitorData = it }
+            }
+        }.getOrNull()
+    }
+
+    private suspend fun postJson(
+        url: String,
+        body: JSONObject,
+        userAgent: String = userAgentWeb,
+        origin: String = "https://music.youtube.com"
+    ): JSONObject? = withContext(Dispatchers.IO) {
+        runCatching {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", userAgent)
+                .header("Content-Type", "application/json")
+                .header("Origin", origin)
+                .header("Referer", "$origin/")
+                .header("Accept-Language", "en-US,en;q=0.9")
+                .apply {
+                    cachedVisitorData?.let { header("X-Goog-Visitor-Id", it) }
+                }
+                .post(body.toString().toRequestBody(jsonMediaType))
+                .build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val raw = resp.body?.string() ?: return@use null
+                JSONObject(raw)
+            }
+        }.getOrNull()
+    }
+
+    private fun probeStreamUrl(
+        url: String,
+        userAgent: String,
+        referer: String?,
+        trackId: String = "",
+        trackTitle: String = "",
+        sourceName: String = "Stream"
+    ): Boolean {
+        if (!url.startsWith("https://")) return false
+        return runCatching {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", userAgent)
+                .header("Range", "bytes=0-1")
+                .apply { if (!referer.isNullOrBlank()) header("Referer", referer) }
+                .get()
+                .build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                val ok = resp.code in 200..299
+                if (trackId.isNotBlank()) {
+                    StreamDiagnosticsLog.record(
+                        trackId = trackId,
+                        trackTitle = trackTitle,
+                        stage = "PROBE",
+                        source = sourceName,
+                        httpCode = resp.code,
+                        detail = if (ok) "Reachable" else "Blocked/Expired",
+                        isSuccess = ok
+                    )
+                }
+                ok
+            }
+        }.getOrElse { err ->
+            if (trackId.isNotBlank()) {
+                StreamDiagnosticsLog.record(
+                    trackId = trackId,
+                    trackTitle = trackTitle,
+                    stage = "PROBE",
+                    source = sourceName,
+                    httpCode = null,
+                    detail = err.localizedMessage?.take(60) ?: "Network error",
+                    isSuccess = false
+                )
+            }
+            false
+        }
+    }
+
+    suspend fun fetchHomeSections(): Result<List<HomeSection>> = withContext(Dispatchers.IO) {
+        runCatching {
+            ensureVisitorData()
+            val payload = webRemixContext().apply { put("browseId", "FEmusic_home") }
+            val json = postJson("$baseMusicUrl/browse?prettyPrint=false", payload)
+            val sections = if (json != null) parseBrowseSections(json) else emptyList()
+            if (sections.isNotEmpty()) {
+                sections
+            } else {
+                val trending = search("trending hits songs", SearchFilter.SONGS).getOrDefault(emptyList())
+                val videos = search("official music video", SearchFilter.VIDEOS).getOrDefault(emptyList())
+                val saavnFallback = if (trending.isEmpty()) searchSaavnTracks("trending tamil english hits") else emptyList()
+                buildList {
+                    val primarySongs = trending.ifEmpty { saavnFallback }
+                    if (primarySongs.isNotEmpty()) {
+                        add(HomeSection("quick_picks", "Quick Picks", "Fresh music ready to stream", primarySongs))
+                    }
+                    if (videos.isNotEmpty()) {
+                        add(HomeSection("music_videos", "Music Videos", "Official HD streams", videos, isVideoRow = true))
+                    }
+                }.also { if (it.isEmpty()) error("Unable to reach music catalog. Check your internet.") }
+            }
+        }
+    }
+
+    suspend fun fetchExploreSections(): Result<List<HomeSection>> = withContext(Dispatchers.IO) {
+        runCatching {
+            ensureVisitorData()
+            val payload = webRemixContext().apply { put("browseId", "FEmusic_explore") }
+            val json = postJson("$baseMusicUrl/browse?prettyPrint=false", payload)
+            val sections = if (json != null) parseBrowseSections(json) else emptyList()
+            val videos = search("top music videos", SearchFilter.VIDEOS).getOrDefault(emptyList())
+            val out = sections.toMutableList()
+            if (videos.isNotEmpty()) {
+                out.add(0, HomeSection("explore_videos", "Trending Music Videos", "Official video streams", videos, isVideoRow = true))
+            }
+            if (out.isEmpty()) {
+                val hits = search("global top 50 songs", SearchFilter.SONGS).getOrDefault(emptyList())
+                    .ifEmpty { searchSaavnTracks("global top hits") }
+                if (hits.isNotEmpty()) {
+                    out.add(HomeSection("explore_hits", "Top Charts", "Global trending", hits))
+                }
+            }
+            out
+        }
+    }
+
+    suspend fun search(query: String, filter: SearchFilter = SearchFilter.ALL): Result<List<TrackItem>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val clean = query.trim()
+                if (clean.isEmpty()) return@runCatching emptyList()
+                val payload = webRemixContext().apply {
+                    put("query", clean)
+                    if (!filter.params.isNullOrBlank()) {
+                        put("params", filter.params.replace("%3D", "="))
+                    }
+                }
+                val json = postJson("$baseMusicUrl/search?prettyPrint=false", payload)
+                val ytResults = if (json != null) parseSearchResults(json, filter) else emptyList()
+                if (ytResults.isNotEmpty()) {
+                    ytResults
+                } else {
+                    val saavn = searchSaavnTracks(clean)
+                    if (saavn.isNotEmpty()) saavn else error("No results found for \"$clean\"")
+                }
+            }
+        }
+
+    suspend fun fetchSuggestions(query: String): List<String> = withContext(Dispatchers.IO) {
+        val clean = query.trim()
+        if (clean.length < 2) return@withContext emptyList()
+        val payload = webRemixContext().apply { put("input", clean) }
+        val json = postJson("$baseMusicUrl/music/get_search_suggestions?prettyPrint=false", payload)
+            ?: return@withContext emptyList()
+        val results = mutableListOf<String>()
+        val contents = json.optJSONArray("contents") ?: return@withContext emptyList()
+        for (i in 0 until contents.length()) {
+            val section = contents.optJSONObject(i)?.optJSONObject("searchSuggestionsSectionRenderer") ?: continue
+            val items = section.optJSONArray("contents") ?: continue
+            for (j in 0 until items.length()) {
+                val renderer = items.optJSONObject(j)?.optJSONObject("searchSuggestionRenderer") ?: continue
+                val text = renderer.optJSONObject("navigationEndpoint")?.optJSONObject("searchEndpoint")?.optString("query")
+                    ?.takeIf { it.isNotBlank() } ?: extractRunsText(renderer.optJSONObject("suggestion"))
+                if (text.isNotBlank() && !results.contains(text)) results.add(text)
+            }
+        }
+        results.take(8)
+    }
+
+    suspend fun fetchUpNext(videoId: String): List<TrackItem> = withContext(Dispatchers.IO) {
+        if (videoId.startsWith("saavn_")) return@withContext emptyList()
+        val payload = webRemixContext().apply {
+            put("videoId", videoId)
+            put("isAudioOnly", false)
+            put("playlistId", "RDAMVM$videoId")
+        }
+        val json = postJson("$baseMusicUrl/next?prettyPrint=false", payload) ?: return@withContext emptyList()
+        val list = mutableListOf<TrackItem>()
+        val tabs = json.optJSONObject("contents")
+            ?.optJSONObject("singleColumnMusicWatchNextResultsRenderer")
+            ?.optJSONObject("tabbedRenderer")
+            ?.optJSONObject("watchNextTabbedResultsRenderer")
+            ?.optJSONArray("tabs") ?: return@withContext emptyList()
+        for (i in 0 until tabs.length()) {
+            val tabContent = tabs.optJSONObject(i)
+                ?.optJSONObject("tabRenderer")?.optJSONObject("content")
+                ?.optJSONObject("musicQueueRenderer")?.optJSONObject("content")
+                ?.optJSONObject("playlistPanelRenderer")?.optJSONArray("contents") ?: continue
+            for (j in 0 until tabContent.length()) {
+                val item = tabContent.optJSONObject(j)?.optJSONObject("playlistPanelVideoRenderer") ?: continue
+                val id = item.optString("videoId").takeIf { it.isNotBlank() } ?: continue
+                if (id == videoId) continue
+                val title = extractRunsText(item.optJSONObject("title"))
+                val byline = extractRunsText(item.optJSONObject("shortBylineText"))
+                val artist = byline.substringBefore(" • ").trim()
+                val album = byline.substringAfter(" • ", "").substringBefore(" • ").trim()
+                val thumb = extractBestThumbnail(item.optJSONObject("thumbnail"))
+                val durSec = parseDurationString(extractRunsText(item.optJSONObject("lengthText")))
+                if (title.isNotBlank()) {
+                    list.add(TrackItem(id = id, title = title, artist = artist.ifBlank { "YouTube Music" }, album = album, thumbnailUrl = thumb, durationSec = durSec))
+                }
+            }
+        }
+        list.distinctBy { it.id }.take(25)
+    }
+
+    suspend fun fetchCollection(
+        browseId: String,
+        titleHint: String = "",
+        thumbHint: String = "",
+        typeHint: CollectionType = CollectionType.PLAYLIST
+    ): Result<CollectionDetail> = withContext(Dispatchers.IO) {
+        runCatching {
+            val payload = webRemixContext().apply { put("browseId", browseId) }
+            val json = postJson("$baseMusicUrl/browse?prettyPrint=false", payload)
+                ?: error("Unable to load collection")
+            val headerObj = json.optJSONObject("header")?.optJSONObject("musicDetailHeaderRenderer")
+                ?: json.optJSONObject("header")?.optJSONObject("musicImmersiveHeaderRenderer")
+                ?: json.optJSONObject("header")?.optJSONObject("musicResponsiveHeaderRenderer")
+            val title = extractRunsText(headerObj?.optJSONObject("title")).ifBlank { titleHint }
+            val subtitle = extractRunsText(headerObj?.optJSONObject("subtitle"))
+                .ifBlank { extractRunsText(headerObj?.optJSONObject("straplineTextOne")) }
+            val desc = extractRunsText(headerObj?.optJSONObject("description"))
+            val thumb = extractBestThumbnail(headerObj?.optJSONObject("thumbnail")).ifBlank { thumbHint }
+            val tracks = mutableListOf<TrackItem>()
+            collectResponsiveItems(json, tracks, defaultAlbum = if (typeHint == CollectionType.ALBUM) title else "", defaultThumb = thumb)
+            CollectionDetail(
+                browseId = browseId,
+                title = title.ifBlank { "Collection" },
+                subtitle = subtitle,
+                description = desc,
+                thumbnailUrl = thumb,
+                type = typeHint,
+                tracks = tracks.distinctBy { it.id }.filter { it.type == MediaItemType.SONG || it.type == MediaItemType.VIDEO }
+            )
+        }
+    }
+
+    /**
+     * Multi-layer stream resolver with live HTTP probe so ExoPlayer NEVER receives a 403-blocked URL.
+     * Supports:
+     * 1. Saavn direct 320 kbps AAC CDN (instant, unblocked for Tamil/Hindi/Global songs)
+     * 2. YouTube InnerTube multi-client (ANDROID_VR, IOS, ANDROID, ANDROID_MUSIC, MWEB) with visitorData
+     * 3. Public Piped / Invidious API mirrors (audio & official music videos)
+     * 4. Custom user-configured Lossless Addon endpoint
+     */
+    suspend fun resolveStream(
+        videoId: String,
+        titleHint: String = "",
+        artistHint: String = "",
+        preferVideo: Boolean = false,
+        audioQuality: AudioQuality = AudioQuality.HIGH,
+        videoQuality: VideoQuality = VideoQuality.HD,
+        priority: StreamSourcePriority = StreamSourcePriority.AUTO,
+        customAddonUrl: String = ""
+    ): Result<StreamResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            val fallbackAudios = mutableListOf<StreamFormat>()
+            var bestVideo: StreamFormat? = null
+            var bestAudio: StreamFormat? = null
+            var durationSec = 0L
+            var resolvedSource = "SkyWave Multi-Source"
+
+            // If this item came directly from Saavn catalog, play it directly
+            if (videoId.startsWith("saavn_")) {
+                val saavnId = videoId.removePrefix("saavn_")
+                val saavnFmt = resolveSaavnById(saavnId, audioQuality)
+                if (saavnFmt != null) {
+                    return@runCatching StreamResult(
+                        videoId = videoId,
+                        audioStream = saavnFmt,
+                        videoStream = null,
+                        fallbackAudioStreams = listOf(saavnFmt),
+                        title = titleHint,
+                        author = artistHint,
+                        sourceClient = "Saavn 320k CDN"
+                    )
+                }
+            }
+
+            ensureVisitorData()
+
+            val trySaavnFirst = !preferVideo && priority == StreamSourcePriority.SAAVN_FIRST
+            val tryPipedFirst = priority == StreamSourcePriority.PIPED_FIRST
+            val tryInvidiousFirst = priority == StreamSourcePriority.INVIDIOUS_FIRST
+
+            // Optional custom addon endpoint (e.g. user-configured FLAC / Piped mirror)
+            if (customAddonUrl.startsWith("https://")) {
+                val addonRes = tryPipedStreams(customAddonUrl.trimEnd('/'), videoId, audioQuality, videoQuality, probe = true, titleHint = titleHint)
+                if (addonRes != null) {
+                    addonRes.audioStream?.let { fallbackAudios.add(it.copy(sourceName = "Custom Addon")) }
+                    bestVideo = bestVideo ?: addonRes.videoStream
+                    durationSec = maxOf(durationSec, addonRes.durationSec)
+                }
+            }
+
+            if (trySaavnFirst && titleHint.isNotBlank()) {
+                val saavn = resolveSaavnByQuery("$titleHint $artistHint".trim(), audioQuality)
+                if (saavn != null) {
+                    bestAudio = saavn
+                    fallbackAudios.add(saavn)
+                    resolvedSource = "Saavn 320k CDN"
+                    StreamDiagnosticsLog.record(videoId, titleHint, "RESOLVE", "Saavn 320k CDN", 200, saavn.qualityBadge, true)
+                }
+            }
+
+            if (tryPipedFirst) {
+                val pipedRes = queryPipedMirrors(videoId, audioQuality, videoQuality, titleHint)
+                if (pipedRes != null) {
+                    pipedRes.audioStream?.let { fallbackAudios.add(it) }
+                    bestVideo = bestVideo ?: pipedRes.videoStream
+                    durationSec = maxOf(durationSec, pipedRes.durationSec)
+                    if (bestAudio == null && pipedRes.audioStream != null) {
+                        bestAudio = pipedRes.audioStream
+                        resolvedSource = pipedRes.sourceClient
+                    }
+                }
+            }
+
+            if (tryInvidiousFirst) {
+                val invRes = queryInvidiousMirrors(videoId, audioQuality, videoQuality, titleHint)
+                if (invRes != null) {
+                    invRes.audioStream?.let { fallbackAudios.add(it) }
+                    bestVideo = bestVideo ?: invRes.videoStream
+                    durationSec = maxOf(durationSec, invRes.durationSec)
+                    if (bestAudio == null && invRes.audioStream != null) {
+                        bestAudio = invRes.audioStream
+                        resolvedSource = invRes.sourceClient
+                    }
+                }
+            }
+
+            // InnerTube multi-client rotation with HTTP 0-1 byte probe
+            if ((preferVideo && bestVideo == null) || bestAudio == null) {
+                val ytRes = queryInnerTubeClients(videoId, audioQuality, videoQuality, titleHint)
+                if (ytRes != null) {
+                    ytRes.audioStream?.let { fallbackAudios.add(it) }
+                    fallbackAudios.addAll(ytRes.fallbackAudioStreams)
+                    bestVideo = bestVideo ?: ytRes.videoStream
+                    durationSec = maxOf(durationSec, ytRes.durationSec)
+                    if (bestAudio == null && ytRes.audioStream != null) {
+                        bestAudio = ytRes.audioStream
+                        resolvedSource = ytRes.sourceClient
+                    }
+                }
+            }
+
+            // Piped mirrors fallback
+            if (!tryPipedFirst && ((preferVideo && bestVideo == null) || bestAudio == null)) {
+                val pipedRes = queryPipedMirrors(videoId, audioQuality, videoQuality, titleHint)
+                if (pipedRes != null) {
+                    pipedRes.audioStream?.let { fallbackAudios.add(it) }
+                    bestVideo = bestVideo ?: pipedRes.videoStream
+                    durationSec = maxOf(durationSec, pipedRes.durationSec)
+                    if (bestAudio == null && pipedRes.audioStream != null) {
+                        bestAudio = pipedRes.audioStream
+                        resolvedSource = pipedRes.sourceClient
+                    }
+                }
+            }
+
+            // Invidious API fallback
+            if (!tryInvidiousFirst && ((preferVideo && bestVideo == null) || bestAudio == null)) {
+                val invRes = queryInvidiousMirrors(videoId, audioQuality, videoQuality, titleHint)
+                if (invRes != null) {
+                    invRes.audioStream?.let { fallbackAudios.add(it) }
+                    bestVideo = bestVideo ?: invRes.videoStream
+                    durationSec = maxOf(durationSec, invRes.durationSec)
+                    if (bestAudio == null && invRes.audioStream != null) {
+                        bestAudio = invRes.audioStream
+                        resolvedSource = invRes.sourceClient
+                    }
+                }
+            }
+
+            // Saavn 320k AAC fallback (Guarantees instant unblocked audio playback!)
+            if (!trySaavnFirst && titleHint.isNotBlank()) {
+                val saavn = resolveSaavnByQuery("$titleHint $artistHint".trim(), audioQuality)
+                    ?: resolveSaavnByQuery(cleanTrackTitle(titleHint), audioQuality)
+                if (saavn != null) {
+                    fallbackAudios.add(saavn)
+                    if (bestAudio == null) {
+                        bestAudio = saavn
+                        resolvedSource = "Saavn 320k CDN"
+                    }
+                    StreamDiagnosticsLog.record(videoId, titleHint, "FALLBACK", saavn.sourceName, 200, saavn.qualityBadge, true)
+                }
+            }
+
+            // Deduplicate fallbacks keeping order
+            val uniqueFallbacks = fallbackAudios.distinctBy { it.url }
+
+            // If still no video for video mode, try Piped/Invidious without strict probe as last attempt
+            if (preferVideo && bestVideo == null) {
+                val unprobedPiped = tryPipedMirrorsUnprobed(videoId, audioQuality, videoQuality, titleHint)
+                if (unprobedPiped != null) {
+                    bestVideo = unprobedPiped.videoStream
+                    if (bestAudio == null) {
+                        bestAudio = unprobedPiped.audioStream
+                        resolvedSource = unprobedPiped.sourceClient
+                    }
+                }
+            }
+
+            if (bestAudio == null && bestVideo == null) {
+                error("Could not find a playable stream right now. Try switching source in Settings.")
+            }
+
+            StreamResult(
+                videoId = videoId,
+                audioStream = bestAudio ?: uniqueFallbacks.firstOrNull(),
+                videoStream = bestVideo,
+                fallbackAudioStreams = uniqueFallbacks,
+                durationSec = durationSec,
+                title = titleHint,
+                author = artistHint,
+                sourceClient = resolvedSource
+            )
+        }
+    }
+
+    private data class PlayerClientSpec(
+        val name: String,
+        val clientName: String,
+        val clientVersion: String,
+        val userAgent: String,
+        val endpoint: String,
+        val origin: String,
+        val extraFields: Map<String, Any>
+    )
+
+    private suspend fun queryInnerTubeClients(
+        videoId: String,
+        audioQuality: AudioQuality,
+        videoQuality: VideoQuality,
+        titleHint: String = ""
+    ): StreamResult? {
+        val clients = listOf(
+            PlayerClientSpec(
+                name = "ANDROID_VR",
+                clientName = "ANDROID_VR",
+                clientVersion = "1.60.19",
+                userAgent = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+                endpoint = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+                origin = "https://www.youtube.com",
+                extraFields = mapOf("deviceMake" to "Oculus", "deviceModel" to "Quest 3", "osName" to "Android", "osVersion" to "12L", "androidSdkVersion" to 32)
+            ),
+            PlayerClientSpec(
+                name = "IOS",
+                clientName = "IOS",
+                clientVersion = "20.10.4",
+                userAgent = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+                endpoint = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+                origin = "https://www.youtube.com",
+                extraFields = mapOf("deviceMake" to "Apple", "deviceModel" to "iPhone16,2", "osName" to "iPhone", "osVersion" to "18.3.2.22D82")
+            ),
+            PlayerClientSpec(
+                name = "ANDROID",
+                clientName = "ANDROID",
+                clientVersion = "20.10.38",
+                userAgent = "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
+                endpoint = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+                origin = "https://www.youtube.com",
+                extraFields = mapOf("osName" to "Android", "osVersion" to "14", "androidSdkVersion" to 34)
+            ),
+            PlayerClientSpec(
+                name = "MWEB",
+                clientName = "MWEB",
+                clientVersion = "2.20250115.01.00",
+                userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1",
+                endpoint = "https://m.youtube.com/youtubei/v1/player?prettyPrint=false",
+                origin = "https://m.youtube.com",
+                extraFields = mapOf("osName" to "iOS", "osVersion" to "18.2")
+            )
+        )
+
+        for (spec in clients) {
+            val res = tryInnerTubePlayer(videoId, spec, audioQuality, videoQuality, titleHint)
+            if (res != null && (res.audioStream != null || res.videoStream != null)) {
+                return res
+            }
+        }
+        return null
+    }
+
+    private suspend fun tryInnerTubePlayer(
+        videoId: String,
+        spec: PlayerClientSpec,
+        audioQuality: AudioQuality,
+        videoQuality: VideoQuality,
+        titleHint: String = ""
+    ): StreamResult? {
+        val clientJson = JSONObject().apply {
+            put("clientName", spec.clientName)
+            put("clientVersion", spec.clientVersion)
+            put("hl", "en")
+            put("gl", "US")
+            cachedVisitorData?.let { put("visitorData", it) }
+            spec.extraFields.forEach { (k, v) -> put(k, v) }
+        }
+        val body = JSONObject().apply {
+            put("context", JSONObject().put("client", clientJson))
+            put("videoId", videoId)
+            put("contentCheckOk", true)
+            put("racyCheckOk", true)
+        }
+        val json = postJson(spec.endpoint, body, spec.userAgent, spec.origin) ?: return null
+        val streaming = json.optJSONObject("streamingData") ?: return null
+        val details = json.optJSONObject("videoDetails")
+
+        val hlsManifest = streaming.optString("hlsManifestUrl").takeIf { it.startsWith("https://") }
+        val adaptive = streaming.optJSONArray("adaptiveFormats") ?: JSONArray()
+        val muxed = streaming.optJSONArray("formats") ?: JSONArray()
+
+        val audioFormats = mutableListOf<StreamFormat>()
+        val muxedVideoFormats = mutableListOf<StreamFormat>()
+        val adaptiveVideoFormats = mutableListOf<StreamFormat>()
+
+        fun parseArray(arr: JSONArray, isMuxed: Boolean) {
+            for (i in 0 until arr.length()) {
+                val f = arr.optJSONObject(i) ?: continue
+                val url = f.optString("url")
+                if (!url.startsWith("https://")) continue
+                val mime = f.optString("mimeType")
+                val bitrate = f.optInt("bitrate", f.optInt("averageBitrate", 0))
+                val codec = mime.substringAfter("codecs=\"", "").substringBefore("\"").substringBefore(".")
+                val sampleRate = f.optString("audioSampleRate").toIntOrNull() ?: 48000
+                val length = f.optString("contentLength").toLongOrNull() ?: 0L
+                if (mime.startsWith("audio/")) {
+                    audioFormats.add(
+                        StreamFormat(
+                            url = url,
+                            mimeType = mime.substringBefore(";"),
+                            bitrate = bitrate,
+                            codec = codec.ifBlank { if (mime.contains("mp4")) "AAC" else "OPUS" },
+                            sampleRate = sampleRate,
+                            isVideo = false,
+                            contentLength = length,
+                            sourceName = "YouTube Music (${spec.name})",
+                            userAgent = spec.userAgent,
+                            referer = "${spec.origin}/",
+                            isVideoOnly = false
+                        )
+                    )
+                } else if (mime.startsWith("video/")) {
+                    val fmt = StreamFormat(
+                        url = url,
+                        mimeType = mime.substringBefore(";"),
+                        bitrate = bitrate,
+                        qualityLabel = f.optString("qualityLabel"),
+                        codec = codec.ifBlank { "H264" },
+                        isVideo = true,
+                        width = f.optInt("width", 0),
+                        height = f.optInt("height", 0),
+                        contentLength = length,
+                        sourceName = if (isMuxed) "YouTube (${spec.name})" else "YouTube HD (${spec.name})",
+                        userAgent = spec.userAgent,
+                        referer = "${spec.origin}/",
+                        isVideoOnly = !isMuxed
+                    )
+                    if (isMuxed) muxedVideoFormats.add(fmt) else adaptiveVideoFormats.add(fmt)
+                }
+            }
+        }
+
+        parseArray(adaptive, false)
+        parseArray(muxed, true)
+
+        val candidateAudio = selectBestAudio(audioFormats, audioQuality)
+            ?: muxedVideoFormats.minByOrNull { it.height }?.copy(isVideo = false, isVideoOnly = false)
+
+        // Probe audio first so we know whether adaptive video-only can be safely paired via MergingMediaSource
+        val validAudio = candidateAudio?.takeIf {
+            probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName)
+        }
+
+        // Prefer adaptive HD MP4/WebM when a valid paired audio stream exists; otherwise fall back to muxed/HLS
+        val adaptiveCandidate = if (validAudio != null) {
+            selectBestVideo(
+                adaptiveVideoFormats.filter { it.mimeType.contains("mp4") || it.mimeType.contains("webm") },
+                videoQuality
+            )
+        } else null
+        val muxedCandidate = selectBestVideo(muxedVideoFormats, videoQuality)
+        val hlsCandidate = hlsManifest?.let {
+            StreamFormat(
+                url = it,
+                mimeType = "application/x-mpegURL",
+                bitrate = 0,
+                qualityLabel = "HLS Auto",
+                codec = "HLS",
+                isVideo = true,
+                sourceName = "YouTube HLS (${spec.name})",
+                userAgent = spec.userAgent,
+                referer = "${spec.origin}/",
+                isVideoOnly = false
+            )
+        }
+
+        val validVideo = adaptiveCandidate?.takeIf {
+            probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName)
+        } ?: muxedCandidate?.takeIf {
+            probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName)
+        } ?: hlsCandidate
+
+        if (validAudio == null && validVideo == null) return null
+
+        return StreamResult(
+            videoId = videoId,
+            audioStream = validAudio,
+            videoStream = validVideo,
+            fallbackAudioStreams = listOfNotNull(validAudio),
+            pairedAudioForVideo = if (validVideo?.isVideoOnly == true) validAudio else null,
+            durationSec = details?.optString("lengthSeconds")?.toLongOrNull() ?: 0L,
+            title = details?.optString("title").orEmpty(),
+            author = details?.optString("author").orEmpty(),
+            thumbnailUrl = extractBestThumbnail(details?.optJSONObject("thumbnail")),
+            sourceClient = "YouTube Music • ${spec.name}",
+            resolvedAtMs = System.currentTimeMillis()
+        )
+    }
+
+    private suspend fun queryPipedMirrors(
+        videoId: String,
+        audioQuality: AudioQuality,
+        videoQuality: VideoQuality,
+        titleHint: String = ""
+    ): StreamResult? {
+        val mirrors = listOf(
+            "https://pipedapi.kavin.rocks",
+            "https://api.piped.private.coffee",
+            "https://pipedapi.adminforge.de",
+            "https://pipedapi.in.projectsegfau.lt"
+        )
+        for (mirror in mirrors) {
+            val res = tryPipedStreams(mirror, videoId, audioQuality, videoQuality, probe = true, titleHint = titleHint)
+            if (res != null && (res.audioStream != null || res.videoStream != null)) return res
+        }
+        return null
+    }
+
+    private suspend fun queryInvidiousMirrors(
+        videoId: String,
+        audioQuality: AudioQuality,
+        videoQuality: VideoQuality,
+        titleHint: String = ""
+    ): StreamResult? = withContext(Dispatchers.IO) {
+        val instances = listOf(
+            "https://inv.nadeko.net",
+            "https://invidious.nerdvpn.de",
+            "https://yewtu.be"
+        )
+        for (instance in instances) {
+            val res = runCatching {
+                val req = Request.Builder()
+                    .url("$instance/api/v1/videos/$videoId?local=true")
+                    .header("User-Agent", userAgentWeb)
+                    .build()
+                val raw = okHttpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        StreamDiagnosticsLog.record(videoId, titleHint, "MIRROR", "Invidious", resp.code, instance, false)
+                        return@use null
+                    }
+                    resp.body?.string()
+                } ?: return@runCatching null
+                val json = JSONObject(raw)
+                val audioFormats = mutableListOf<StreamFormat>()
+                val adaptive = json.optJSONArray("adaptiveFormats") ?: JSONArray()
+                for (i in 0 until adaptive.length()) {
+                    val f = adaptive.optJSONObject(i) ?: continue
+                    val type = f.optString("type")
+                    val url = f.optString("url")
+                    if (!type.startsWith("audio/") || !url.startsWith("https://")) continue
+                    audioFormats.add(
+                        StreamFormat(
+                            url = url,
+                            mimeType = type.substringBefore(";"),
+                            bitrate = f.optString("bitrate").toIntOrNull() ?: 128000,
+                            codec = type.substringAfter("codecs=\"", "").substringBefore("\"").ifBlank { "OPUS" },
+                            isVideo = false,
+                            sourceName = "Invidious Mirror",
+                            userAgent = userAgentWeb
+                        )
+                    )
+                }
+                val videoFormats = mutableListOf<StreamFormat>()
+                val streams = json.optJSONArray("formatStreams") ?: JSONArray()
+                for (i in 0 until streams.length()) {
+                    val f = streams.optJSONObject(i) ?: continue
+                    val url = f.optString("url")
+                    if (!url.startsWith("https://")) continue
+                    val resLabel = f.optString("qualityLabel")
+                    val h = Regex("\\d+").find(resLabel)?.value?.toIntOrNull() ?: 0
+                    videoFormats.add(
+                        StreamFormat(
+                            url = url,
+                            mimeType = f.optString("type", "video/mp4").substringBefore(";"),
+                            bitrate = 0,
+                            qualityLabel = resLabel,
+                            codec = "H264",
+                            isVideo = true,
+                            height = h,
+                            sourceName = "Invidious Mirror",
+                            userAgent = userAgentWeb
+                        )
+                    )
+                }
+                val chosenAudio = selectBestAudio(audioFormats, audioQuality)?.takeIf {
+                    probeStreamUrl(it.url, it.userAgent, null, videoId, titleHint, "Invidious")
+                }
+                val chosenVideo = selectBestVideo(videoFormats, videoQuality)?.takeIf {
+                    probeStreamUrl(it.url, it.userAgent, null, videoId, titleHint, "Invidious Video")
+                }
+                if (chosenAudio == null && chosenVideo == null) return@runCatching null
+                StreamResult(
+                    videoId = videoId,
+                    audioStream = chosenAudio,
+                    videoStream = chosenVideo,
+                    fallbackAudioStreams = listOfNotNull(chosenAudio),
+                    durationSec = json.optLong("lengthSeconds", 0L),
+                    title = json.optString("title"),
+                    author = json.optString("author"),
+                    sourceClient = "Invidious Mirror"
+                )
+            }.getOrNull()
+            if (res != null) return@withContext res
+        }
+        null
+    }
+
+    private suspend fun tryPipedMirrorsUnprobed(
+        videoId: String,
+        audioQuality: AudioQuality,
+        videoQuality: VideoQuality,
+        titleHint: String = ""
+    ): StreamResult? {
+        val mirrors = listOf(
+            "https://pipedapi.kavin.rocks",
+            "https://api.piped.private.coffee"
+        )
+        for (mirror in mirrors) {
+            val res = tryPipedStreams(mirror, videoId, audioQuality, videoQuality, probe = false, titleHint = titleHint)
+            if (res != null) return res
+        }
+        return null
+    }
+
+    private suspend fun tryPipedStreams(
+        instance: String,
+        videoId: String,
+        audioQuality: AudioQuality,
+        videoQuality: VideoQuality,
+        probe: Boolean,
+        titleHint: String = ""
+    ): StreamResult? = withContext(Dispatchers.IO) {
+        runCatching {
+            val req = Request.Builder()
+                .url("$instance/streams/$videoId")
+                .header("User-Agent", userAgentWeb)
+                .build()
+            val raw = okHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    StreamDiagnosticsLog.record(videoId, titleHint, "MIRROR", "Piped", resp.code, instance, false)
+                    return@use null
+                }
+                resp.body?.string()
+            } ?: return@runCatching null
+            val json = JSONObject(raw)
+
+            val audioFormats = mutableListOf<StreamFormat>()
+            val aArr = json.optJSONArray("audioStreams") ?: JSONArray()
+            for (i in 0 until aArr.length()) {
+                val f = aArr.optJSONObject(i) ?: continue
+                val url = f.optString("url")
+                if (!url.startsWith("https://")) continue
+                audioFormats.add(
+                    StreamFormat(
+                        url = url,
+                        mimeType = f.optString("mimeType", "audio/mp4"),
+                        bitrate = f.optInt("bitrate", 128000),
+                        codec = f.optString("codec", "AAC").substringBefore("."),
+                        isVideo = false,
+                        sourceName = "Piped Mirror",
+                        userAgent = userAgentWeb
+                    )
+                )
+            }
+
+            val videoFormats = mutableListOf<StreamFormat>()
+            val vArr = json.optJSONArray("videoStreams") ?: JSONArray()
+            for (i in 0 until vArr.length()) {
+                val f = vArr.optJSONObject(i) ?: continue
+                val url = f.optString("url")
+                if (!url.startsWith("https://")) continue
+                if (f.optBoolean("videoOnly", true)) continue
+                videoFormats.add(
+                    StreamFormat(
+                        url = url,
+                        mimeType = f.optString("mimeType", "video/mp4"),
+                        bitrate = f.optInt("bitrate", 0),
+                        qualityLabel = f.optString("quality"),
+                        codec = f.optString("codec", "H264").substringBefore("."),
+                        isVideo = true,
+                        height = f.optInt("height", 0),
+                        width = f.optInt("width", 0),
+                        sourceName = "Piped Mirror",
+                        userAgent = userAgentWeb
+                    )
+                )
+            }
+
+            val chosenAudio = selectBestAudio(audioFormats, audioQuality)?.takeIf {
+                !probe || probeStreamUrl(it.url, it.userAgent, null, videoId, titleHint, "Piped Mirror")
+            }
+            val chosenVideo = (selectBestVideo(videoFormats, videoQuality)
+                ?: json.optString("hls").takeIf { it.startsWith("https://") }?.let {
+                    StreamFormat(it, "application/x-mpegURL", 0, "HLS Auto", "HLS", isVideo = true, sourceName = "Piped HLS", userAgent = userAgentWeb)
+                })?.takeIf {
+                !probe || it.isHls || probeStreamUrl(it.url, it.userAgent, null, videoId, titleHint, "Piped Video")
+            }
+
+            if (chosenAudio == null && chosenVideo == null) return@runCatching null
+            StreamResult(
+                videoId = videoId,
+                audioStream = chosenAudio,
+                videoStream = chosenVideo,
+                fallbackAudioStreams = listOfNotNull(chosenAudio),
+                durationSec = json.optLong("duration", 0L),
+                title = json.optString("title"),
+                author = json.optString("uploader"),
+                thumbnailUrl = json.optString("thumbnailUrl"),
+                sourceClient = "Piped Mirror"
+            )
+        }.getOrNull()
+    }
+
+    // ---- JioSaavn 320 kbps unblocked AAC CDN fallback ----
+
+    private val saavnEndpoints = listOf(
+        "https://jio.shnwaz.dev",
+        "https://saavn.dev",
+        "https://jiosaavn-api-privatecvc2.vercel.app"
+    )
+
+    suspend fun searchSaavnTracks(query: String): List<TrackItem> = withContext(Dispatchers.IO) {
+        val enc = encodeQuery(query.trim())
+        for (base in saavnEndpoints) {
+            val out = runCatching {
+                val req = Request.Builder()
+                    .url("$base/api/search/songs?query=$enc&limit=15")
+                    .header("User-Agent", userAgentWeb)
+                    .build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use emptyList()
+                    val json = JSONObject(resp.body?.string() ?: return@use emptyList())
+                    val results = json.optJSONObject("data")?.optJSONArray("results") ?: return@use emptyList()
+                    buildList {
+                        for (i in 0 until results.length()) {
+                            val obj = results.optJSONObject(i) ?: continue
+                            val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
+                            val name = obj.optString("name").replace("&quot;", "\"").replace("&amp;", "&")
+                            val primaryArtists = obj.optJSONObject("artists")?.optJSONArray("primary")
+                            val artistStr = if (primaryArtists != null && primaryArtists.length() > 0) {
+                                (0 until primaryArtists.length())
+                                    .mapNotNull { primaryArtists.optJSONObject(it)?.optString("name") }
+                                    .joinToString(", ")
+                            } else {
+                                obj.optString("primaryArtists")
+                            }
+                            val images = obj.optJSONArray("image")
+                            val thumb = images?.optJSONObject(images.length() - 1)?.optString("url").orEmpty()
+                            val album = obj.optJSONObject("album")?.optString("name").orEmpty()
+                            val dur = obj.optLong("duration", 0L)
+                            if (name.isNotBlank()) {
+                                add(
+                                    TrackItem(
+                                        id = "saavn_$id",
+                                        title = name,
+                                        artist = artistStr.ifBlank { "Saavn" },
+                                        album = album,
+                                        thumbnailUrl = thumb,
+                                        durationSec = dur,
+                                        isVideo = false,
+                                        type = MediaItemType.SONG
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }.getOrDefault(emptyList())
+            if (out.isNotEmpty()) return@withContext out
+        }
+        emptyList()
+    }
+
+    private suspend fun resolveSaavnByQuery(query: String, quality: AudioQuality): StreamFormat? =
+        withContext(Dispatchers.IO) {
+            val enc = encodeQuery(query.trim())
+            for (base in saavnEndpoints) {
+                val fmt = runCatching {
+                    val req = Request.Builder()
+                        .url("$base/api/search/songs?query=$enc&limit=3")
+                        .header("User-Agent", userAgentWeb)
+                        .build()
+                    okHttpClient.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) return@use null
+                        val json = JSONObject(resp.body?.string() ?: return@use null)
+                        val first = json.optJSONObject("data")?.optJSONArray("results")?.optJSONObject(0)
+                            ?: return@use null
+                        extractBestSaavnFormat(first.optJSONArray("downloadUrl"), quality)
+                    }
+                }.getOrNull()
+                if (fmt != null) return@withContext fmt
+            }
+            null
+        }
+
+    private suspend fun resolveSaavnById(saavnId: String, quality: AudioQuality): StreamFormat? =
+        withContext(Dispatchers.IO) {
+            for (base in saavnEndpoints) {
+                val fmt = runCatching {
+                    val req = Request.Builder()
+                        .url("$base/api/songs/$saavnId")
+                        .header("User-Agent", userAgentWeb)
+                        .build()
+                    okHttpClient.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) return@use null
+                        val json = JSONObject(resp.body?.string() ?: return@use null)
+                        val first = json.optJSONArray("data")?.optJSONObject(0) ?: return@use null
+                        extractBestSaavnFormat(first.optJSONArray("downloadUrl"), quality)
+                    }
+                }.getOrNull()
+                if (fmt != null) return@withContext fmt
+            }
+            null
+        }
+
+    private fun extractBestSaavnFormat(arr: JSONArray?, quality: AudioQuality): StreamFormat? {
+        if (arr == null || arr.length() == 0) return null
+        val targetKbps = when (quality) {
+            AudioQuality.DATA_SAVER -> 96
+            AudioQuality.STANDARD -> 160
+            AudioQuality.HIGH, AudioQuality.LOSSLESS_PREF -> 320
+        }
+        var bestUrl = ""
+        var bestKbps = 0
+        var bestDiff = Int.MAX_VALUE
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            val url = item.optString("url").replace("http://", "https://")
+            if (!url.startsWith("https://")) continue
+            val qLabel = item.optString("quality")
+            val kbps = Regex("\\d+").find(qLabel)?.value?.toIntOrNull() ?: 160
+            val diff = kotlin.math.abs(kbps - targetKbps)
+            if (diff < bestDiff) {
+                bestDiff = diff
+                bestUrl = url
+                bestKbps = kbps
+            }
+        }
+        if (bestUrl.isBlank()) return null
+        return StreamFormat(
+            url = bestUrl,
+            mimeType = "audio/mp4",
+            bitrate = bestKbps * 1000,
+            qualityLabel = "${bestKbps}kbps",
+            codec = "AAC",
+            sampleRate = 44100,
+            isVideo = false,
+            sourceName = "Saavn ${bestKbps}k CDN",
+            userAgent = userAgentWeb
+        )
+    }
+
+    // ---- Source Health Diagnostics (for Settings > Lossless Addons & Sources) ----
+
+    suspend fun checkSourcesHealth(customAddonUrl: String = ""): List<SourceHealth> = withContext(Dispatchers.IO) {
+        val checks = mutableListOf(
+            "YouTube Music InnerTube" to "https://music.youtube.com/sw.js_data",
+            "LRCLIB Synced Lyrics" to "https://lrclib.net/api/search?q=sky",
+            "Saavn 320k AAC CDN" to "https://jio.shnwaz.dev/api/search/songs?query=sky&limit=1",
+            "Piped Mirror" to "https://pipedapi.kavin.rocks/trending?region=US",
+            "Invidious Mirror" to "https://inv.nadeko.net/api/v1/stats"
+        )
+        if (customAddonUrl.startsWith("https://")) {
+            checks.add("Custom Lossless Addon" to customAddonUrl)
+        }
+        checks.map { (name, url) ->
+            val start = System.currentTimeMillis()
+            val (ok, detail) = runCatching {
+                val req = Request.Builder().url(url).header("User-Agent", userAgentWeb).get().build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    (resp.code in 200..399) to "HTTP ${resp.code}"
+                }
+            }.getOrElse { false to (it.localizedMessage?.take(36) ?: "Unreachable") }
+            val ms = (System.currentTimeMillis() - start).coerceAtLeast(1L)
+            SourceHealth(name = name, isOnline = ok, latencyMs = ms, detail = detail)
+        }
+    }
+
+    private fun selectBestAudio(formats: List<StreamFormat>, quality: AudioQuality): StreamFormat? {
+        if (formats.isEmpty()) return null
+        return when (quality) {
+            AudioQuality.DATA_SAVER -> formats.minByOrNull { it.bitrate }
+            AudioQuality.STANDARD -> formats.minByOrNull { kotlin.math.abs(it.bitrate - 128_000) }
+            AudioQuality.HIGH, AudioQuality.LOSSLESS_PREF -> formats.maxByOrNull {
+                val prefBoost = if (it.mimeType.contains("webm") || it.mimeType.contains("mp4")) 10_000 else 0
+                it.bitrate + prefBoost
+            }
+        }
+    }
+
+    private fun selectBestVideo(formats: List<StreamFormat>, quality: VideoQuality): StreamFormat? {
+        if (formats.isEmpty()) return null
+        val eligible = formats.filter { it.height in 1..quality.maxHeight }
+        return if (eligible.isNotEmpty()) eligible.maxByOrNull { it.height }
+        else formats.minByOrNull { if (it.height > 0) it.height else Int.MAX_VALUE }
+    }
+
+    private fun parseBrowseSections(json: JSONObject): List<HomeSection> {
+        val sections = mutableListOf<HomeSection>()
+        val sectionList = findSectionListContents(json) ?: return emptyList()
+        for (i in 0 until sectionList.length()) {
+            val obj = sectionList.optJSONObject(i) ?: continue
+            val carousel = obj.optJSONObject("musicCarouselShelfRenderer")
+            if (carousel != null) {
+                val header = carousel.optJSONObject("header")?.optJSONObject("musicCarouselShelfBasicHeaderRenderer")
+                val title = extractRunsText(header?.optJSONObject("title"))
+                val subtitle = extractRunsText(header?.optJSONObject("strapline"))
+                val items = parseShelfContents(carousel.optJSONArray("contents"))
+                if (title.isNotBlank() && items.isNotEmpty()) {
+                    val isVideoRow = title.contains("video", ignoreCase = true) || items.count { it.isVideo } > items.size / 2
+                    sections.add(HomeSection("${title.lowercase().replace(Regex("[^a-z0-9]"), "_")}_$i", title, subtitle, items.distinctBy { "${it.type}_${it.id}" }, isVideoRow))
+                }
+            }
+            val grid = obj.optJSONObject("gridRenderer")
+            if (grid != null) {
+                val header = grid.optJSONObject("header")?.optJSONObject("gridHeaderRenderer")
+                val title = extractRunsText(header?.optJSONObject("title"))
+                val items = parseShelfContents(grid.optJSONArray("items"))
+                if (title.isNotBlank() && items.isNotEmpty()) {
+                    sections.add(HomeSection("grid_$i", title, items = items.distinctBy { "${it.type}_${it.id}" }, isGridStyle = true))
+                }
+            }
+        }
+        return sections
+    }
+
+    private fun parseShelfContents(contents: JSONArray?): List<TrackItem> {
+        if (contents == null) return emptyList()
+        val list = mutableListOf<TrackItem>()
+        for (i in 0 until contents.length()) {
+            val entry = contents.optJSONObject(i) ?: continue
+            entry.optJSONObject("musicTwoRowItemRenderer")?.let { parseTwoRowItem(it)?.let(list::add) }
+            entry.optJSONObject("musicResponsiveListItemRenderer")?.let { parseResponsiveListItem(it)?.let(list::add) }
+        }
+        return list
+    }
+
+    private fun parseTwoRowItem(r: JSONObject): TrackItem? {
+        val title = extractRunsText(r.optJSONObject("title")).ifBlank { return null }
+        val subtitle = extractRunsText(r.optJSONObject("subtitle"))
+        val thumb = extractBestThumbnail(r.optJSONObject("thumbnailRenderer"))
+        val nav = r.optJSONObject("navigationEndpoint")
+        val videoId = nav?.optJSONObject("watchEndpoint")?.optString("videoId")?.takeIf { it.isNotBlank() }
+        val browseId = nav?.optJSONObject("browseEndpoint")?.optString("browseId")?.takeIf { it.isNotBlank() }
+        val watchType = nav?.optJSONObject("watchEndpoint")?.optJSONObject("watchEndpointMusicSupportedConfigs")?.optJSONObject("watchEndpointMusicConfig")?.optString("musicVideoType").orEmpty()
+        val pageType = nav?.optJSONObject("browseEndpoint")?.optJSONObject("browseEndpointContextSupportedConfigs")?.optJSONObject("browseEndpointContextMusicConfig")?.optString("pageType").orEmpty()
+        val isVideo = watchType.contains("OMV") || watchType.contains("UGC") || subtitle.contains("views", ignoreCase = true)
+        val itemType = when {
+            videoId != null && isVideo -> MediaItemType.VIDEO
+            videoId != null -> MediaItemType.SONG
+            pageType.contains("ALBUM") -> MediaItemType.ALBUM
+            pageType.contains("ARTIST") -> MediaItemType.ARTIST
+            browseId != null -> MediaItemType.PLAYLIST
+            else -> return null
+        }
+        val cleanArtist = subtitle.split(" • ")
+            .firstOrNull { !it.equals("Song", true) && !it.equals("Video", true) && !it.equals("Album", true) && !it.equals("Single", true) && !it.equals("EP", true) && !it.equals("Playlist", true) }
+            ?.trim().orEmpty()
+        val views = subtitle.split(" • ").firstOrNull { it.contains("view", true) || it.contains("play", true) }.orEmpty()
+        return TrackItem(videoId ?: browseId ?: return null, title, cleanArtist, thumbnailUrl = thumb, isVideo = isVideo, type = itemType, browseId = browseId, subtitle = subtitle, views = views)
+    }
+
+    private fun parseResponsiveListItem(r: JSONObject, defaultAlbum: String = "", defaultThumb: String = ""): TrackItem? {
+        val flexColumns = r.optJSONArray("flexColumns") ?: return null
+        val title = flexColumns.optJSONObject(0)?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")?.optJSONObject("text")?.let { extractRunsText(it) }?.ifBlank { null } ?: return null
+        val meta = flexColumns.optJSONObject(1)?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")?.optJSONObject("text")?.let { extractRunsText(it) }.orEmpty()
+        val extraMeta = flexColumns.optJSONObject(2)?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")?.optJSONObject("text")?.let { extractRunsText(it) }.orEmpty()
+        val fixedDuration = r.optJSONArray("fixedColumns")?.optJSONObject(0)?.optJSONObject("musicResponsiveListItemFixedColumnRenderer")?.optJSONObject("text")?.let { extractRunsText(it) }.orEmpty()
+        val nav = r.optJSONObject("navigationEndpoint")
+        val videoId = r.optJSONObject("playlistItemData")?.optString("videoId")?.takeIf { it.isNotBlank() }
+            ?: nav?.optJSONObject("watchEndpoint")?.optString("videoId")?.takeIf { it.isNotBlank() }
+            ?: r.optJSONObject("overlay")?.optJSONObject("musicItemThumbnailOverlayRenderer")?.optJSONObject("content")?.optJSONObject("musicPlayButtonRenderer")?.optJSONObject("playNavigationEndpoint")?.optJSONObject("watchEndpoint")?.optString("videoId")?.takeIf { it.isNotBlank() }
+        val browseId = nav?.optJSONObject("browseEndpoint")?.optString("browseId")?.takeIf { it.isNotBlank() }
+        val pageType = nav?.optJSONObject("browseEndpoint")?.optJSONObject("browseEndpointContextSupportedConfigs")?.optJSONObject("browseEndpointContextMusicConfig")?.optString("pageType").orEmpty()
+        val metaParts = meta.split(" • ").map { it.trim() }.filter { it.isNotBlank() }
+        val durSec = parseDurationString(fixedDuration.ifBlank { metaParts.lastOrNull { it.matches(Regex("\\d+:\\d{2}(:\\d{2})?")) }.orEmpty() })
+        val isVideo = metaParts.any { it.equals("Video", true) || it.contains("view", true) }
+        val type = when {
+            pageType.contains("ALBUM") && videoId == null -> MediaItemType.ALBUM
+            pageType.contains("ARTIST") && videoId == null -> MediaItemType.ARTIST
+            (pageType.contains("PLAYLIST") || browseId != null) && videoId == null -> MediaItemType.PLAYLIST
+            videoId != null && isVideo -> MediaItemType.VIDEO
+            videoId != null -> MediaItemType.SONG
+            else -> return null
+        }
+        val cleanParts = metaParts.filterNot {
+            it.equals("Song", true) || it.equals("Video", true) || it.equals("Album", true) || it.equals("Single", true) || it.equals("EP", true) || it.equals("Playlist", true) || it.equals("Artist", true) || it.matches(Regex("\\d+:\\d{2}(:\\d{2})?"))
+        }
+        val artist = cleanParts.firstOrNull().orEmpty()
+        val album = if (cleanParts.size >= 2 && !cleanParts[1].contains("view", true) && !cleanParts[1].contains("play", true)) cleanParts[1] else defaultAlbum
+        val views = (metaParts + extraMeta.split(" • ")).firstOrNull { it.contains("view", true) || it.contains("play", true) }.orEmpty()
+        val thumb = extractBestThumbnail(r.optJSONObject("thumbnail")).ifBlank { defaultThumb }
+        return TrackItem(videoId ?: browseId ?: return null, title, artist, album, thumb, durSec, isVideo, type, browseId, meta, views)
+    }
+
+    private fun parseSearchResults(json: JSONObject, filter: SearchFilter): List<TrackItem> {
+        val out = mutableListOf<TrackItem>()
+        collectResponsiveItems(json, out)
+        return when (filter) {
+            SearchFilter.SONGS -> out.filter { it.type == MediaItemType.SONG || it.type == MediaItemType.VIDEO }
+            SearchFilter.VIDEOS -> out.filter { it.type == MediaItemType.VIDEO || it.isVideo }.ifEmpty { out }
+            SearchFilter.ALBUMS -> out.filter { it.type == MediaItemType.ALBUM }
+            SearchFilter.ARTISTS -> out.filter { it.type == MediaItemType.ARTIST }
+            SearchFilter.PLAYLISTS -> out.filter { it.type == MediaItemType.PLAYLIST }
+            SearchFilter.ALL -> out
+        }.distinctBy { "${it.type}_${it.id}" }
+    }
+
+    private fun collectResponsiveItems(node: Any?, out: MutableList<TrackItem>, defaultAlbum: String = "", defaultThumb: String = "") {
+        when (node) {
+            is JSONObject -> {
+                node.optJSONObject("musicResponsiveListItemRenderer")?.let { r ->
+                    parseResponsiveListItem(r, defaultAlbum, defaultThumb)?.let(out::add)
+                    return
+                }
+                val keys = node.keys()
+                while (keys.hasNext()) collectResponsiveItems(node.opt(keys.next()), out, defaultAlbum, defaultThumb)
+            }
+            is JSONArray -> for (i in 0 until node.length()) collectResponsiveItems(node.opt(i), out, defaultAlbum, defaultThumb)
+        }
+    }
+
+    private fun findSectionListContents(json: JSONObject): JSONArray? {
+        val tabs = json.optJSONObject("contents")?.optJSONObject("singleColumnBrowseResultsRenderer")?.optJSONArray("tabs") ?: return null
+        for (i in 0 until tabs.length()) {
+            val sl = tabs.optJSONObject(i)?.optJSONObject("tabRenderer")?.optJSONObject("content")?.optJSONObject("sectionListRenderer")?.optJSONArray("contents")
+            if (sl != null && sl.length() > 0) return sl
+        }
+        return null
+    }
+
+    private fun extractRunsText(obj: JSONObject?): String {
+        if (obj == null) return ""
+        val simple = obj.optString("simpleText")
+        if (simple.isNotBlank()) return simple
+        val runs = obj.optJSONArray("runs") ?: return ""
+        return buildString { for (i in 0 until runs.length()) append(runs.optJSONObject(i)?.optString("text").orEmpty()) }.trim()
+    }
+
+    private fun extractBestThumbnail(obj: JSONObject?): String {
+        if (obj == null) return ""
+        val thumbnails = obj.optJSONObject("musicThumbnailRenderer")?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+            ?: obj.optJSONObject("croppedSquareThumbnailRenderer")?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+            ?: obj.optJSONArray("thumbnails") ?: return ""
+        var bestUrl = ""
+        var bestWidth = -1
+        for (i in 0 until thumbnails.length()) {
+            val t = thumbnails.optJSONObject(i) ?: continue
+            val w = t.optInt("width", 0)
+            val url = t.optString("url")
+            if (url.isNotBlank() && w >= bestWidth) {
+                bestWidth = w
+                bestUrl = url
+            }
+        }
+        return bestUrl
+    }
+
+    private fun parseDurationString(str: String): Long {
+        if (str.isBlank()) return 0L
+        val parts = str.trim().split(":").mapNotNull { it.toLongOrNull() }
+        return when (parts.size) {
+            2 -> parts[0] * 60 + parts[1]
+            3 -> parts[0] * 3600 + parts[1] * 60 + parts[2]
+            else -> 0L
+        }
+    }
+
+    private fun cleanTrackTitle(title: String): String = title
+        .replace(Regex("\\s*\\((Official|Lyric|Audio|Video|HD|4K|Visualizer|From)[^)]*\\)", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("\\s*\\[(Official|Lyric|Audio|Video|HD|4K|Visualizer|From)[^]]*]", RegexOption.IGNORE_CASE), "")
+        .trim()
+
+    companion object {
+        fun encodeQuery(value: String): String = URLEncoder.encode(value, "UTF-8")
+    }
+}

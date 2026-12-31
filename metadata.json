@@ -1,0 +1,6 @@
+{
+  "name": "SkyWave",
+  "description": "Sky Blue liquid-glass music and video streaming player with synced lyrics, equalizer, offline downloads, and YouTube Music InnerTube playback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

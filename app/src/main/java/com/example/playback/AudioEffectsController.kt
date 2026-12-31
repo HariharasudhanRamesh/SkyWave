@@ -1,0 +1,107 @@
+package com.example.playback
+
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
+import android.media.audiofx.Virtualizer
+import kotlin.math.abs
+import kotlin.math.ln
+
+/**
+ * Hardware-backed Android audio FX pipeline attached to ExoPlayer's audioSessionId.
+ * Maps the 15-band SkyWave parametric curve onto available device Equalizer bands
+ * alongside BassBoost and Virtualizer spatializer processing.
+ */
+class AudioEffectsController {
+    private var equalizer: Equalizer? = null
+    private var bassBoost: BassBoost? = null
+    private var virtualizer: Virtualizer? = null
+    private var currentSessionId: Int = 0
+
+    private val refFreqsHz = floatArrayOf(
+        25f, 40f, 63f, 100f, 160f, 250f, 400f, 630f,
+        1000f, 1600f, 2500f, 4000f, 6300f, 10000f, 16000f
+    )
+
+    fun attachToSession(audioSessionId: Int) {
+        if (audioSessionId == 0 || audioSessionId == currentSessionId) return
+        release()
+        currentSessionId = audioSessionId
+        runCatching {
+            equalizer = Equalizer(0, audioSessionId)
+        }
+        runCatching {
+            bassBoost = BassBoost(0, audioSessionId)
+        }
+        runCatching {
+            virtualizer = Virtualizer(0, audioSessionId)
+        }
+    }
+
+    fun apply(
+        enabled: Boolean,
+        bands15Db: List<Float>,
+        bassBoostLevel: Float,
+        virtualizerLevel: Float
+    ) {
+        runCatching {
+            equalizer?.let { eq ->
+                eq.enabled = enabled
+                if (enabled && bands15Db.isNotEmpty()) {
+                    val range = eq.bandLevelRange
+                    val minMb = range[0].toInt()
+                    val maxMb = range[1].toInt()
+                    val count = eq.numberOfBands.toInt()
+                    for (b in 0 until count) {
+                        val bandHz = eq.getCenterFreq(b.toShort()) / 1000f
+                        val db = interpolateDb(bandHz, bands15Db)
+                        val mb = (db * 100f).toInt().coerceIn(minMb, maxMb)
+                        eq.setBandLevel(b.toShort(), mb.toShort())
+                    }
+                }
+            }
+        }
+        runCatching {
+            bassBoost?.let { bb ->
+                bb.enabled = enabled && bassBoostLevel > 0.01f
+                if (bb.strengthSupported) {
+                    val strength = (bassBoostLevel.coerceIn(0f, 1f) * 1000f).toInt().toShort()
+                    bb.setStrength(strength)
+                }
+            }
+        }
+        runCatching {
+            virtualizer?.let { virt ->
+                virt.enabled = enabled && virtualizerLevel > 0.01f
+                if (virt.strengthSupported) {
+                    val strength = (virtualizerLevel.coerceIn(0f, 1f) * 1000f).toInt().toShort()
+                    virt.setStrength(strength)
+                }
+            }
+        }
+    }
+
+    private fun interpolateDb(targetHz: Float, bands15Db: List<Float>): Float {
+        if (bands15Db.size < refFreqsHz.size) return bands15Db.firstOrNull() ?: 0f
+        val logTarget = ln(targetHz.coerceAtLeast(20f))
+        var bestIdx = 0
+        var bestDist = Float.MAX_VALUE
+        for (i in refFreqsHz.indices) {
+            val d = abs(ln(refFreqsHz[i]) - logTarget)
+            if (d < bestDist) {
+                bestDist = d
+                bestIdx = i
+            }
+        }
+        return bands15Db[bestIdx]
+    }
+
+    fun release() {
+        runCatching { equalizer?.release() }
+        runCatching { bassBoost?.release() }
+        runCatching { virtualizer?.release() }
+        equalizer = null
+        bassBoost = null
+        virtualizer = null
+        currentSessionId = 0
+    }
+}

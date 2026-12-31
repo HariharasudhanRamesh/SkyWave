@@ -1,0 +1,6 @@
+{
+  "summary":  "Implementation plan to upgrade SkyWave with unified MediaSessionService background playback, SimpleCache disk caching, 6-hour cached StreamResolver with HTTP 403 retry and MergingMediaSource synced Audio/Video playback, rich lock-screen media notifications with Like/Close actions and Now Playing deep link, first-launch Notification & Vivo battery onboarding sheet, and Vivo Origin Island / Live Capsule integration with Settings preview card.",
+  "updatedAt":  "2026-12-31T14:57:05.547750960Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

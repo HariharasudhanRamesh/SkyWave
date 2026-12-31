@@ -1,0 +1,895 @@
+package com.example.ui.screens
+
+import android.app.Activity
+import android.content.pm.ActivityInfo
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode as AnimRepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Lyrics
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.example.R
+import com.example.model.DacDriverMode
+import com.example.model.DownloadStatus
+import com.example.model.LyricsAnimationStyle
+import com.example.model.PlaybackMode
+import com.example.model.PlayerPreferences
+import com.example.model.PlayerVisualStyle
+import com.example.model.RepeatMode
+import com.example.model.TrackItem
+import com.example.model.formatDurationMs
+import com.example.playback.PlayerUiState
+import com.example.ui.components.AmbientArtworkGlow
+import com.example.ui.components.ArtworkImage
+import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.MorphingPlayPauseButton
+import com.example.ui.components.SignalPathModalSheet
+import com.example.ui.components.SkyWaveBackdrop
+import com.example.ui.components.SleepSpeedModalSheet
+import com.example.ui.components.SlidingModeToggle
+import com.example.ui.components.SquigglySeekbar
+import com.example.ui.components.TrackRowItem
+import com.example.ui.theme.JetBrainsMonoFamily
+import com.example.ui.theme.LocalSkyWaveGlass
+
+private enum class PlayerPane {
+    MAIN,
+    LYRICS,
+    QUEUE
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+fun NowPlayingSheet(
+    playerState: PlayerUiState,
+    exoPlayer: ExoPlayer,
+    prefs: PlayerPreferences,
+    isLiked: Boolean,
+    downloadStatus: DownloadStatus,
+    onCollapse: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onSwitchMode: (PlaybackMode) -> Unit,
+    onToggleLike: (TrackItem) -> Unit,
+    onDownloadClick: (TrackItem) -> Unit,
+    onAddToPlaylistClick: (TrackItem) -> Unit,
+    onSaveQueueAsPlaylist: (String, List<TrackItem>) -> Unit = { _, _ -> },
+    onOpenMoreSheet: (TrackItem) -> Unit = {},
+    onOpenEqualizer: () -> Unit,
+    onPlayFromQueue: (Int) -> Unit,
+    onRemoveFromQueue: (Int) -> Unit,
+    onSetSleepTimer: (Int?) -> Unit,
+    onSetPlaybackSpeed: (Float) -> Unit,
+    onLyricFontScaleChange: (Float) -> Unit,
+    onLyricOffsetChange: (Long) -> Unit,
+    onLyricStyleChange: (LyricsAnimationStyle) -> Unit = {},
+    onStartMix: (TrackItem) -> Unit = {},
+    onOpenDiagnostics: () -> Unit = {},
+    onRetryStream: () -> Unit
+) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val view = LocalView.current
+    val glass = LocalSkyWaveGlass.current
+    val haptics = LocalHapticFeedback.current
+
+    var activePane by remember { mutableStateOf(PlayerPane.MAIN) }
+    var isVideoFullscreen by remember { mutableStateOf(false) }
+    var showSleepSheet by remember { mutableStateOf(false) }
+    var showSignalPathSheet by remember { mutableStateOf(false) }
+    var previewSeekFraction by remember { mutableStateOf<Float?>(null) }
+    var artDragX by remember { mutableFloatStateOf(0f) }
+
+    val keepOn = prefs.keepScreenOnPlayer ||
+        playerState.playbackMode == PlaybackMode.VIDEO ||
+        activePane == PlayerPane.LYRICS
+    DisposableEffect(keepOn, view) {
+        val prev = view.keepScreenOn
+        view.keepScreenOn = keepOn
+        onDispose {
+            view.keepScreenOn = prev
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
+    BackHandler {
+        when {
+            isVideoFullscreen -> {
+                isVideoFullscreen = false
+                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+            activePane != PlayerPane.MAIN -> activePane = PlayerPane.MAIN
+            else -> onCollapse()
+        }
+    }
+
+    val track = playerState.currentTrack ?: return
+
+    val spinTransition = rememberInfiniteTransition(label = "canvas_spin")
+    val vinylAngle by spinTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(18000, easing = LinearEasing)),
+        label = "vinyl_rot"
+    )
+    val canvasBreath by spinTransition.animateFloat(
+        initialValue = 0.985f,
+        targetValue = 1.032f,
+        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), AnimRepeatMode.Reverse),
+        label = "canvas_breath"
+    )
+
+    // Fullscreen Landscape Video Mode
+    if (isVideoFullscreen && playerState.playbackMode == PlaybackMode.VIDEO) {
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        player = exoPlayer
+                        useController = true
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        layoutParams = FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    }
+                },
+                update = { pv -> if (pv.player !== exoPlayer) pv.player = exoPlayer },
+                modifier = Modifier.fillMaxSize()
+            )
+            IconButton(
+                onClick = {
+                    isVideoFullscreen = false
+                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(12.dp)
+            ) {
+                Icon(Icons.Filled.FullscreenExit, contentDescription = stringResource(R.string.cd_fullscreen), tint = Color.White)
+            }
+        }
+        return
+    }
+
+    SkyWaveBackdrop {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 16.dp)
+        ) {
+            // Subtle Sheet Drag Handle Pill
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 8.dp, bottom = 2.dp)
+                    .width(42.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(glass.accent.copy(alpha = 0.45f))
+            )
+
+            // Top Header: Collapse Chevron | Spring-Sliding Song/Video Pill | Overflow Sheet
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                IconButton(
+                    onClick = onCollapse,
+                    modifier = Modifier.testTag("player_collapse_button")
+                ) {
+                    Icon(
+                        Icons.Filled.KeyboardArrowDown,
+                        contentDescription = stringResource(R.string.cd_close),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+
+                SlidingModeToggle(
+                    selectedMode = playerState.playbackMode,
+                    onSelectMode = { mode ->
+                        activePane = PlayerPane.MAIN
+                        onSwitchMode(mode)
+                    }
+                )
+
+                IconButton(
+                    onClick = { onOpenMoreSheet(track) },
+                    modifier = Modifier.testTag("player_top_more_button")
+                ) {
+                    Icon(
+                        Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.cd_more),
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+
+            // Center Stage: Ambient Artwork Glow + Swipe-to-Skip Art / Live Video / Lyrics / Queue
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedContent(
+                    targetState = activePane,
+                    transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(180)) },
+                    label = "player_pane"
+                ) { pane ->
+                    when (pane) {
+                        PlayerPane.MAIN -> {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                if (playerState.playbackMode == PlaybackMode.VIDEO) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .aspectRatio(16f / 9f)
+                                            .shadow(24.dp, RoundedCornerShape(24.dp), ambientColor = glass.accent, spotColor = glass.accent)
+                                            .clip(RoundedCornerShape(24.dp))
+                                            .background(Color.Black)
+                                            .border(1.dp, glass.glassBorder, RoundedCornerShape(24.dp))
+                                    ) {
+                                        AndroidView(
+                                            factory = { ctx ->
+                                                PlayerView(ctx).apply {
+                                                    player = exoPlayer
+                                                    useController = false
+                                                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                                }
+                                            },
+                                            update = { pv -> if (pv.player !== exoPlayer) pv.player = exoPlayer },
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                        if (playerState.isResolving || playerState.isBuffering) {
+                                            CircularProgressIndicator(
+                                                color = glass.accent,
+                                                modifier = Modifier.align(Alignment.Center)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                isVideoFullscreen = true
+                                                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                            },
+                                            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
+                                        ) {
+                                            Icon(Icons.Filled.Fullscreen, contentDescription = stringResource(R.string.cd_fullscreen), tint = Color.White)
+                                        }
+                                    }
+                                } else {
+                                    val baseScale by animateFloatAsState(
+                                        targetValue = if (playerState.isPlaying) 1.0f else 0.91f,
+                                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+                                        label = "art_scale"
+                                    )
+                                    val motionScale = if (playerState.isPlaying && prefs.canvasArtworkLoop) baseScale * canvasBreath else baseScale
+                                    val animatedDragX by animateFloatAsState(
+                                        targetValue = artDragX,
+                                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                                        label = "art_swipe_x"
+                                    )
+                                    val isVinyl = prefs.playerVisualStyle == PlayerVisualStyle.VINYL_ORBIT
+                                    val artShape = if (isVinyl) CircleShape else RoundedCornerShape(
+                                        if (prefs.playerVisualStyle == PlayerVisualStyle.STUDIO_FLAT) 18.dp else 32.dp
+                                    )
+
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        // Pulsing Ambient Artwork Glow behind the card
+                                        AmbientArtworkGlow(
+                                            isPlaying = playerState.isPlaying,
+                                            modifier = Modifier.fillMaxSize(1.08f)
+                                        )
+
+                                        // Swipe-to-Skip Artwork Card
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(if (isVinyl) 0.78f else 0.85f)
+                                                .aspectRatio(1f)
+                                                .graphicsLayer {
+                                                    translationX = animatedDragX
+                                                    rotationZ = (animatedDragX / 34f).coerceIn(-8f, 8f)
+                                                    scaleX = motionScale
+                                                    scaleY = motionScale
+                                                }
+                                                .pointerInput(Unit) {
+                                                    detectHorizontalDragGestures(
+                                                        onDragEnd = {
+                                                            when {
+                                                                artDragX < -130f -> {
+                                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                    onSkipNext()
+                                                                }
+                                                                artDragX > 130f -> {
+                                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                    onSkipPrevious()
+                                                                }
+                                                            }
+                                                            artDragX = 0f
+                                                        },
+                                                        onDragCancel = { artDragX = 0f },
+                                                        onHorizontalDrag = { _, dragAmount ->
+                                                            artDragX = (artDragX + dragAmount).coerceIn(-210f, 210f)
+                                                        }
+                                                    )
+                                                }
+                                                .shadow(
+                                                    elevation = if (prefs.playerVisualStyle == PlayerVisualStyle.STUDIO_FLAT) 8.dp else 30.dp,
+                                                    shape = artShape,
+                                                    ambientColor = glass.accent,
+                                                    spotColor = glass.accent
+                                                )
+                                                .then(
+                                                    if (isVinyl) {
+                                                        Modifier
+                                                            .border(6.dp, Color(0xFF0A1424), CircleShape)
+                                                            .rotate(if (playerState.isPlaying) vinylAngle else 0f)
+                                                    } else {
+                                                        Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), artShape)
+                                                    }
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            ArtworkImage(
+                                                url = track.highResThumbnail,
+                                                contentDescription = stringResource(R.string.cd_album_art),
+                                                modifier = Modifier.fillMaxSize(),
+                                                shape = artShape
+                                            )
+                                            if (isVinyl) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(56.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(0xFF060E1B))
+                                                        .border(2.dp, glass.accent.copy(alpha = 0.65f), CircleShape)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Interactive Bit-Perfect Signal Path Banner / Error + Diagnostics Pill
+                                Spacer(Modifier.height(10.dp))
+                                val badgeText = when {
+                                    playerState.errorMessage != null -> "Stream issue • Tap to retry"
+                                    playerState.isResolving -> "Resolving ${if (playerState.playbackMode == PlaybackMode.VIDEO) "video" else "audio"} stream…"
+                                    prefs.showSignalPathBanner && playerState.activeStreamFormat != null -> {
+                                        val f = playerState.activeStreamFormat
+                                        val dsp = if (prefs.bitPerfectEnabled) "BIT-PERFECT" else if (prefs.eqEnabled) "15-EQ" else "DIRECT"
+                                        val out = when (prefs.dacDriverMode) {
+                                            DacDriverMode.USBDEVFS_EXCLUSIVE -> "USB DAC"
+                                            DacDriverMode.BIT_PERFECT_MIXER -> "BP MIXER"
+                                            DacDriverMode.ANDROID_MIXER -> "AUDIOTRACK"
+                                        }
+                                        "${f.qualityBadge} → $dsp → $out"
+                                    }
+                                    playerState.activeStreamFormat != null -> "${playerState.activeStreamFormat.qualityBadge} • ${playerState.streamSourceClient.substringBefore(" •")}"
+                                    else -> "Swipe artwork to skip • SkyWave"
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Surface(
+                                        onClick = {
+                                            if (playerState.errorMessage != null) onRetryStream()
+                                            else showSignalPathSheet = true
+                                        },
+                                        color = if (playerState.errorMessage != null) MaterialTheme.colorScheme.error.copy(alpha = 0.22f) else glass.glassSurfaceStrong,
+                                        shape = RoundedCornerShape(50),
+                                        border = BorderStroke(1.dp, glass.glassBorder),
+                                        modifier = Modifier.testTag("signal_path_banner")
+                                    ) {
+                                        Text(
+                                            text = badgeText,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFamily = JetBrainsMonoFamily
+                                            ),
+                                            color = if (playerState.errorMessage != null) MaterialTheme.colorScheme.error else glass.accentBright,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    if (playerState.errorMessage != null) {
+                                        Surface(
+                                            onClick = onOpenDiagnostics,
+                                            color = glass.glassSurfaceStrong,
+                                            shape = RoundedCornerShape(50),
+                                            border = BorderStroke(1.dp, glass.glassBorder),
+                                            modifier = Modifier.testTag("error_diagnostics_button")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(Icons.Filled.BugReport, contentDescription = "View diagnostics", tint = glass.accentBright, modifier = Modifier.size(14.dp))
+                                                Spacer(Modifier.width(4.dp))
+                                                Text("Log", style = MaterialTheme.typography.labelSmall, color = glass.accentBright)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        PlayerPane.LYRICS -> {
+                            LyricsView(
+                                track = track,
+                                lyrics = playerState.lyrics,
+                                isLoading = playerState.isLyricsLoading,
+                                positionMs = playerState.positionMs,
+                                syncOffsetMs = prefs.lyricSyncOffsetMs,
+                                fontScale = prefs.lyricFontScale,
+                                animationStyle = prefs.lyricsAnimationStyle,
+                                karaokeWordSync = prefs.karaokeWordSync,
+                                blurInactiveLyrics = prefs.blurInactiveLyrics,
+                                showRomanization = prefs.showRomanization,
+                                showTranslation = prefs.showTranslation,
+                                contributeLyricsEnabled = prefs.contributeLyricsEnabled,
+                                onCycleStyle = {
+                                    val all = LyricsAnimationStyle.entries
+                                    val next = all[(all.indexOf(prefs.lyricsAnimationStyle) + 1) % all.size]
+                                    onLyricStyleChange(next)
+                                },
+                                onSeekTo = onSeekTo,
+                                onFontScaleChange = onLyricFontScaleChange,
+                                onOffsetChange = onLyricOffsetChange
+                            )
+                        }
+
+                        PlayerPane.QUEUE -> {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "Up Next (${playerState.queue.size})",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Surface(
+                                        onClick = { onStartMix(track) },
+                                        color = glass.accent.copy(alpha = 0.2f),
+                                        shape = RoundedCornerShape(50)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Filled.Radio, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(14.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("Mix", style = MaterialTheme.typography.labelSmall, color = glass.accentBright)
+                                        }
+                                    }
+                                    if (playerState.queue.isNotEmpty()) {
+                                        Surface(
+                                            onClick = { onSaveQueueAsPlaylist("${track.title.take(18)} Queue", playerState.queue) },
+                                            color = glass.glassSurfaceStrong,
+                                            shape = RoundedCornerShape(50),
+                                            border = BorderStroke(1.dp, glass.glassBorder),
+                                            modifier = Modifier.testTag("save_queue_playlist_button")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(Icons.Filled.PlaylistAdd, contentDescription = "Save queue", tint = glass.accent, modifier = Modifier.size(14.dp))
+                                                Spacer(Modifier.width(4.dp))
+                                                Text("Save", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+                                            }
+                                        }
+                                    }
+                                }
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(bottom = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    itemsIndexed(playerState.queue, key = { idx, it -> "q_${idx}_${it.id}" }) { idx, item ->
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            TrackRowItem(
+                                                track = item,
+                                                isCurrent = idx == playerState.currentIndex,
+                                                isPlaying = playerState.isPlaying,
+                                                compact = prefs.compactTrackCards,
+                                                onClick = { onPlayFromQueue(idx) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            if (idx != playerState.currentIndex) {
+                                                IconButton(onClick = { onRemoveFromQueue(idx) }) {
+                                                    Icon(
+                                                        Icons.Filled.Close,
+                                                        contentDescription = "Remove from queue",
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Track Metadata & Quick Like / Download Row
+            val likeBounce by animateFloatAsState(
+                targetValue = if (isLiked) 1.18f else 1.0f,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                label = "like_bounce"
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = track.artist.ifBlank { "YouTube Music" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleLike(track)
+                    },
+                    modifier = Modifier.testTag("player_like_button")
+                ) {
+                    Icon(
+                        imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = stringResource(R.string.cd_like),
+                        tint = if (isLiked) glass.accentBright else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = likeBounce
+                            scaleY = likeBounce
+                        }
+                    )
+                }
+                IconButton(
+                    onClick = { onDownloadClick(track) },
+                    modifier = Modifier.testTag("player_download_button")
+                ) {
+                    when (downloadStatus) {
+                        is DownloadStatus.Downloading -> CircularProgressIndicator(
+                            progress = { downloadStatus.progress },
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = glass.accent
+                        )
+                        DownloadStatus.Completed -> Icon(Icons.Filled.DownloadDone, contentDescription = "Downloaded", tint = glass.accentBright)
+                        else -> Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.cd_download), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
+            // Squiggly Animated Seekbar + Monospace Timers
+            val dur = playerState.durationMs.coerceAtLeast(1L)
+            val baseFrac = (playerState.positionMs.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
+            val displayFrac = previewSeekFraction ?: baseFrac
+
+            SquigglySeekbar(
+                progress = baseFrac,
+                isPlaying = playerState.isPlaying,
+                onSeekPreview = { previewSeekFraction = it },
+                onSeekCommit = { frac ->
+                    previewSeekFraction = null
+                    onSeekTo((frac * dur).toLong())
+                }
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = formatDurationMs((displayFrac * dur).toLong()),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = formatDurationMs(playerState.durationMs),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            // Expressive Transport Controls w/ Morphing Squircle-to-Circle Play/Pause Button
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onToggleShuffle, modifier = Modifier.testTag("player_shuffle_button")) {
+                    Icon(
+                        Icons.Filled.Shuffle,
+                        contentDescription = stringResource(R.string.cd_shuffle),
+                        tint = if (playerState.shuffleEnabled) glass.accentBright else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = onSkipPrevious, modifier = Modifier.testTag("player_prev_button")) {
+                    Icon(
+                        Icons.Filled.SkipPrevious,
+                        contentDescription = stringResource(R.string.cd_previous),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+                MorphingPlayPauseButton(
+                    isPlaying = playerState.isPlaying,
+                    isBusy = playerState.isResolving || playerState.isBuffering,
+                    onClick = onTogglePlayPause
+                )
+                IconButton(onClick = onSkipNext, modifier = Modifier.testTag("player_next_button")) {
+                    Icon(
+                        Icons.Filled.SkipNext,
+                        contentDescription = stringResource(R.string.cd_next),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+                IconButton(onClick = onCycleRepeat, modifier = Modifier.testTag("player_repeat_button")) {
+                    Icon(
+                        imageVector = if (playerState.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                        contentDescription = stringResource(R.string.cd_repeat),
+                        tint = if (playerState.repeatMode != RepeatMode.OFF) glass.accentBright else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // LastWave Frosted Pill Bottom Dock: Lyrics | Queue | EQ | Sleep | More
+            LiquidGlassCard(
+                shape = RoundedCornerShape(26.dp),
+                strong = true,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    PlayerDockItem(
+                        icon = Icons.Filled.Lyrics,
+                        label = stringResource(R.string.tab_lyrics),
+                        selected = activePane == PlayerPane.LYRICS,
+                        onClick = { activePane = if (activePane == PlayerPane.LYRICS) PlayerPane.MAIN else PlayerPane.LYRICS },
+                        tag = "dock_lyrics"
+                    )
+                    PlayerDockItem(
+                        icon = Icons.AutoMirrored.Filled.QueueMusic,
+                        label = stringResource(R.string.tab_up_next),
+                        selected = activePane == PlayerPane.QUEUE,
+                        onClick = { activePane = if (activePane == PlayerPane.QUEUE) PlayerPane.MAIN else PlayerPane.QUEUE },
+                        tag = "dock_queue"
+                    )
+                    PlayerDockItem(
+                        icon = Icons.Filled.GraphicEq,
+                        label = "EQ",
+                        selected = prefs.eqEnabled,
+                        onClick = onOpenEqualizer,
+                        tag = "dock_eq"
+                    )
+                    PlayerDockItem(
+                        icon = Icons.Filled.Timer,
+                        label = playerState.sleepTimerRemainingSec?.let { "${it / 60}m" }
+                            ?: if (playerState.sleepAtEndOfTrack) "End" else "Sleep",
+                        selected = playerState.sleepTimerRemainingSec != null || playerState.sleepAtEndOfTrack,
+                        onClick = { showSleepSheet = true },
+                        tag = "dock_sleep"
+                    )
+                    PlayerDockItem(
+                        icon = Icons.Filled.MoreHoriz,
+                        label = "More",
+                        selected = false,
+                        onClick = { onOpenMoreSheet(track) },
+                        tag = "dock_more"
+                    )
+                }
+            }
+        }
+    }
+
+    if (showSignalPathSheet) {
+        SignalPathModalSheet(
+            sourceClient = playerState.streamSourceClient,
+            activeStream = playerState.activeStreamFormat,
+            bufferLabel = playerState.activeBufferPreset.label,
+            prefs = prefs,
+            onOpenDiagnostics = {
+                showSignalPathSheet = false
+                onOpenDiagnostics()
+            },
+            onDismiss = { showSignalPathSheet = false }
+        )
+    }
+
+    if (showSleepSheet) {
+        SleepSpeedModalSheet(
+            sleepTimerRemainingSec = playerState.sleepTimerRemainingSec,
+            sleepAtEndOfTrack = playerState.sleepAtEndOfTrack,
+            playbackSpeed = playerState.playbackSpeed,
+            onSetSleepTimer = onSetSleepTimer,
+            onSetPlaybackSpeed = onSetPlaybackSpeed,
+            onDismiss = { showSleepSheet = false }
+        )
+    }
+}
+
+@Composable
+private fun PlayerDockItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    tag: String
+) {
+    val glass = LocalSkyWaveGlass.current
+    val haptics = LocalHapticFeedback.current
+    val pillBg by animateColorAsState(
+        targetValue = if (selected) glass.accent.copy(alpha = 0.22f) else Color.Transparent,
+        label = "dock_pill_bg"
+    )
+    val tint by animateColorAsState(
+        targetValue = if (selected) glass.accentBright else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "dock_tint"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.06f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "dock_scale"
+    )
+
+    Column(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 54.dp, minHeight = 48.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(18.dp))
+            .background(pillBg)
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .testTag(tag)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+            color = tint,
+            maxLines = 1
+        )
+    }
+}

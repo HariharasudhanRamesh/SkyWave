@@ -1,0 +1,574 @@
+package com.example.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.example.SkyWaveApp
+import com.example.data.LocalAudioScanner
+import com.example.data.StreamDiagnosticsLog
+import com.example.data.local.DownloadedTrackEntity
+import com.example.data.local.PlaylistEntity
+import com.example.data.local.PlaylistTrackEntity
+import com.example.data.local.toLikedEntity
+import com.example.data.local.toTrackItem
+import com.example.model.AccentPreset
+import com.example.model.AppFontOption
+import com.example.model.AppLanguage
+import com.example.model.AudioQuality
+import com.example.model.BufferPreset
+import com.example.model.CollectionDetail
+import com.example.model.CollectionType
+import com.example.model.DacDriverMode
+import com.example.model.DownloadStatus
+import com.example.model.EqPreset
+import com.example.model.HapticStrength
+import com.example.model.HomeSection
+import com.example.model.IntegrationStatus
+import com.example.model.ListeningStats
+import com.example.model.LyricsAnimationStyle
+import com.example.model.LyricsProviderMode
+import com.example.model.MediaItemType
+import com.example.model.MiniPlayerTimelineStyle
+import com.example.model.NavbarStyle
+import com.example.model.PlaybackMode
+import com.example.model.PlayerPreferences
+import com.example.model.PlayerVisualStyle
+import com.example.model.SearchFilter
+import com.example.model.SourceHealth
+import com.example.model.StatsRange
+import com.example.model.StreamDiagnosticEntry
+import com.example.model.StreamSourcePriority
+import com.example.model.ThemeMode
+import com.example.model.TrackItem
+import com.example.model.VideoQuality
+import com.example.playback.PlayerUiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.Request
+import java.util.Calendar
+
+data class FeedState(
+    val sections: List<HomeSection> = emptyList(),
+    val isLoading: Boolean = false,
+    val error: String? = null,
+    val selectedMood: String = "All"
+)
+
+data class SearchUiState(
+    val query: String = "",
+    val activeFilter: SearchFilter = SearchFilter.ALL,
+    val suggestions: List<String> = emptyList(),
+    val recentSearches: List<String> = emptyList(),
+    val results: List<TrackItem> = emptyList(),
+    val isSearching: Boolean = false,
+    val error: String? = null
+)
+
+class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
+
+    private val dao = app.database.skyWaveDao()
+    private val prefsRepo = app.preferencesRepository
+    private val innerTube = app.innerTubeClient
+    private val downloader = app.downloadManager
+    private val backupHelper = app.backupHelper
+    val playerController = app.playerController
+
+    val preferences: StateFlow<PlayerPreferences> = prefsRepo.preferences
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlayerPreferences())
+
+    val playerState: StateFlow<PlayerUiState> = playerController.state
+    val downloadStatuses: StateFlow<Map<String, DownloadStatus>> = downloader.statusMap
+    val diagnosticsLog: StateFlow<List<StreamDiagnosticEntry>> = StreamDiagnosticsLog.entries
+
+    val likedTracks: StateFlow<List<TrackItem>> = dao.observeLikedTracks()
+        .map { list -> list.map { it.toTrackItem() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val likedIds: StateFlow<Set<String>> = dao.observeLikedIds()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    val historyTracks: StateFlow<List<TrackItem>> = dao.observeHistory()
+        .map { list -> list.map { it.toTrackItem() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _statsRange = MutableStateFlow(StatsRange.ALL)
+    val statsRange: StateFlow<StatsRange> = _statsRange.asStateFlow()
+
+    val listeningStats: StateFlow<ListeningStats> = combine(dao.observeHistory(), _statsRange) { allRows, range ->
+        val cutoffMs = range.days?.let { System.currentTimeMillis() - it * 86_400_000L } ?: 0L
+        val rows = if (cutoffMs > 0L) allRows.filter { it.playedAt >= cutoffMs } else allRows
+
+        val totalPlays = rows.sumOf { it.playCount }
+        val totalMinutes = rows.sumOf { (it.durationSec.coerceAtLeast(180L)) * it.playCount } / 60L
+        val topArtists = rows.groupBy { it.artist.ifBlank { "Unknown" } }
+            .mapValues { (_, list) -> list.sumOf { it.playCount } }
+            .entries.sortedByDescending { it.value }
+            .map { it.key to it.value }
+        val topAlbums = rows.filter { it.album.isNotBlank() }
+            .groupBy { it.album }
+            .mapValues { (_, list) -> list.sumOf { it.playCount } }
+            .entries.sortedByDescending { it.value }
+            .map { it.key to it.value }
+        val topTracks = rows.sortedByDescending { it.playCount }.take(10)
+            .map { it.toTrackItem() to it.playCount }
+
+        val weekdayBuckets = IntArray(7)
+        val dayKeys = mutableSetOf<Int>()
+        val cal = Calendar.getInstance()
+        rows.forEach { r ->
+            cal.timeInMillis = r.playedAt
+            val dow = when (cal.get(Calendar.DAY_OF_WEEK)) {
+                Calendar.MONDAY -> 0
+                Calendar.TUESDAY -> 1
+                Calendar.WEDNESDAY -> 2
+                Calendar.THURSDAY -> 3
+                Calendar.FRIDAY -> 4
+                Calendar.SATURDAY -> 5
+                else -> 6
+            }
+            weekdayBuckets[dow] += r.playCount
+            dayKeys.add(cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR))
+        }
+
+        val personality = when {
+            totalPlays >= 50 -> "Audiophile Legend"
+            totalPlays >= 20 -> "Late-Night Voyager"
+            totalPlays >= 5 -> "Sky Blue Explorer"
+            else -> "Wave Starter"
+        }
+        val musicAge = (18 + (topArtists.size % 14)).coerceIn(18, 35)
+        ListeningStats(
+            totalPlays = totalPlays,
+            totalMinutes = totalMinutes,
+            uniqueArtists = topArtists.size,
+            uniqueTracks = rows.size,
+            topArtists = topArtists,
+            topAlbums = topAlbums,
+            topTracks = topTracks,
+            weekdayCounts = weekdayBuckets.toList(),
+            activeDaysCount = dayKeys.size,
+            streakDays = dayKeys.size.coerceAtMost(14),
+            musicPersonality = personality,
+            musicAge = musicAge
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ListeningStats())
+
+    val playlists: StateFlow<List<PlaylistEntity>> = dao.observePlaylists()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val downloads: StateFlow<List<DownloadedTrackEntity>> = dao.observeDownloads()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _localTracks = MutableStateFlow<List<TrackItem>>(emptyList())
+    val localTracks: StateFlow<List<TrackItem>> = _localTracks.asStateFlow()
+
+    private val _homeState = MutableStateFlow(FeedState(isLoading = true))
+    val homeState: StateFlow<FeedState> = _homeState.asStateFlow()
+
+    private val _searchState = MutableStateFlow(SearchUiState())
+    val searchState: StateFlow<SearchUiState> = _searchState.asStateFlow()
+
+    private val _collectionDetail = MutableStateFlow<CollectionDetail?>(null)
+    val collectionDetail: StateFlow<CollectionDetail?> = _collectionDetail.asStateFlow()
+
+    private val _isCollectionLoading = MutableStateFlow(false)
+    val isCollectionLoading: StateFlow<Boolean> = _isCollectionLoading.asStateFlow()
+
+    private val _sourceHealth = MutableStateFlow<List<SourceHealth>>(emptyList())
+    val sourceHealth: StateFlow<List<SourceHealth>> = _sourceHealth.asStateFlow()
+
+    private val _isCheckingHealth = MutableStateFlow(false)
+    val isCheckingHealth: StateFlow<Boolean> = _isCheckingHealth.asStateFlow()
+
+    private val _lastFmStatus = MutableStateFlow(IntegrationStatus.UNCONFIGURED)
+    val lastFmStatus: StateFlow<IntegrationStatus> = _lastFmStatus.asStateFlow()
+
+    private val _listenBrainzStatus = MutableStateFlow(IntegrationStatus.UNCONFIGURED)
+    val listenBrainzStatus: StateFlow<IntegrationStatus> = _listenBrainzStatus.asStateFlow()
+
+    private var suggestionJob: Job? = null
+    private var searchJob: Job? = null
+    private var playlistObserveJob: Job? = null
+
+    init {
+        com.example.playback.SkyWaveMediaEngine.isLikedProvider = { id -> id in likedIds.value }
+        com.example.playback.SkyWaveMediaEngine.onToggleLikeRequested = { trackId ->
+            val current = playerState.value.currentTrack
+            if (current != null && current.id == trackId) {
+                toggleLike(current)
+            }
+        }
+        viewModelScope.launch {
+            preferences.collect { p ->
+                playerController.updatePreferences(p)
+                if (p.localMusicTreeUri.isNotBlank() && _localTracks.value.isEmpty()) {
+                    _localTracks.value = LocalAudioScanner.scanTreeUri(app, p.localMusicTreeUri)
+                }
+            }
+        }
+        loadHome()
+    }
+
+    fun setStatsRange(range: StatsRange) { _statsRange.value = range }
+
+    fun loadHome() {
+        viewModelScope.launch {
+            _homeState.update { it.copy(isLoading = true, error = null) }
+            innerTube.fetchHomeSections()
+                .onSuccess { secs ->
+                    _homeState.update { it.copy(sections = secs, isLoading = false, error = null, selectedMood = "All") }
+                }
+                .onFailure { e ->
+                    _homeState.update { it.copy(isLoading = false, error = e.message ?: "Unable to connect.") }
+                }
+        }
+    }
+
+    fun selectHomeMood(mood: String) {
+        if (mood == "All") { loadHome(); return }
+        viewModelScope.launch {
+            _homeState.update { it.copy(selectedMood = mood, isLoading = true, error = null) }
+            val query = when (mood) {
+                "Tamil" -> "latest tamil hit songs"
+                "Trending" -> "trending music 2025"
+                "Chill" -> "chill lofi music"
+                "Workout" -> "workout gym music"
+                "Focus" -> "deep focus instrumental"
+                "Videos" -> "official music video 2025"
+                else -> mood
+            }
+            val filter = if (mood == "Videos") SearchFilter.VIDEOS else SearchFilter.SONGS
+            innerTube.search(query, filter)
+                .onSuccess { list ->
+                    _homeState.update {
+                        it.copy(
+                            sections = listOf(HomeSection("mood_$mood", "$mood Picks", "Live catalog", list, isVideoRow = mood == "Videos")),
+                            isLoading = false, error = null
+                        )
+                    }
+                }
+                .onFailure { e -> _homeState.update { it.copy(isLoading = false, error = e.message) } }
+        }
+    }
+
+    fun onSearchQueryChange(newQuery: String) {
+        _searchState.update { it.copy(query = newQuery, error = null) }
+        if (newQuery.isBlank()) {
+            _searchState.update { it.copy(suggestions = emptyList(), results = emptyList(), isSearching = false) }
+            return
+        }
+        suggestionJob?.cancel()
+        suggestionJob = viewModelScope.launch {
+            delay(280L)
+            val sugg = innerTube.fetchSuggestions(newQuery)
+            _searchState.update { st -> if (st.query == newQuery) st.copy(suggestions = sugg) else st }
+        }
+    }
+
+    fun submitSearch(query: String, filter: SearchFilter = _searchState.value.activeFilter) {
+        val clean = query.trim()
+        if (clean.isEmpty()) return
+        _searchState.update { st ->
+            val updatedRecent = (listOf(clean) + st.recentSearches.filterNot { it.equals(clean, ignoreCase = true) }).take(10)
+            st.copy(query = clean, activeFilter = filter, recentSearches = updatedRecent, isSearching = true, suggestions = emptyList(), error = null)
+        }
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            innerTube.search(clean, filter)
+                .onSuccess { res -> _searchState.update { it.copy(results = res, isSearching = false, error = null) } }
+                .onFailure { e -> _searchState.update { it.copy(isSearching = false, error = e.message ?: "Search failed.") } }
+        }
+    }
+
+    fun clearRecentSearches() {
+        _searchState.update { it.copy(recentSearches = emptyList()) }
+    }
+
+    fun setSearchFilter(filter: SearchFilter) {
+        val q = _searchState.value.query
+        _searchState.update { it.copy(activeFilter = filter) }
+        if (q.isNotBlank()) submitSearch(q, filter)
+    }
+
+    fun openItemOrCollection(item: TrackItem, contextList: List<TrackItem>, onOpenedCollection: () -> Unit, onStartedPlayback: () -> Unit) {
+        when (item.type) {
+            MediaItemType.ALBUM, MediaItemType.PLAYLIST, MediaItemType.ARTIST -> {
+                val bId = item.browseId ?: item.id
+                val colType = when (item.type) {
+                    MediaItemType.ALBUM -> CollectionType.ALBUM
+                    MediaItemType.ARTIST -> CollectionType.ARTIST
+                    else -> CollectionType.PLAYLIST
+                }
+                loadRemoteCollection(bId, item.title, item.thumbnailUrl, colType)
+                onOpenedCollection()
+            }
+            MediaItemType.SONG, MediaItemType.VIDEO -> {
+                val playableQueue = contextList.filter { it.type == MediaItemType.SONG || it.type == MediaItemType.VIDEO }
+                playerController.playTrack(item, playableQueue.ifEmpty { listOf(item) }, preferVideo = item.isVideo)
+                onStartedPlayback()
+            }
+        }
+    }
+
+    private fun loadRemoteCollection(browseId: String, title: String, thumb: String, type: CollectionType) {
+        playlistObserveJob?.cancel()
+        _collectionDetail.value = null
+        _isCollectionLoading.value = true
+        viewModelScope.launch {
+            innerTube.fetchCollection(browseId, title, thumb, type)
+                .onSuccess { detail -> _collectionDetail.value = detail; _isCollectionLoading.value = false }
+                .onFailure { _isCollectionLoading.value = false }
+        }
+    }
+
+    fun openLocalPlaylist(playlist: PlaylistEntity) {
+        playlistObserveJob?.cancel()
+        _isCollectionLoading.value = false
+        playlistObserveJob = viewModelScope.launch {
+            dao.observePlaylistTracks(playlist.id).collect { rows ->
+                _collectionDetail.value = CollectionDetail(
+                    browseId = "local_${playlist.id}",
+                    title = playlist.name,
+                    subtitle = "${rows.size} tracks • Local Playlist",
+                    description = playlist.description,
+                    thumbnailUrl = rows.firstOrNull()?.thumbnailUrl.orEmpty(),
+                    type = CollectionType.PLAYLIST,
+                    tracks = rows.map { it.toTrackItem() }
+                )
+            }
+        }
+    }
+
+    fun closeCollection() { playlistObserveJob?.cancel(); _collectionDetail.value = null }
+
+    fun toggleLike(track: TrackItem) = viewModelScope.launch {
+        val nowLiked = if (dao.isLiked(track.id)) {
+            dao.deleteLiked(track.id)
+            false
+        } else {
+            dao.upsertLiked(track.toLikedEntity())
+            true
+        }
+        if (playerState.value.currentTrack?.id == track.id) {
+            com.example.playback.SkyWaveMediaEngine.notifyLikeStateChanged(nowLiked)
+        }
+    }
+
+    fun createPlaylist(name: String) = viewModelScope.launch { dao.insertPlaylist(PlaylistEntity(name = name)) }
+    fun deletePlaylist(pl: PlaylistEntity) = viewModelScope.launch { dao.clearPlaylistTracks(pl.id); dao.deletePlaylist(pl.id) }
+    fun addTrackToPlaylist(playlistId: Long, track: TrackItem) = viewModelScope.launch {
+        dao.insertPlaylistTrack(PlaylistTrackEntity(playlistId, track.id, track.title, track.artist, track.album, track.thumbnailUrl, track.durationSec, track.isVideo))
+    }
+
+    fun saveQueueAsPlaylist(name: String, tracks: List<TrackItem>) = viewModelScope.launch {
+        if (tracks.isEmpty()) return@launch
+        val cleanName = name.trim().ifBlank { "SkyWave Queue" }
+        val plId = dao.insertPlaylist(PlaylistEntity(name = cleanName, description = "Saved from Up Next (${tracks.size} tracks)"))
+        tracks.forEach { track ->
+            dao.insertPlaylistTrack(
+                PlaylistTrackEntity(plId, track.id, track.title, track.artist, track.album, track.thumbnailUrl, track.durationSec, track.isVideo)
+            )
+        }
+        Toast.makeText(app, "Saved ${tracks.size} tracks to \"$cleanName\"", Toast.LENGTH_SHORT).show()
+    }
+
+    fun setLocalMusicFolder(uri: Uri) = viewModelScope.launch {
+        runCatching {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            app.contentResolver.takePersistableUriPermission(uri, flags)
+        }
+        val uriStr = uri.toString()
+        prefsRepo.setLocalMusicTreeUri(uriStr)
+        val scanned = LocalAudioScanner.scanTreeUri(app, uriStr)
+        _localTracks.value = scanned
+        Toast.makeText(app, "Indexed ${scanned.size} local audio file(s)", Toast.LENGTH_SHORT).show()
+    }
+
+    fun downloadTrack(track: TrackItem) {
+        val status = downloadStatuses.value[track.id]
+        if (status is DownloadStatus.Downloading) downloader.cancelDownload(track.id)
+        else downloader.downloadTrack(track, preferences.value.audioQuality, preferences.value.autoSaveLyrics)
+    }
+
+    fun downloadAll(tracks: List<TrackItem>) = downloader.downloadCollection(tracks, preferences.value.audioQuality, preferences.value.autoSaveLyrics)
+    fun cancelDownloadAll(tracks: List<TrackItem>) = downloader.cancelCollection(tracks)
+    fun deleteDownload(entity: DownloadedTrackEntity) = downloader.deleteDownload(entity)
+    fun clearAllDownloads() = downloader.clearAllDownloads(downloads.value)
+    fun clearHistory() = viewModelScope.launch { dao.clearHistory() }
+    fun clearDiagnostics() = StreamDiagnosticsLog.clear()
+    fun exportDiagnosticsReport(): String = StreamDiagnosticsLog.exportReport()
+
+    fun checkSourcesHealth() {
+        viewModelScope.launch {
+            _isCheckingHealth.value = true
+            _sourceHealth.value = innerTube.checkSourcesHealth(preferences.value.customAddonUrl)
+            _isCheckingHealth.value = false
+        }
+    }
+
+    fun exportBackupJson(uri: Uri) = viewModelScope.launch {
+        val json = backupHelper.exportJsonBackup()
+        val ok = withContext(Dispatchers.IO) {
+            runCatching {
+                app.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
+            }.isSuccess
+        }
+        Toast.makeText(app, if (ok) "Cookie-free backup exported" else "Export failed", Toast.LENGTH_SHORT).show()
+    }
+
+    fun importBackupJson(uri: Uri) = viewModelScope.launch {
+        backupHelper.importJsonBackupFromUri(app, uri)
+            .onSuccess { msg -> Toast.makeText(app, msg, Toast.LENGTH_LONG).show() }
+            .onFailure { err -> Toast.makeText(app, err.message ?: "Invalid backup file", Toast.LENGTH_LONG).show() }
+    }
+
+    fun importPlaylistFile(uri: Uri) = viewModelScope.launch {
+        backupHelper.importPlaylistFromUri(app, uri)
+            .onSuccess { msg -> Toast.makeText(app, msg, Toast.LENGTH_LONG).show() }
+            .onFailure { err -> Toast.makeText(app, err.message ?: "Playlist import failed", Toast.LENGTH_LONG).show() }
+    }
+
+    fun exportM3u8(uri: Uri) = viewModelScope.launch {
+        val m3u = backupHelper.exportM3u8Playlists()
+        val ok = withContext(Dispatchers.IO) {
+            runCatching {
+                app.contentResolver.openOutputStream(uri)?.use { it.write(m3u.toByteArray()) }
+            }.isSuccess
+        }
+        Toast.makeText(app, if (ok) "Playlists exported (.m3u8)" else "Export failed", Toast.LENGTH_SHORT).show()
+    }
+
+    fun setLastFm(user: String, enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setLastFm(user, enabled)
+        if (!enabled || user.isBlank()) {
+            _lastFmStatus.value = IntegrationStatus.UNCONFIGURED
+            return@launch
+        }
+        _lastFmStatus.value = IntegrationStatus.VALIDATING
+        val ok = withContext(Dispatchers.IO) {
+            runCatching {
+                val req = Request.Builder().url("https://www.last.fm/user/${Uri.encode(user.trim())}").get().build()
+                innerTube.okHttpClient.newCall(req).execute().use { it.code in 200..399 }
+            }.getOrDefault(false)
+        }
+        _lastFmStatus.value = if (ok) IntegrationStatus.VERIFIED else IntegrationStatus.REJECTED
+    }
+
+    fun setListenBrainz(token: String, enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setListenBrainz(token, enabled)
+        if (!enabled || token.isBlank()) {
+            _listenBrainzStatus.value = IntegrationStatus.UNCONFIGURED
+            return@launch
+        }
+        _listenBrainzStatus.value = IntegrationStatus.VALIDATING
+        val ok = withContext(Dispatchers.IO) {
+            runCatching {
+                val req = Request.Builder()
+                    .url("https://api.listenbrainz.org/1/validate-token")
+                    .header("Authorization", "Token ${token.trim()}")
+                    .get()
+                    .build()
+                innerTube.okHttpClient.newCall(req).execute().use { resp ->
+                    val body = resp.body?.string().orEmpty()
+                    resp.isSuccessful && body.contains("\"valid\":true")
+                }
+            }.getOrDefault(false)
+        }
+        _listenBrainzStatus.value = if (ok) IntegrationStatus.VERIFIED else IntegrationStatus.REJECTED
+    }
+
+    fun testHapticPulse(): Boolean = playerController.hapticsEngine.pulse(preferences.value.hapticStrength, 24L)
+    fun hapticsStatusSummary(): String = playerController.hapticsEngine.statusSummary
+
+    // Preference mutators
+    fun setThemeMode(m: ThemeMode) = viewModelScope.launch { prefsRepo.setThemeMode(m) }
+    fun setAccentPreset(a: AccentPreset) = viewModelScope.launch { prefsRepo.setAccentPreset(a) }
+    fun setFontOption(f: AppFontOption) = viewModelScope.launch { prefsRepo.setFontOption(f) }
+    fun setNavbarStyle(s: NavbarStyle) = viewModelScope.launch { prefsRepo.setNavbarStyle(s) }
+    fun setGlassIntensity(v: Float) = viewModelScope.launch { prefsRepo.setGlassIntensity(v) }
+    fun setDynamicArtTint(v: Boolean) = viewModelScope.launch { prefsRepo.setDynamicArtTint(v) }
+    fun setSignalPathBanner(v: Boolean) = viewModelScope.launch { prefsRepo.setShowSignalPathBanner(v) }
+    fun setCompactCards(v: Boolean) = viewModelScope.launch { prefsRepo.setCompactTrackCards(v) }
+
+    fun setPlayerVisualStyle(s: PlayerVisualStyle) = viewModelScope.launch { prefsRepo.setPlayerVisualStyle(s) }
+    fun setMiniPlayerTimelineStyle(s: MiniPlayerTimelineStyle) = viewModelScope.launch { prefsRepo.setMiniPlayerTimelineStyle(s) }
+    fun setMiniPlayerSwipeSkip(v: Boolean) = viewModelScope.launch { prefsRepo.setMiniPlayerSwipeSkip(v) }
+    fun setMiniPlayerSwipeDismiss(v: Boolean) = viewModelScope.launch { prefsRepo.setMiniPlayerSwipeDismiss(v) }
+    fun setCanvasArtworkLoop(v: Boolean) = viewModelScope.launch { prefsRepo.setCanvasArtworkLoop(v) }
+    fun setKeepScreenOnPlayer(v: Boolean) = viewModelScope.launch { prefsRepo.setKeepScreenOnPlayer(v) }
+    fun setPauseOnHeadsetDisconnect(v: Boolean) = viewModelScope.launch { prefsRepo.setPauseOnHeadsetDisconnect(v) }
+
+    fun setAudioQuality(q: AudioQuality) = viewModelScope.launch { prefsRepo.setAudioQuality(q) }
+    fun setVideoQuality(q: VideoQuality) = viewModelScope.launch { prefsRepo.setVideoQuality(q) }
+    fun setStreamPriority(p: StreamSourcePriority) = viewModelScope.launch { prefsRepo.setStreamSourcePriority(p) }
+    fun setBitPerfect(v: Boolean) = viewModelScope.launch { prefsRepo.setBitPerfect(v) }
+    fun setDacDriver(d: DacDriverMode) = viewModelScope.launch { prefsRepo.setDacDriver(d) }
+    fun setBufferPreset(b: BufferPreset) = viewModelScope.launch { prefsRepo.setBufferPreset(b) }
+    fun setCrossfadeSeconds(s: Int) = viewModelScope.launch { prefsRepo.setCrossfadeSeconds(s) }
+    fun setGapless(e: Boolean) = viewModelScope.launch { prefsRepo.setGapless(e) }
+    fun setNormalize(e: Boolean) = viewModelScope.launch { prefsRepo.setNormalize(e) }
+    fun setSkipSilence(e: Boolean) = viewModelScope.launch { prefsRepo.setSkipSilence(e) }
+    fun setStopOnTaskClear(e: Boolean) = viewModelScope.launch { prefsRepo.setStopOnTaskClear(e) }
+    fun setPlaybackPitch(p: Float) = viewModelScope.launch { prefsRepo.setPlaybackPitch(p) }
+
+    fun setLyricsProvider(m: LyricsProviderMode) = viewModelScope.launch { prefsRepo.setLyricsProvider(m) }
+    fun setLyricsAnimationStyle(s: LyricsAnimationStyle) = viewModelScope.launch { prefsRepo.setLyricsAnimationStyle(s) }
+    fun setKaraokeWordSync(v: Boolean) = viewModelScope.launch { prefsRepo.setKaraokeWordSync(v) }
+    fun setAutoSaveLyrics(e: Boolean) = viewModelScope.launch { prefsRepo.setAutoSaveLyrics(e) }
+    fun setShowRomanization(e: Boolean) = viewModelScope.launch { prefsRepo.setShowRomanization(e) }
+    fun setShowTranslation(e: Boolean) = viewModelScope.launch { prefsRepo.setShowTranslation(e) }
+    fun setBlurLyrics(e: Boolean) = viewModelScope.launch { prefsRepo.setBlurInactiveLyrics(e) }
+    fun setContributeLyrics(e: Boolean) = viewModelScope.launch { prefsRepo.setContributeLyrics(e) }
+    fun setLyricOffsetMs(ms: Long) = viewModelScope.launch { prefsRepo.setLyricOffsetMs(ms) }
+    fun setLyricFontScale(sc: Float) = viewModelScope.launch { prefsRepo.setLyricFontScale(sc) }
+
+    fun setMusicHaptics(e: Boolean) = viewModelScope.launch { prefsRepo.setMusicHaptics(e) }
+    fun setUiHaptics(e: Boolean) = viewModelScope.launch { prefsRepo.setUiHaptics(e) }
+    fun setHapticStrength(s: HapticStrength) = viewModelScope.launch { prefsRepo.setHapticStrength(s) }
+
+    fun setEqEnabled(e: Boolean) = viewModelScope.launch { prefsRepo.setEqEnabled(e) }
+    fun applyEqPreset(preset: EqPreset) = viewModelScope.launch { prefsRepo.applyEqPreset(preset) }
+    fun setEqBand(idx: Int, db: Float) = viewModelScope.launch { prefsRepo.setEqBand(idx, db, preferences.value.eqBands15) }
+    fun setBassBoost(v: Float) = viewModelScope.launch { prefsRepo.setBassBoost(v) }
+    fun setVirtualizer(v: Float) = viewModelScope.launch { prefsRepo.setVirtualizer(v) }
+
+    fun setCustomAddonUrl(url: String) = viewModelScope.launch { prefsRepo.setCustomAddonUrl(url) }
+    fun setDiscordRpc(enabled: Boolean) = viewModelScope.launch { prefsRepo.setDiscordRpc(enabled) }
+
+    fun setWavyNotification(e: Boolean) = viewModelScope.launch { prefsRepo.setWavyNotification(e) }
+    fun setLocalOnlyPrivacy(e: Boolean) = viewModelScope.launch { prefsRepo.setLocalOnlyPrivacy(e) }
+    fun setDisableDiagnosticLogs(e: Boolean) = viewModelScope.launch { prefsRepo.setDisableDiagnosticLogs(e) }
+
+    fun setOriginIslandEnabled(e: Boolean) = viewModelScope.launch { prefsRepo.setOriginIslandEnabled(e) }
+    fun setOriginIslandShowWaveform(e: Boolean) = viewModelScope.launch { prefsRepo.setOriginIslandShowWaveform(e) }
+    fun setOnboardingPermissionsCompleted(done: Boolean) = viewModelScope.launch { prefsRepo.setOnboardingPermissionsCompleted(done) }
+
+    fun setGpuBlur(e: Boolean) = viewModelScope.launch { prefsRepo.setGpuBlur(e) }
+    fun setEarlyLyricsAnimations(e: Boolean) = viewModelScope.launch { prefsRepo.setEarlyLyricsAnimations(e) }
+    fun setInfiniteRadioRefill(e: Boolean) = viewModelScope.launch { prefsRepo.setInfiniteRadioRefill(e) }
+    fun setAggressivePrecache(e: Boolean) = viewModelScope.launch { prefsRepo.setAggressivePrecache(e) }
+
+    fun setAppLanguage(lang: AppLanguage) = viewModelScope.launch { prefsRepo.setAppLanguage(lang) }
+
+    fun switchPlaybackMode(mode: PlaybackMode) = playerController.switchPlaybackMode(mode)
+
+    class Factory(private val app: SkyWaveApp) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = SkyWaveViewModel(app) as T
+    }
+}

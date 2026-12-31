@@ -1,0 +1,812 @@
+package com.example.playback
+
+import android.content.ComponentName
+import android.content.Context
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.example.data.StreamDiagnosticsLog
+import com.example.data.local.SkyWaveDao
+import com.example.data.local.toHistoryEntity
+import com.example.data.remote.InnerTubeClient
+import com.example.data.remote.LrcLibClient
+import com.example.data.remote.StreamResolver
+import com.example.model.BufferPreset
+import com.example.model.LyricsData
+import com.example.model.PlaybackMode
+import com.example.model.PlayerPreferences
+import com.example.model.RepeatMode
+import com.example.model.StreamFormat
+import com.example.model.StreamResult
+import com.example.model.TrackItem
+import com.example.vivo.OriginIslandManager
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.io.File
+
+data class PlayerUiState(
+    val currentTrack: TrackItem? = null,
+    val queue: List<TrackItem> = emptyList(),
+    val currentIndex: Int = -1,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val isResolving: Boolean = false,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val playbackMode: PlaybackMode = PlaybackMode.AUDIO,
+    val shuffleEnabled: Boolean = false,
+    val repeatMode: RepeatMode = RepeatMode.OFF,
+    val playbackSpeed: Float = 1.0f,
+    val activeStreamFormat: StreamFormat? = null,
+    val streamSourceClient: String = "",
+    val activeBufferPreset: BufferPreset = BufferPreset.NORMAL,
+    val hasVideoStream: Boolean = false,
+    val lyrics: LyricsData? = null,
+    val isLyricsLoading: Boolean = false,
+    val errorMessage: String? = null,
+    val sleepTimerRemainingSec: Long? = null,
+    val sleepAtEndOfTrack: Boolean = false
+)
+
+/**
+ * Coordinates ExoPlayer with dynamic per-stream User-Agent/Referer matching, explicit HLS MIME
+ * handling, live BufferPreset LoadControl reconfiguration, automatic fallback rotation on HTTP
+ * errors, Play Next (without auto-start), Start Mix radio queue replacement, Music Haptics,
+ * hardware Equalizer, Song<->Video switching, LRCLIB synced lyrics, and Room playCount stats.
+ */
+@OptIn(UnstableApi::class)
+class PlayerController(
+    private val context: Context,
+    private val innerTubeClient: InnerTubeClient,
+    private val lrcLibClient: LrcLibClient,
+    private val dao: SkyWaveDao
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val audioEffects = AudioEffectsController()
+    private val streamResolver = StreamResolver(innerTubeClient)
+    val hapticsEngine = HapticsEngine(context)
+
+    private val _state = MutableStateFlow(PlayerUiState())
+    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    private var cachedStreamResult: StreamResult? = null
+    private var fallbackAttemptIndex: Int = 0
+    private var forbiddenRetryUsedForTrackId: String? = null
+    private var currentPrefs: PlayerPreferences = PlayerPreferences()
+    private var appliedBufferPreset: BufferPreset = BufferPreset.NORMAL
+    private var hapticTickCounter: Int = 0
+    private var islandTickCounter: Int = 0
+
+    private var resolveJob: Job? = null
+    private var lyricsJob: Job? = null
+    private var queueJob: Job? = null
+    private var progressJob: Job? = null
+    private var sleepJob: Job? = null
+
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+
+    private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            _state.update { it.copy(isPlaying = isPlaying) }
+            if (isPlaying) attachAudioEffects()
+            pushOriginIslandUpdate(isPlayingOverride = isPlaying)
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            val buffering = playbackState == Player.STATE_BUFFERING
+            val dur = exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: _state.value.durationMs
+            _state.update { it.copy(isBuffering = buffering, durationMs = dur) }
+            if (playbackState == Player.STATE_READY) attachAudioEffects()
+            if (playbackState == Player.STATE_ENDED) handleTrackEnded()
+        }
+
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
+                audioEffects.attachToSession(audioSessionId)
+                applyPreferencesToEngine(currentPrefs)
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            val fallbacks = cachedStreamResult?.fallbackAudioStreams.orEmpty()
+            val track = _state.value.currentTrack
+            val is403 = StreamResolver.isHttp403(error)
+            StreamDiagnosticsLog.record(
+                trackId = track?.id.orEmpty(),
+                trackTitle = track?.title.orEmpty(),
+                stage = if (is403) "HTTP_403" else "EXOPLAYER",
+                source = _state.value.activeStreamFormat?.sourceName ?: "ExoPlayer",
+                httpCode = if (is403) 403 else null,
+                detail = error.errorCodeName + ": " + (error.localizedMessage?.take(60) ?: "error"),
+                isSuccess = false
+            )
+
+            // Automatic single forced re-fetch on expired HTTP 403 stream URLs
+            if (track != null && is403 && forbiddenRetryUsedForTrackId != track.id) {
+                forbiddenRetryUsedForTrackId = track.id
+                cachedStreamResult = null
+                streamResolver.invalidate(track.id)
+                resolveAndPlay(
+                    track = track,
+                    mode = _state.value.playbackMode,
+                    startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                    forceRefresh = true
+                )
+                return
+            }
+
+            if (track != null && _state.value.playbackMode == PlaybackMode.AUDIO && fallbackAttemptIndex + 1 < fallbacks.size) {
+                fallbackAttemptIndex += 1
+                val nextFmt = fallbacks[fallbackAttemptIndex]
+                StreamDiagnosticsLog.record(
+                    trackId = track.id,
+                    trackTitle = track.title,
+                    stage = "ROTATE",
+                    source = nextFmt.sourceName,
+                    detail = "Switching to fallback #${fallbackAttemptIndex + 1}",
+                    isSuccess = true
+                )
+                startExoPlayer(
+                    track = track,
+                    url = nextFmt.url,
+                    format = nextFmt,
+                    pairedAudio = null,
+                    startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                    sourceClient = nextFmt.sourceName,
+                    hasVideo = cachedStreamResult?.videoStream != null
+                )
+            } else {
+                val msg = error.localizedMessage ?: "Playback stream failed"
+                _state.update { it.copy(isBuffering = false, errorMessage = msg) }
+            }
+        }
+    }
+
+    private var _exoPlayer: ExoPlayer = SkyWaveMediaEngine.getOrCreatePlayer(
+        context = context,
+        bufferPreset = BufferPreset.NORMAL,
+        handleNoisy = true
+    ).apply { addListener(playerListener) }
+
+    val exoPlayer: ExoPlayer
+        get() = _exoPlayer
+
+    init {
+        SkyWaveMediaEngine.currentTrackProvider = { _state.value.currentTrack }
+        SkyWaveMediaEngine.onStopCloseRequested = { stopAndClearSession() }
+        startProgressTicker()
+        connectMediaSessionIfAvailable()
+    }
+
+    private fun connectMediaSessionIfAvailable() {
+        runCatching {
+            val token = SessionToken(context, ComponentName(context, SkyWavePlaybackService::class.java))
+            controllerFuture = MediaController.Builder(context, token).buildAsync().also { f ->
+                f.addListener({}, MoreExecutors.directExecutor())
+            }
+        }
+    }
+
+    private fun pushOriginIslandUpdate(isPlayingOverride: Boolean? = null) {
+        val st = _state.value
+        val track = st.currentTrack
+        val isLiked = track?.let { SkyWaveMediaEngine.isLikedProvider?.invoke(it.id) } ?: false
+        OriginIslandManager.update(
+            context = context,
+            track = track,
+            isPlaying = isPlayingOverride ?: _exoPlayer.isPlaying,
+            positionMs = _exoPlayer.currentPosition.coerceAtLeast(0L),
+            durationMs = _exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: st.durationMs,
+            isLiked = isLiked
+        )
+    }
+
+    fun updatePreferences(prefs: PlayerPreferences) {
+        StreamDiagnosticsLog.disabled = prefs.disableDiagnosticLogs
+        SkyWaveMediaEngine.stopOnTaskClear = prefs.stopOnTaskClear
+        OriginIslandManager.islandEnabled = prefs.originIslandEnabled
+        OriginIslandManager.showWaveform = prefs.originIslandShowWaveform
+
+        val needsRebuild = prefs.bufferPreset != appliedBufferPreset
+        currentPrefs = prefs
+        if (needsRebuild) {
+            reconfigureBufferPreset(prefs.bufferPreset, prefs.pauseOnHeadsetDisconnect)
+        } else {
+            _exoPlayer.setHandleAudioBecomingNoisy(prefs.pauseOnHeadsetDisconnect)
+            applyPreferencesToEngine(prefs)
+        }
+        pushOriginIslandUpdate()
+    }
+
+    private fun reconfigureBufferPreset(preset: BufferPreset, handleNoisy: Boolean) {
+        val posMs = _exoPlayer.currentPosition.coerceAtLeast(0L)
+        _exoPlayer.removeListener(playerListener)
+        appliedBufferPreset = preset
+        _exoPlayer = SkyWaveMediaEngine.rebuildPlayer(context, preset, handleNoisy).apply {
+            addListener(playerListener)
+        }
+        _state.update { it.copy(activeBufferPreset = preset) }
+        applyPreferencesToEngine(currentPrefs)
+        StreamDiagnosticsLog.record(
+            trackId = _state.value.currentTrack?.id.orEmpty(),
+            trackTitle = _state.value.currentTrack?.title.orEmpty(),
+            stage = "BUFFER",
+            source = "LoadControl",
+            detail = "Reconfigured to ${preset.label} (pos ${posMs}ms)",
+            isSuccess = true
+        )
+    }
+
+    private fun applyPreferencesToEngine(prefs: PlayerPreferences) {
+        audioEffects.apply(
+            enabled = prefs.eqEnabled && !prefs.bitPerfectEnabled,
+            bands15Db = prefs.eqBands15,
+            bassBoostLevel = prefs.bassBoost,
+            virtualizerLevel = prefs.virtualizer
+        )
+        _exoPlayer.skipSilenceEnabled = prefs.skipSilence
+        _exoPlayer.playbackParameters = PlaybackParameters(_state.value.playbackSpeed, prefs.playbackPitch)
+    }
+
+    private fun attachAudioEffects() {
+        val sid = _exoPlayer.audioSessionId
+        if (sid != 0 && sid != C.AUDIO_SESSION_ID_UNSET) {
+            audioEffects.attachToSession(sid)
+            applyPreferencesToEngine(currentPrefs)
+        }
+    }
+
+    fun playTrack(
+        track: TrackItem,
+        newQueue: List<TrackItem>? = null,
+        preferVideo: Boolean = track.isVideo
+    ) {
+        val queue = newQueue?.takeIf { it.isNotEmpty() } ?: run {
+            val cur = _state.value.queue
+            if (cur.any { it.id == track.id }) cur else listOf(track) + cur
+        }
+        val idx = queue.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
+        val initialMode = if (preferVideo) PlaybackMode.VIDEO else PlaybackMode.AUDIO
+
+        fallbackAttemptIndex = 0
+        forbiddenRetryUsedForTrackId = null
+        cachedStreamResult = null
+        SkyWaveMediaEngine.ensureServiceStarted(context)
+
+        _state.update {
+            it.copy(
+                currentTrack = track,
+                queue = queue,
+                currentIndex = idx,
+                playbackMode = initialMode,
+                isResolving = true,
+                isBuffering = true,
+                positionMs = 0L,
+                durationMs = track.durationSec * 1000L,
+                errorMessage = null,
+                lyrics = null,
+                activeStreamFormat = null
+            )
+        }
+
+        // Persist to Room listening history with playCount increment for Stats & Wrapped
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val existing = dao.getHistoryById(track.id)
+                val nextCount = (existing?.playCount ?: 0) + 1
+                dao.upsertHistory(track.toHistoryEntity(playCount = nextCount))
+            }
+        }
+
+        resolveAndPlay(track, initialMode, startPositionMs = 0L)
+        fetchLyricsFor(track)
+
+        if (currentPrefs.infiniteRadioRefill && queue.size <= 3 && !track.id.startsWith("saavn_") && !track.id.startsWith("local_")) {
+            refillRadioQueue(track)
+        }
+    }
+
+    /**
+     * Replaces current queue with the selected track and starts a fresh radio Mix from InnerTube.
+     */
+    fun startMix(track: TrackItem) {
+        playTrack(track, newQueue = listOf(track), preferVideo = false)
+        if (!track.id.startsWith("saavn_") && !track.id.startsWith("local_")) {
+            refillRadioQueue(track)
+        }
+    }
+
+    private fun refillRadioQueue(seedTrack: TrackItem) {
+        queueJob?.cancel()
+        queueJob = scope.launch {
+            val related = innerTubeClient.fetchUpNext(seedTrack.id)
+            if (related.isNotEmpty()) {
+                _state.update { st ->
+                    if (st.currentTrack?.id != seedTrack.id) return@update st
+                    val existingIds = st.queue.map { it.id }.toSet()
+                    st.copy(queue = st.queue + related.filterNot { it.id in existingIds })
+                }
+            }
+        }
+    }
+
+    /**
+     * Inserts track immediately after the active track WITHOUT auto-starting paused playback
+     * (LastWave-Native v5.5.0 behavior).
+     */
+    fun playNext(track: TrackItem) {
+        _state.update { st ->
+            if (st.queue.isEmpty()) {
+                return@update st.copy(queue = listOf(track), currentIndex = 0)
+            }
+            val mutable = st.queue.toMutableList()
+            val existingIdx = mutable.indexOfFirst { it.id == track.id }
+            if (existingIdx == st.currentIndex) return@update st
+            if (existingIdx != -1) {
+                mutable.removeAt(existingIdx)
+            }
+            val adjustedCurrent = if (existingIdx != -1 && existingIdx < st.currentIndex) {
+                st.currentIndex - 1
+            } else {
+                st.currentIndex
+            }
+            val insertPos = (adjustedCurrent + 1).coerceIn(0, mutable.size)
+            mutable.add(insertPos, track)
+            st.copy(queue = mutable, currentIndex = adjustedCurrent)
+        }
+    }
+
+    fun addToQueue(track: TrackItem) {
+        _state.update { st -> if (st.queue.any { it.id == track.id }) st else st.copy(queue = st.queue + track) }
+    }
+
+    fun removeFromQueue(index: Int) {
+        _state.update { st ->
+            if (index !in st.queue.indices) return@update st
+            val mutable = st.queue.toMutableList()
+            mutable.removeAt(index)
+            val newIdx = when {
+                mutable.isEmpty() -> -1
+                index < st.currentIndex -> st.currentIndex - 1
+                index == st.currentIndex -> st.currentIndex.coerceAtMost(mutable.lastIndex)
+                else -> st.currentIndex
+            }
+            st.copy(queue = mutable, currentIndex = newIdx)
+        }
+    }
+
+    fun playFromQueue(index: Int) {
+        val st = _state.value
+        val item = st.queue.getOrNull(index) ?: return
+        playTrack(item, st.queue, preferVideo = st.playbackMode == PlaybackMode.VIDEO)
+    }
+
+    fun stopAndClearSession() {
+        resolveJob?.cancel()
+        lyricsJob?.cancel()
+        queueJob?.cancel()
+        _exoPlayer.stop()
+        _exoPlayer.clearMediaItems()
+        OriginIslandManager.dismiss(context)
+        _state.update {
+            PlayerUiState(
+                activeBufferPreset = appliedBufferPreset,
+                playbackSpeed = it.playbackSpeed
+            )
+        }
+    }
+
+    private fun resolveAndPlay(
+        track: TrackItem,
+        mode: PlaybackMode,
+        startPositionMs: Long,
+        forceRefresh: Boolean = false
+    ) {
+        resolveJob?.cancel()
+        resolveJob = scope.launch {
+            // Check SAF local content URI directly
+            if (track.localPath?.startsWith("content://") == true) {
+                val fmt = StreamFormat(
+                    url = track.localPath,
+                    mimeType = "audio/*",
+                    bitrate = 320_000,
+                    codec = track.subtitle.ifBlank { "LOCAL" },
+                    isVideo = false,
+                    sourceName = "Local Folder (SAF)"
+                )
+                startExoPlayer(track, fmt.url, fmt, null, startPositionMs, "Local Folder (SAF)", hasVideo = false)
+                return@launch
+            }
+
+            // Check offline download first
+            val downloaded = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                track.localPath?.takeIf { File(it).exists() }
+                    ?: dao.getDownloadedById(track.id)?.localFilePath?.takeIf { File(it).exists() }
+            }
+            if (downloaded != null && mode == PlaybackMode.AUDIO) {
+                val fmt = StreamFormat(
+                    url = Uri.fromFile(File(downloaded)).toString(),
+                    mimeType = "audio/mp4",
+                    bitrate = 256_000,
+                    codec = "OFFLINE",
+                    isVideo = false,
+                    sourceName = "Offline Storage"
+                )
+                startExoPlayer(track, fmt.url, fmt, null, startPositionMs, "Offline Library", hasVideo = false)
+                return@launch
+            }
+
+            val result = if (!forceRefresh && cachedStreamResult?.videoId == track.id && (mode != PlaybackMode.VIDEO || cachedStreamResult?.videoStream != null)) {
+                Result.success(cachedStreamResult!!)
+            } else {
+                streamResolver.resolve(
+                    videoId = track.id,
+                    titleHint = track.title,
+                    artistHint = track.artist,
+                    preferVideo = mode == PlaybackMode.VIDEO,
+                    audioQuality = currentPrefs.audioQuality,
+                    videoQuality = currentPrefs.videoQuality,
+                    priority = currentPrefs.streamSourcePriority,
+                    customAddonUrl = currentPrefs.customAddonUrl,
+                    forceRefresh = forceRefresh
+                )
+            }
+
+            result.onSuccess { streamRes ->
+                cachedStreamResult = streamRes
+                fallbackAttemptIndex = 0
+                val useVideo = mode == PlaybackMode.VIDEO && streamRes.videoStream != null
+                val target = if (useVideo) {
+                    streamRes.videoStream!!
+                } else {
+                    streamRes.audioStream ?: streamRes.videoStream
+                }
+                if (target == null) {
+                    _state.update {
+                        it.copy(isResolving = false, isBuffering = false, errorMessage = "No playable stream found.")
+                    }
+                    return@onSuccess
+                }
+                val pairedAudio = if (useVideo && target.isVideoOnly) {
+                    streamRes.pairedAudioForVideo ?: streamRes.audioStream
+                } else null
+                val finalMode = if (useVideo) PlaybackMode.VIDEO else PlaybackMode.AUDIO
+                _state.update {
+                    it.copy(
+                        playbackMode = finalMode,
+                        durationMs = if (streamRes.durationSec > 0L) streamRes.durationSec * 1000L else it.durationMs
+                    )
+                }
+                StreamDiagnosticsLog.record(
+                    trackId = track.id,
+                    trackTitle = track.title,
+                    stage = if (pairedAudio != null) "PLAY_MERGED" else "PLAY",
+                    source = target.sourceName,
+                    httpCode = 200,
+                    detail = if (pairedAudio != null) "${target.qualityBadge} + Synced Audio" else target.qualityBadge,
+                    isSuccess = true
+                )
+                startExoPlayer(
+                    track = track,
+                    url = target.url,
+                    format = target,
+                    pairedAudio = pairedAudio,
+                    startPositionMs = startPositionMs,
+                    sourceClient = streamRes.sourceClient,
+                    hasVideo = streamRes.videoStream != null
+                )
+            }.onFailure { err ->
+                StreamDiagnosticsLog.record(
+                    trackId = track.id,
+                    trackTitle = track.title,
+                    stage = "RESOLVE",
+                    source = "All Sources",
+                    detail = err.message ?: "Failed",
+                    isSuccess = false
+                )
+                _state.update {
+                    it.copy(
+                        isResolving = false,
+                        isBuffering = false,
+                        errorMessage = err.message ?: "Unable to resolve stream. Check Diagnostics or switch source."
+                    )
+                }
+            }
+        }
+    }
+
+    private fun startExoPlayer(
+        track: TrackItem,
+        url: String,
+        format: StreamFormat,
+        pairedAudio: StreamFormat?,
+        startPositionMs: Long,
+        sourceClient: String,
+        hasVideo: Boolean
+    ) {
+        SkyWaveMediaEngine.activeUserAgent = format.userAgent
+        SkyWaveMediaEngine.activeReferer = format.referer
+        SkyWaveMediaEngine.ensureServiceStarted(context)
+
+        val metadata = MediaMetadata.Builder()
+            .setTitle(track.title)
+            .setArtist(track.artist)
+            .setAlbumTitle(track.album)
+            .setArtworkUri(track.highResThumbnail.takeIf { it.isNotBlank() }?.let { Uri.parse(it) })
+            .build()
+
+        val mediaItemBuilder = MediaItem.Builder()
+            .setMediaId(track.id)
+            .setUri(Uri.parse(url))
+            .setMediaMetadata(metadata)
+
+        if (format.isHls) {
+            mediaItemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        } else if (format.mimeType.isNotBlank() && format.mimeType != "audio/*") {
+            mediaItemBuilder.setMimeType(format.mimeType)
+        }
+
+        val primaryItem = mediaItemBuilder.build()
+
+        _exoPlayer.volume = 1f
+        _exoPlayer.skipSilenceEnabled = currentPrefs.skipSilence
+        _exoPlayer.playbackParameters = PlaybackParameters(_state.value.playbackSpeed, currentPrefs.playbackPitch)
+
+        if (pairedAudio != null) {
+            // Adaptive Video + Separate Audio merged seamlessly with synced clock (zero silent video bugs!)
+            val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(context, useCache = false)
+            val videoSource = ProgressiveMediaSource.Factory(dsFactory).createMediaSource(primaryItem)
+            val audioItem = MediaItem.Builder()
+                .setMediaId("${track.id}_audio")
+                .setUri(Uri.parse(pairedAudio.url))
+                .apply {
+                    if (pairedAudio.mimeType.isNotBlank()) setMimeType(pairedAudio.mimeType)
+                }
+                .build()
+            val audioSource = if (pairedAudio.isHls) {
+                HlsMediaSource.Factory(dsFactory).createMediaSource(audioItem)
+            } else {
+                ProgressiveMediaSource.Factory(dsFactory).createMediaSource(audioItem)
+            }
+            val merged = MergingMediaSource(videoSource, audioSource)
+            _exoPlayer.setMediaSource(merged, startPositionMs)
+        } else {
+            _exoPlayer.setMediaItem(primaryItem, startPositionMs)
+        }
+
+        _exoPlayer.prepare()
+        _exoPlayer.playWhenReady = true
+
+        _state.update {
+            it.copy(
+                isResolving = false,
+                activeStreamFormat = format,
+                streamSourceClient = sourceClient,
+                activeBufferPreset = appliedBufferPreset,
+                hasVideoStream = hasVideo,
+                errorMessage = null
+            )
+        }
+        pushOriginIslandUpdate(isPlayingOverride = true)
+    }
+
+    fun switchPlaybackMode(targetMode: PlaybackMode) {
+        val st = _state.value
+        val track = st.currentTrack ?: return
+        if (st.playbackMode == targetMode) return
+        val currentPos = _exoPlayer.currentPosition.coerceAtLeast(0L)
+        _state.update { it.copy(playbackMode = targetMode, isResolving = true, isBuffering = true) }
+        resolveAndPlay(track, targetMode, startPositionMs = currentPos)
+    }
+
+    private fun fetchLyricsFor(track: TrackItem) {
+        lyricsJob?.cancel()
+        lyricsJob = scope.launch {
+            _state.update { it.copy(isLyricsLoading = true) }
+            val localLrc = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                track.localLyricsPath ?: dao.getDownloadedById(track.id)?.localLyricsPath
+            }
+            val data = lrcLibClient.fetchLyrics(
+                trackId = track.id,
+                title = track.title,
+                artist = track.artist,
+                album = track.album,
+                durationSec = track.durationSec,
+                localLyricsPath = localLrc
+            )
+            _state.update { st ->
+                if (st.currentTrack?.id == track.id) st.copy(lyrics = data, isLyricsLoading = false) else st
+            }
+        }
+    }
+
+    fun togglePlayPause() {
+        val st = _state.value
+        if (st.currentTrack == null) return
+        if (_exoPlayer.playbackState == Player.STATE_IDLE || _exoPlayer.playbackState == Player.STATE_ENDED) {
+            resolveAndPlay(st.currentTrack, st.playbackMode, _exoPlayer.currentPosition.coerceAtLeast(0L))
+        } else if (_exoPlayer.isPlaying) {
+            _exoPlayer.pause()
+        } else {
+            _exoPlayer.play()
+        }
+    }
+
+    fun seekTo(positionMs: Long) {
+        _exoPlayer.seekTo(positionMs.coerceAtLeast(0L))
+        _state.update { it.copy(positionMs = positionMs.coerceAtLeast(0L)) }
+    }
+
+    fun skipNext() {
+        val st = _state.value
+        if (st.queue.isEmpty()) return
+        val nextIndex = if (st.shuffleEnabled && st.queue.size > 1) {
+            st.queue.indices.filter { it != st.currentIndex }.random()
+        } else {
+            if (st.currentIndex + 1 < st.queue.size) st.currentIndex + 1
+            else if (st.repeatMode == RepeatMode.ALL) 0
+            else return
+        }
+        playTrack(st.queue[nextIndex], st.queue, preferVideo = st.playbackMode == PlaybackMode.VIDEO)
+    }
+
+    fun skipPrevious() {
+        val st = _state.value
+        if (_exoPlayer.currentPosition > 4000L) {
+            seekTo(0L)
+            return
+        }
+        if (st.queue.isEmpty()) return
+        val prevIndex = if (st.currentIndex - 1 >= 0) st.currentIndex - 1
+        else if (st.repeatMode == RepeatMode.ALL) st.queue.lastIndex
+        else 0
+        playTrack(st.queue[prevIndex], st.queue, preferVideo = st.playbackMode == PlaybackMode.VIDEO)
+    }
+
+    private fun handleTrackEnded() {
+        val st = _state.value
+        if (st.sleepAtEndOfTrack) {
+            _state.update { it.copy(sleepAtEndOfTrack = false, sleepTimerRemainingSec = null) }
+            _exoPlayer.pause()
+            return
+        }
+        if (st.repeatMode == RepeatMode.ONE) {
+            seekTo(0L)
+            _exoPlayer.play()
+            return
+        }
+        skipNext()
+    }
+
+    fun toggleShuffle() { _state.update { it.copy(shuffleEnabled = !it.shuffleEnabled) } }
+
+    fun cycleRepeatMode() {
+        _state.update { st ->
+            val next = when (st.repeatMode) {
+                RepeatMode.OFF -> RepeatMode.ALL
+                RepeatMode.ALL -> RepeatMode.ONE
+                RepeatMode.ONE -> RepeatMode.OFF
+            }
+            st.copy(repeatMode = next)
+        }
+    }
+
+    fun setPlaybackSpeed(speed: Float) {
+        val clamped = speed.coerceIn(0.5f, 2.0f)
+        _exoPlayer.playbackParameters = PlaybackParameters(clamped, currentPrefs.playbackPitch)
+        _state.update { it.copy(playbackSpeed = clamped) }
+    }
+
+    fun setSleepTimerMinutes(minutes: Int?) {
+        sleepJob?.cancel()
+        if (minutes == null) {
+            _state.update { it.copy(sleepTimerRemainingSec = null, sleepAtEndOfTrack = false) }
+            return
+        }
+        if (minutes == -1) {
+            _state.update { it.copy(sleepTimerRemainingSec = null, sleepAtEndOfTrack = true) }
+            return
+        }
+        var remaining = minutes * 60L
+        _state.update { it.copy(sleepTimerRemainingSec = remaining, sleepAtEndOfTrack = false) }
+        sleepJob = scope.launch {
+            while (remaining > 0L && isActive) {
+                delay(1000L)
+                remaining -= 1L
+                _state.update { it.copy(sleepTimerRemainingSec = remaining) }
+            }
+            if (isActive) {
+                _exoPlayer.pause()
+                _state.update { it.copy(sleepTimerRemainingSec = null) }
+            }
+        }
+    }
+
+    fun clearError() { _state.update { it.copy(errorMessage = null) } }
+
+    fun retryCurrent() {
+        val st = _state.value
+        val track = st.currentTrack ?: return
+        cachedStreamResult = null
+        streamResolver.invalidate(track.id)
+        forbiddenRetryUsedForTrackId = null
+        fallbackAttemptIndex = 0
+        resolveAndPlay(track, st.playbackMode, st.positionMs, forceRefresh = true)
+    }
+
+    private fun startProgressTicker() {
+        progressJob?.cancel()
+        progressJob = scope.launch {
+            while (isActive) {
+                val dur = _exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: _state.value.durationMs
+                val pos = _exoPlayer.currentPosition.coerceAtLeast(0L)
+                if (_exoPlayer.isPlaying) {
+                    _state.update { it.copy(positionMs = pos, durationMs = dur) }
+                    islandTickCounter += 1
+                    if (islandTickCounter % 5 == 0) {
+                        pushOriginIslandUpdate(isPlayingOverride = true)
+                    }
+                    if (currentPrefs.musicHapticsEnabled && hapticsEngine.isAvailable) {
+                        hapticTickCounter += 1
+                        if (hapticTickCounter % 3 == 0) {
+                            hapticsEngine.musicBeatTick(currentPrefs.hapticStrength)
+                        }
+                    }
+                    val fadeMs = currentPrefs.crossfadeSeconds * 1000L
+                    if (fadeMs > 0L && dur > fadeMs * 2 && _state.value.playbackMode == PlaybackMode.AUDIO && _state.value.repeatMode != RepeatMode.ONE) {
+                        val remaining = dur - pos
+                        if (remaining in 0..fadeMs) {
+                            _exoPlayer.volume = (remaining.toFloat() / fadeMs.toFloat()).coerceIn(0.15f, 1f)
+                        } else if (pos < fadeMs) {
+                            _exoPlayer.volume = (pos.toFloat() / fadeMs.toFloat()).coerceIn(0.2f, 1f)
+                        } else if (_exoPlayer.volume < 0.99f) {
+                            _exoPlayer.volume = 1f
+                        }
+                    } else if (_exoPlayer.volume < 0.99f) {
+                        _exoPlayer.volume = 1f
+                    }
+                }
+                delay(200L)
+            }
+        }
+    }
+
+    fun release() {
+        resolveJob?.cancel()
+        lyricsJob?.cancel()
+        queueJob?.cancel()
+        progressJob?.cancel()
+        sleepJob?.cancel()
+        audioEffects.release()
+        _exoPlayer.removeListener(playerListener)
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+    }
+}
