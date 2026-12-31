@@ -62,6 +62,7 @@ fun EqualizerScreen(
     onBandChange: (Int, Float) -> Unit,
     onBassChange: (Float) -> Unit,
     onVirtualizerChange: (Float) -> Unit,
+    onLoudnessBoostChange: (Float) -> Unit = {},
     onCrossfadeChange: (Int) -> Unit,
     onGaplessChange: (Boolean) -> Unit,
     onNormalizeChange: (Boolean) -> Unit
@@ -187,6 +188,15 @@ fun EqualizerScreen(
                     LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Spatial & Low-End", style = MaterialTheme.typography.titleMedium)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Audio Amplifier (Loudness Boost)", style = MaterialTheme.typography.bodySmall)
+                                Text("+${String.format("%.1f", prefs.loudnessBoost * 9f)} dB", style = MaterialTheme.typography.labelMedium, color = glass.accent)
+                            }
+                            Slider(
+                                value = prefs.loudnessBoost,
+                                onValueChange = onLoudnessBoostChange,
+                                colors = SliderDefaults.colors(thumbColor = glass.accent, activeTrackColor = glass.accent)
+                            )
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Bass Boost", style = MaterialTheme.typography.bodySmall)
                                 Text("${(prefs.bassBoost * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = glass.accent)
