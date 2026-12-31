@@ -29,10 +29,10 @@ class AudioEffectsController {
         if (audioSessionId == 0 || audioSessionId == currentSessionId) return
         release()
         currentSessionId = audioSessionId
-        runCatching { equalizer = Equalizer(0, audioSessionId) }
-        runCatching { bassBoost = BassBoost(0, audioSessionId) }
-        runCatching { virtualizer = Virtualizer(0, audioSessionId) }
-        runCatching { loudnessEnhancer = LoudnessEnhancer(audioSessionId) }
+        try { equalizer = Equalizer(0, audioSessionId) } catch (_: Throwable) { equalizer = null }
+        try { bassBoost = BassBoost(0, audioSessionId) } catch (_: Throwable) { bassBoost = null }
+        try { virtualizer = Virtualizer(0, audioSessionId) } catch (_: Throwable) { virtualizer = null }
+        try { loudnessEnhancer = LoudnessEnhancer(audioSessionId) } catch (_: Throwable) { loudnessEnhancer = null }
     }
 
     fun apply(
@@ -43,7 +43,7 @@ class AudioEffectsController {
         loudnessBoostLevel: Float = 0.25f,
         bitPerfect: Boolean = false
     ) {
-        runCatching {
+        try {
             equalizer?.let { eq ->
                 eq.enabled = enabled && !bitPerfect
                 if (enabled && !bitPerfect && bands15Db.isNotEmpty()) {
@@ -59,8 +59,8 @@ class AudioEffectsController {
                     }
                 }
             }
-        }
-        runCatching {
+        } catch (_: Throwable) {}
+        try {
             bassBoost?.let { bb ->
                 bb.enabled = enabled && !bitPerfect && bassBoostLevel > 0.01f
                 if (bb.strengthSupported) {
@@ -68,8 +68,8 @@ class AudioEffectsController {
                     bb.setStrength(strength)
                 }
             }
-        }
-        runCatching {
+        } catch (_: Throwable) {}
+        try {
             virtualizer?.let { virt ->
                 virt.enabled = enabled && !bitPerfect && virtualizerLevel > 0.01f
                 if (virt.strengthSupported) {
@@ -77,9 +77,9 @@ class AudioEffectsController {
                     virt.setStrength(strength)
                 }
             }
-        }
+        } catch (_: Throwable) {}
         // Clean LastWave-style loudness amplification (always available unless bit-perfect mode)
-        runCatching {
+        try {
             loudnessEnhancer?.let { le ->
                 val active = !bitPerfect && loudnessBoostLevel > 0.01f
                 le.enabled = active
@@ -92,7 +92,7 @@ class AudioEffectsController {
                     le.setTargetGain(gainMb)
                 }
             }
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun interpolateDb(targetHz: Float, bands15Db: List<Float>): Float {
