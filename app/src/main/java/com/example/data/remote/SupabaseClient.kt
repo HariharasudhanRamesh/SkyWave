@@ -180,6 +180,37 @@ class SupabaseClient(
     }
 
     /**
+     * Signs up a new user using Supabase Auth email/password flow.
+     * Returns null session if email confirmation is required by project settings.
+     */
+    suspend fun signUpWithPassword(email: String, password: String): Result<SupabaseAuthSession?> =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+            runCatching {
+                val payload = JSONObject().apply {
+                    put("email", email.trim())
+                    put("password", password)
+                }
+                val req = baseRequest("$baseUrl/auth/v1/signup")
+                    .post(payload.toString().toRequestBody(jsonMediaType))
+                    .build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    val body = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) {
+                        val msg = runCatching {
+                            JSONObject(body).optString("msg")
+                                .ifBlank { JSONObject(body).optString("error_description") }
+                                .ifBlank { JSONObject(body).optString("message") }
+                        }.getOrDefault("")
+                        error(msg.ifBlank { "Sign-up failed (HTTP ${resp.code})" })
+                    }
+                    val obj = JSONObject(body)
+                    if (obj.optString("access_token").isBlank()) null else parseAuthSession(body)
+                }
+            }
+        }
+
+    /**
      * Signs in an existing user using Supabase Auth email/password flow.
      */
     suspend fun signInWithPassword(email: String, password: String): Result<SupabaseAuthSession> =
