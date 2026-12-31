@@ -412,6 +412,7 @@ class SkyWavePlaybackService : MediaSessionService() {
             notification.extras.putLong("vivo.media.capsule.positionMs", posMs)
             notification.extras.putLong("vivo.media.capsule.durationMs", durMs)
             notification.extras.putBoolean("android.requestPromotedOngoing", isPlaying)
+            notification.extras.putInt("android.colorized", 0xFF0EA5E9.toInt())
         }
     }
 
