@@ -6,10 +6,10 @@ Only signed production releases built with the permanent SkyWave release keystor
 
 | Version | Supported | Signing Key | Notes |
 | ------- | --------- | ----------- | ----- |
-| `1.7.2` (Latest) | :white_check_mark: | Permanent Release Keystore | Recommended • In-place updates enabled |
-| `1.7.0` – `1.7.1` | :white_check_mark: | Permanent Release Keystore | Upgrade in-place to `1.7.2` via in-app popup |
-| `1.6.1` – `1.6.2` | :white_check_mark: | Permanent Release Keystore | Upgrade in-place to `1.7.2` via in-app popup |
-| `1.0.0` – `1.6.0` | :x: | Legacy Debug Keystore | End-of-life • Uninstall once & install `1.7.2` |
+| `1.7.3` (Latest) | :white_check_mark: | Permanent Release Keystore | Recommended • In-place updates enabled |
+| `1.7.0` – `1.7.2` | :white_check_mark: | Permanent Release Keystore | Upgrade in-place to `1.7.3` via in-app popup |
+| `1.6.1` – `1.6.2` | :white_check_mark: | Permanent Release Keystore | Upgrade in-place to `1.7.3` via in-app popup |
+| `1.0.0` – `1.6.0` | :x: | Legacy Debug Keystore | End-of-life • Uninstall once & install `1.7.3` |
 
 ## Security Architecture & Hardening
 
