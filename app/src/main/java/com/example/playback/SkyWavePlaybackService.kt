@@ -108,7 +108,12 @@ object SkyWaveMediaEngine {
                 .addInterceptor { chain ->
                     val reqBuilder = chain.request().newBuilder()
                         .header("User-Agent", activeUserAgent)
-                    activeReferer?.let { reqBuilder.header("Referer", it) }
+                        .header("Accept", "*/*")
+                        .header("Accept-Encoding", "identity")
+                    val ref = activeReferer
+                    if (!ref.isNullOrBlank()) {
+                        reqBuilder.header("Referer", ref)
+                    }
                     chain.proceed(reqBuilder.build())
                 }
                 .build()
