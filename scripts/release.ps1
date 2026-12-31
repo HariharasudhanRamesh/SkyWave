@@ -53,7 +53,7 @@ Copy-Item "app\build\outputs\apk\release\app-release.apk" "SkyWave.apk" -Force
 $Apksigner = Get-ChildItem "$env:LOCALAPPDATA\Android\Sdk\build-tools" -Recurse -Filter "apksigner.bat" |
     Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
 if (-not $Apksigner) { throw "ERROR: apksigner.bat not found." }
-$CertOut = & $Apksigner verify --print-certs "SkyWave.apk" 2>&1
+$CertOut = (& $Apksigner verify --print-certs "SkyWave.apk" 2>&1) | Out-String
 if ($CertOut -notmatch $ExpectedSha256) {
     Write-Host $CertOut
     throw "ERROR: APK signature SHA-256 does NOT match permanent keystore ($ExpectedSha256)!"
