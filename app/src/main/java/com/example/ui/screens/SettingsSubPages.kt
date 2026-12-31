@@ -770,11 +770,14 @@ fun BackupStorageSection(
                                 }.onSuccess { summary ->
                                     isImporting = false
                                     importProgress = 1f
-                                    importStatus = summary
+                                    importStatus = "$summary — open Library → Playlists to play!"
+                                    Toast.makeText(importCtx, "$summary — ready to play in Library!", Toast.LENGTH_LONG).show()
                                     playlistUrl = ""
                                 }.onFailure { err ->
                                     isImporting = false
-                                    importStatus = err.localizedMessage ?: "Import failed"
+                                    val msg = err.localizedMessage ?: "Import failed"
+                                    importStatus = msg
+                                    Toast.makeText(importCtx, msg, Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },
