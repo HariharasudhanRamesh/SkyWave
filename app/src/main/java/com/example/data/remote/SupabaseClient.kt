@@ -67,22 +67,23 @@ class SupabaseClient(
     /**
      * Fetches the latest published release metadata from public.app_releases.
      */
-    suspend fun fetchLatestAppRelease(): Result<SupabaseReleaseInfo?> = withContext(Dispatchers.IO) {
+    suspend fun fetchLatestAppRelease(flavor: String = "vivoOrigin"): Result<SupabaseReleaseInfo?> = withContext(Dispatchers.IO) {
         if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
         runCatching {
-            val url = "$baseUrl/rest/v1/app_releases?select=version_name,version_code,download_url,release_notes,published_at&is_latest=eq.true&order=version_code.desc&limit=1"
+            val url = "$baseUrl/rest/v1/app_releases?select=version_name,version_code,download_url,apk_url,release_notes,published_at,created_at&flavor=eq.$flavor&is_latest=eq.true&order=version_code.desc&limit=1"
             val req = baseRequest(url).get().build()
             okHttpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
                 val body = resp.body?.string().orEmpty()
                 val arr = JSONArray(body)
                 val obj = arr.optJSONObject(0) ?: return@use null
+                val resolvedUrl = obj.optString("apk_url").ifBlank { obj.optString("download_url") }
                 SupabaseReleaseInfo(
                     versionName = obj.optString("version_name"),
                     versionCode = obj.optInt("version_code", 0),
-                    downloadUrl = obj.optString("download_url"),
+                    downloadUrl = resolvedUrl,
                     releaseNotes = obj.optString("release_notes"),
-                    publishedAt = obj.optString("published_at")
+                    publishedAt = obj.optString("created_at").ifBlank { obj.optString("published_at") }
                 )
             }
         }
