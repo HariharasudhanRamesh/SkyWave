@@ -443,6 +443,26 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
             .onFailure { err -> Toast.makeText(app, err.message ?: "Playlist import failed", Toast.LENGTH_LONG).show() }
     }
 
+    fun importPlaylistFromUrl(
+        url: String,
+        onProgress: (current: Int, total: Int, status: String) -> Unit,
+        onResult: (Result<String>) -> Unit
+    ) = viewModelScope.launch {
+        val importer = com.example.data.remote.PlaylistImporter(
+            innerTubeClient = innerTube,
+            dao = dao
+        )
+        val result = importer.importFromUrl(url) { cur, tot, msg ->
+            viewModelScope.launch(Dispatchers.Main.immediate) {
+                onProgress(cur, tot, msg)
+            }
+        }
+        result
+            .onSuccess { msg -> Toast.makeText(app, msg, Toast.LENGTH_LONG).show() }
+            .onFailure { err -> Toast.makeText(app, err.message ?: "Playlist import failed", Toast.LENGTH_LONG).show() }
+        onResult(result)
+    }
+
     fun exportM3u8(uri: Uri) = viewModelScope.launch {
         val m3u = backupHelper.exportM3u8Playlists()
         val ok = withContext(Dispatchers.IO) {
