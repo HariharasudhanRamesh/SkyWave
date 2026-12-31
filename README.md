@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v1.7.2 — Vibrant Liquid Glass Music & Video Streaming" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v1.7.3 — Vibrant Liquid Glass Music & Video Streaming" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v1.7.2)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v1.7.3)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -47,15 +47,14 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in v1.7.2 — Critical Fixes & Live Motion**
+## 🚀 **What's New in v1.7.3 — Stability, Smooth Nav & Library Importer**
 
 | Fix / Upgrade | Details |
 |---|---|
-| **🛠️ Playback Crash Fix** | Fixed auto-exit when playing music by adding immediate safe `startForeground()` + `startService()` fallback and a guaranteed system notification icon in `SkyWavePlaybackService`. |
-| **🎨 Full App Font & Contrast Fix** | Fixed black/invisible text on dark backgrounds by wiring `LocalContentColor` in `SkyWaveTheme` and `LiquidGlassCard` across Midnight, OLED, and Daylight themes. |
-| **🌌 40 Live Video / Motion Backgrounds** | Upgraded **Settings → Appearance** with flowing aurora waves & 60fps looping themes across Default/Classic (10), Naruto (6), Solo Leveling (6), JJK (6), Black Clover (6), and Death Note (6) — auto-pauses when backgrounded. |
-| **📥 YouTube & Spotify Playlist Importer** | Enhanced **Settings → Data, Downloads & Backup** search discoverability and instant Toast feedback when imported playlists are ready to play in Library. |
-| **✨ Clean In-App Update Popup** | Automatically strips raw markdown (`###`, `**`, backticks) so "What's New" notes always look crisp inside the in-app downloader dialog. |
+| **🛠️ Music Playback Crash Fix** | Fixed `android.colorized` extra type mismatch (`Int` → `Boolean`) in `VivoOriginHelper` & `SkyWavePlaybackService`, swapped mipmap `vivo.summaryIconRes` to a safe drawable, and guarded `onStartCommand` / notification enrichment / audio FX / `ExoPlayer.prepare()`. |
+| **🧭 Home → Search Navigation Fix** | Resolved the `HorizontalPager` mid-flight cancellation bug by syncing user swipes on `settledPage` and using a cancellable `navigateToTab` job for instant multi-tab jumps. |
+| **⚡ Smoothness & Performance** | Added `beyondViewportPageCount = 1` and stable tab `key`s on `HorizontalPager`, keeping playlist URL importing and matching strictly off the main thread (`Dispatchers.IO`). |
+| **📥 Spotify & YT Importer in Library** | Added an **"Import Spotify / YouTube Playlist"** button, card, and modal dialog with live progress bar directly inside the **Library** screen. |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -102,14 +101,14 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk)** | `v1.7.2` (`versionCode 172`) • Android 7.0+ • `20.1 MB` |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk)** | `v1.7.3` (`versionCode 173`) • Android 7.0+ • `20.2 MB` |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v1.7.2`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v1.7.3`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -117,8 +116,8 @@
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `1.7.2` (Latest) | :white_check_mark: | Recommended signed release |
-| `1.6.1` – `1.7.1` | :white_check_mark: | In-place update directly to `1.7.2` |
+| `1.7.3` (Latest) | :white_check_mark: | Recommended signed release |
+| `1.6.1` – `1.7.2` | :white_check_mark: | In-place update directly to `1.7.3` |
 | `1.0.0` – `1.6.0` | :x: | Legacy debug-signed builds (uninstall once) |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting.
@@ -156,6 +155,7 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
+- **`v1.7.3`** — Fixed music playback crash (`android.colorized` Boolean fix, safe foreground service & audio FX/prepare guards), fixed Home → Search bottom navigation bug (`settledPage` + direct multi-tab jump), added `beyondViewportPageCount = 1` & stable pager keys, and added Spotify/YouTube Music playlist URL importer directly inside the Library screen.
 - **`v1.7.2`** — Fixed music playback crash / auto-exit (`onStartCommand` safe `startForeground` + icon fix), fixed black/invisible text on dark backgrounds (`LocalContentColor`), upgraded 40 live motion backgrounds with aurora waves, enhanced YouTube/Spotify importer UX, and stripped raw markdown from in-app update notes.
 - **`v1.7.1`** — Redesigned instant-on animated logo splash intro (frame-1 spring pop, diagonal shimmer, sonar ripple rings & dancing equalizer bars).
 - **`v1.7.0`** — Added 13 languages (English + 12 Indian languages), 40 anime/classic live animated backgrounds, YouTube & Spotify playlist importer, and swipeable `HorizontalPager` + scroll-collapsing bottom navigation bar.
