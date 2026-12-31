@@ -267,10 +267,12 @@ class PlayerController(
 
     private fun applyPreferencesToEngine(prefs: PlayerPreferences) {
         audioEffects.apply(
-            enabled = prefs.eqEnabled && !prefs.bitPerfectEnabled,
+            enabled = prefs.eqEnabled,
             bands15Db = prefs.eqBands15,
             bassBoostLevel = prefs.bassBoost,
-            virtualizerLevel = prefs.virtualizer
+            virtualizerLevel = prefs.virtualizer,
+            loudnessBoostLevel = prefs.loudnessBoost,
+            bitPerfect = prefs.bitPerfectEnabled
         )
         _exoPlayer.skipSilenceEnabled = prefs.skipSilence
         _exoPlayer.playbackParameters = PlaybackParameters(_state.value.playbackSpeed, prefs.playbackPitch)
