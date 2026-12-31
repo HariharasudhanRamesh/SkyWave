@@ -36,6 +36,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -90,6 +91,11 @@ fun LibraryScreen(
     onTrackMoreClick: (TrackItem) -> Unit,
     onCreatePlaylist: (String) -> Unit,
     onImportPlaylistClick: () -> Unit = {},
+    onImportPlaylistUrl: (
+        url: String,
+        onProgress: (current: Int, total: Int, status: String) -> Unit,
+        onResult: (Result<String>) -> Unit
+    ) -> Unit = { _, _, _ -> },
     onPickLocalFolderClick: () -> Unit = {},
     onOpenPlaylist: (PlaylistEntity) -> Unit,
     onDeletePlaylist: (PlaylistEntity) -> Unit,
@@ -101,6 +107,12 @@ fun LibraryScreen(
     val glass = LocalSkyWaveGlass.current
     var selectedTab by remember { mutableStateOf(LibraryTab.LIKED) }
     var showCreateDialog by remember { mutableStateOf(false) }
+    var showUrlImportDialog by remember { mutableStateOf(false) }
+    var importUrlInput by remember { mutableStateOf("") }
+    var isImportingUrl by remember { mutableStateOf(false) }
+    var importProgress by remember { mutableStateOf(0f) }
+    var importStatus by remember { mutableStateOf("") }
+    var importError by remember { mutableStateOf<String?>(null) }
     var newPlaylistName by remember { mutableStateOf("") }
 
     val allSongs = remember(likedTracks, downloads, localTracks) {
@@ -134,6 +146,17 @@ fun LibraryScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            IconButton(
+                onClick = {
+                    importError = null
+                    importStatus = ""
+                    importProgress = 0f
+                    showUrlImportDialog = true
+                },
+                modifier = Modifier.testTag("import_url_playlist_button")
+            ) {
+                Icon(Icons.Filled.UploadFile, contentDescription = "Import Spotify or YouTube playlist", tint = glass.accentBright)
             }
             IconButton(
                 onClick = { showCreateDialog = true },
@@ -333,6 +356,29 @@ fun LibraryScreen(
                     item {
                         LiquidGlassCard(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                            onClick = {
+                                importError = null
+                                importStatus = ""
+                                importProgress = 0f
+                                showUrlImportDialog = true
+                            }
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Filled.QueueMusic, contentDescription = null, tint = glass.accent)
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Import Spotify / YouTube Playlist", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                    Text("Paste any public Spotify or YouTube Music URL", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        LiquidGlassCard(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                             onClick = onImportPlaylistClick
                         ) {
                             Row(
@@ -481,6 +527,100 @@ fun LibraryScreen(
             onPickLocalFolder = onPickLocalFolderClick,
             onClearHistory = onClearHistory,
             onDismiss = { showCreateDialog = false }
+        )
+    }
+
+    if (showUrlImportDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isImportingUrl) showUrlImportDialog = false },
+            title = {
+                Text(
+                    "Import Spotify / YouTube Playlist",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Paste any public Spotify or YouTube / YouTube Music playlist URL. Tracks will be matched and saved directly to your Library.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = importUrlInput,
+                        onValueChange = {
+                            importUrlInput = it
+                            importError = null
+                        },
+                        label = { Text("Playlist URL") },
+                        placeholder = { Text("https://open.spotify.com/playlist/...") },
+                        singleLine = true,
+                        enabled = !isImportingUrl,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (isImportingUrl) {
+                        LinearProgressIndicator(
+                            progress = { importProgress.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = glass.accent
+                        )
+                    }
+                    if (importStatus.isNotBlank()) {
+                        Text(
+                            text = importStatus,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = glass.accent
+                        )
+                    }
+                    importError?.let { err ->
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isImportingUrl && importUrlInput.isNotBlank(),
+                    onClick = {
+                        isImportingUrl = true
+                        importError = null
+                        importProgress = 0.05f
+                        importStatus = "Starting import…"
+                        onImportPlaylistUrl(
+                            importUrlInput.trim(),
+                            { cur, tot, msg ->
+                                importProgress = if (tot > 0) cur.toFloat() / tot.toFloat() else 0.4f
+                                importStatus = msg
+                            },
+                            { res ->
+                                isImportingUrl = false
+                                res.onSuccess { msg ->
+                                    importStatus = msg
+                                    importUrlInput = ""
+                                    selectedTab = LibraryTab.PLAYLISTS
+                                    showUrlImportDialog = false
+                                }.onFailure { err ->
+                                    importError = err.message ?: "Failed to import playlist."
+                                    importStatus = ""
+                                }
+                            }
+                        )
+                    }
+                ) {
+                    Text(if (isImportingUrl) "Importing…" else "Import")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isImportingUrl,
+                    onClick = { showUrlImportDialog = false }
+                ) {
+                    Text("Close")
+                }
+            }
         )
     }
 }
