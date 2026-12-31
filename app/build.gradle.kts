@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.skywave.mkrxqz"
     minSdk = 24
     targetSdk = 37
-    versionCode = 160
-    versionName = "1.6.0"
+    versionCode = 161
+    versionName = "1.6.1"
 
     buildConfigField("String", "SUPABASE_URL", "\"https://ocksvrocgkmncsvfqgwg.supabase.co\"")
     buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_vach6tYYjThyAfbvChskgg_wCF43hzR\"")
@@ -33,9 +33,9 @@ android {
     create("release") {
       val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
       storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
+      storePassword = System.getenv("STORE_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
+      keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
+      keyPassword = System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
     }
     create("debugConfig") {
       storeFile = file("${rootDir}/debug.keystore")
