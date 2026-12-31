@@ -2,19 +2,22 @@ package com.example.playback
 
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
 import kotlin.math.abs
 import kotlin.math.ln
 
 /**
- * Hardware-backed Android audio FX pipeline attached to ExoPlayer's audioSessionId.
- * Maps the 15-band SkyWave parametric curve onto available device Equalizer bands
- * alongside BassBoost and Virtualizer spatializer processing.
+ * Hardware-backed Android audio FX & amplification pipeline attached to ExoPlayer's audioSessionId.
+ * Combines 15-band parametric Equalizer, BassBoost, Spatial Virtualizer, and LoudnessEnhancer
+ * (clean +0 to +9 dB output gain with soft anti-clipping headroom) to match LastWave's loud,
+ * crisp, distortion-free playback.
  */
 class AudioEffectsController {
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
+    private var loudnessEnhancer: LoudnessEnhancer? = null
     private var currentSessionId: Int = 0
 
     private val refFreqsHz = floatArrayOf(
@@ -26,27 +29,24 @@ class AudioEffectsController {
         if (audioSessionId == 0 || audioSessionId == currentSessionId) return
         release()
         currentSessionId = audioSessionId
-        runCatching {
-            equalizer = Equalizer(0, audioSessionId)
-        }
-        runCatching {
-            bassBoost = BassBoost(0, audioSessionId)
-        }
-        runCatching {
-            virtualizer = Virtualizer(0, audioSessionId)
-        }
+        runCatching { equalizer = Equalizer(0, audioSessionId) }
+        runCatching { bassBoost = BassBoost(0, audioSessionId) }
+        runCatching { virtualizer = Virtualizer(0, audioSessionId) }
+        runCatching { loudnessEnhancer = LoudnessEnhancer(audioSessionId) }
     }
 
     fun apply(
         enabled: Boolean,
         bands15Db: List<Float>,
         bassBoostLevel: Float,
-        virtualizerLevel: Float
+        virtualizerLevel: Float,
+        loudnessBoostLevel: Float = 0.25f,
+        bitPerfect: Boolean = false
     ) {
         runCatching {
             equalizer?.let { eq ->
-                eq.enabled = enabled
-                if (enabled && bands15Db.isNotEmpty()) {
+                eq.enabled = enabled && !bitPerfect
+                if (enabled && !bitPerfect && bands15Db.isNotEmpty()) {
                     val range = eq.bandLevelRange
                     val minMb = range[0].toInt()
                     val maxMb = range[1].toInt()
@@ -62,7 +62,7 @@ class AudioEffectsController {
         }
         runCatching {
             bassBoost?.let { bb ->
-                bb.enabled = enabled && bassBoostLevel > 0.01f
+                bb.enabled = enabled && !bitPerfect && bassBoostLevel > 0.01f
                 if (bb.strengthSupported) {
                     val strength = (bassBoostLevel.coerceIn(0f, 1f) * 1000f).toInt().toShort()
                     bb.setStrength(strength)
@@ -71,10 +71,25 @@ class AudioEffectsController {
         }
         runCatching {
             virtualizer?.let { virt ->
-                virt.enabled = enabled && virtualizerLevel > 0.01f
+                virt.enabled = enabled && !bitPerfect && virtualizerLevel > 0.01f
                 if (virt.strengthSupported) {
                     val strength = (virtualizerLevel.coerceIn(0f, 1f) * 1000f).toInt().toShort()
                     virt.setStrength(strength)
+                }
+            }
+        }
+        // Clean LastWave-style loudness amplification (always available unless bit-perfect mode)
+        runCatching {
+            loudnessEnhancer?.let { le ->
+                val active = !bitPerfect && loudnessBoostLevel > 0.01f
+                le.enabled = active
+                if (active) {
+                    // Max +900 mB (+9 dB); apply slight anti-clipping headroom when BassBoost is aggressive
+                    val bassHeadroom = if (enabled) (bassBoostLevel.coerceIn(0f, 1f) * 180f).toInt() else 0
+                    val gainMb = (loudnessBoostLevel.coerceIn(0f, 1f) * 900f).toInt()
+                        .minus(bassHeadroom)
+                        .coerceIn(0, 900)
+                    le.setTargetGain(gainMb)
                 }
             }
         }
@@ -99,9 +114,11 @@ class AudioEffectsController {
         runCatching { equalizer?.release() }
         runCatching { bassBoost?.release() }
         runCatching { virtualizer?.release() }
+        runCatching { loudnessEnhancer?.release() }
         equalizer = null
         bassBoost = null
         virtualizer = null
+        loudnessEnhancer = null
         currentSessionId = 0
     }
 }
