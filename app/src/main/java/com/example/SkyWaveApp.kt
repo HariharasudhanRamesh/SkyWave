@@ -3,6 +3,7 @@ package com.example
 import android.app.Application
 import com.example.data.BackupHelper
 import com.example.data.DownloadManagerHelper
+import com.example.data.local.AuthRepository
 import com.example.data.local.PreferencesRepository
 import com.example.data.local.SkyWaveDatabase
 import com.example.data.remote.InnerTubeClient
@@ -21,6 +22,8 @@ class SkyWaveApp : Application() {
         private set
     lateinit var preferencesRepository: PreferencesRepository
         private set
+    lateinit var authRepository: AuthRepository
+        private set
     lateinit var downloadManager: DownloadManagerHelper
         private set
     lateinit var backupHelper: BackupHelper
@@ -35,6 +38,7 @@ class SkyWaveApp : Application() {
         supabaseClient = SupabaseClient()
         database = SkyWaveDatabase.getInstance(this)
         preferencesRepository = PreferencesRepository(this)
+        authRepository = AuthRepository(this)
         downloadManager = DownloadManagerHelper(
             context = this,
             innerTubeClient = innerTubeClient,
