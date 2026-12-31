@@ -273,6 +273,7 @@ fun SkyWaveAppRoot(
                 pageCount = { SkyWaveTab.entries.size }
             )
             var bottomBarExpanded by remember { mutableStateOf(true) }
+            var tabScrollJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
             val scrollCollapseConnection = remember {
                 object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
                     override fun onPreScroll(
@@ -285,16 +286,37 @@ fun SkyWaveAppRoot(
                     }
                 }
             }
-            LaunchedEffect(currentTab) {
-                if (pagerState.currentPage != currentTab.ordinal) {
-                    pagerState.animateScrollToPage(currentTab.ordinal)
-                }
+            val navigateToTab: (SkyWaveTab) -> Unit = { tab ->
+                showCollection = false
+                currentTab = tab
                 bottomBarExpanded = true
+                tabScrollJob?.cancel()
+                tabScrollJob = scope.launch {
+                    val target = tab.ordinal
+                    if (pagerState.currentPage != target) {
+                        val distance = kotlin.math.abs(pagerState.currentPage - target)
+                        if (distance > 1) {
+                            // Jump cleanly when crossing multiple tabs (e.g. Home -> Search/Library)
+                            // so intermediate pages never interrupt or stall the transition.
+                            pagerState.scrollToPage(target)
+                        } else {
+                            pagerState.animateScrollToPage(
+                                page = target,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                )
+                            )
+                        }
+                    }
+                }
             }
-            LaunchedEffect(pagerState.currentPage) {
-                val target = SkyWaveTab.entries.getOrNull(pagerState.currentPage)
-                if (target != null && target != currentTab) {
+            // Only sync user-initiated swipes once the pager settles so programmatic jumps never cancel.
+            LaunchedEffect(pagerState.settledPage) {
+                val target = SkyWaveTab.entries.getOrNull(pagerState.settledPage)
+                if (target != null && target != currentTab && tabScrollJob?.isActive != true) {
                     currentTab = target
+                    bottomBarExpanded = true
                 }
             }
 
@@ -318,10 +340,7 @@ fun SkyWaveAppRoot(
                             }
                             NavigationRailItem(
                                 selected = currentTab == tab,
-                                onClick = {
-                                    showCollection = false
-                                    currentTab = tab
-                                },
+                                onClick = { navigateToTab(tab) },
                                 icon = {
                                     Icon(
                                         imageVector = if (currentTab == tab) tab.selectedIcon else tab.unselectedIcon,
@@ -342,6 +361,8 @@ fun SkyWaveAppRoot(
                 ) {
                     androidx.compose.foundation.pager.HorizontalPager(
                         state = pagerState,
+                        beyondViewportPageCount = 1,
+                        key = { SkyWaveTab.entries[it].name },
                         modifier = Modifier.fillMaxSize()
                     ) { page ->
                         when (SkyWaveTab.entries[page]) {
@@ -443,6 +464,9 @@ fun SkyWaveAppRoot(
                                 onImportPlaylistClick = {
                                     importPlaylistLauncher.launch(arrayOf("audio/x-mpegurl", "text/csv", "text/plain", "*/*"))
                                 },
+                                onImportPlaylistUrl = { url, onProgress, onResult ->
+                                    viewModel.importPlaylistFromUrl(url, onProgress, onResult)
+                                },
                                 onPickLocalFolderClick = { localFolderLauncher.launch(null) },
                                 onOpenPlaylist = { pl ->
                                     viewModel.openLocalPlaylist(pl)
@@ -528,10 +552,7 @@ fun SkyWaveAppRoot(
                                 FloatingGlassBottomBar(
                                     currentTab = currentTab,
                                     navbarStyle = prefs.navbarStyle,
-                                    onSelectTab = {
-                                        showCollection = false
-                                        currentTab = it
-                                    }
+                                    onSelectTab = navigateToTab
                                 )
                             }
                         }
