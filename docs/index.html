@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyWave — Free Android Music & Video Streaming App (Liquid Glass UI)</title>
+  <meta name="description" content="Download SkyWave APK for Android — free, open-source YouTube Music & Video streaming player with Liquid Glass UI, synced LRCLIB lyrics, Vivo Origin Island, background playback, 15-band EQ, offline downloads, and in-app auto-updater." />
+  <meta name="keywords" content="SkyWave, SkyWave APK, Android music player, YouTube Music Android, Liquid Glass UI, Vivo Origin Island, Media3 ExoPlayer, open source music app, synced lyrics, LRCLIB, offline music downloader" />
+  <meta name="author" content="HariharasudhanRamesh" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://hariharasudhanramesh.github.io/SkyWave/" />
+
+  <!-- Open Graph / Social SEO -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="SkyWave — Free Android Music & Video Streaming App" />
+  <meta property="og:description" content="Sky Blue Liquid Glass UI, Online Audio + Synced Video, Vivo Origin Island, Background Playback, 15-Band EQ & In-App Auto-Updater." />
+  <meta property="og:url" content="https://hariharasudhanramesh.github.io/SkyWave/" />
+  <meta property="og:site_name" content="SkyWave" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SkyWave — Free Android Music & Video Streaming App" />
+  <meta name="twitter:description" content="Download SkyWave.apk for Android 7.0+ with Liquid Glass UI, Origin/Notch Island, Synced Lyrics & Auto-Updater." />
+
+  <!-- Google Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "SkyWave",
+    "operatingSystem": "Android 7.0+",
+    "applicationCategory": "MultimediaApplication",
+    "softwareVersion": "1.2.0",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "url": "https://hariharasudhanramesh.github.io/SkyWave/",
+    "downloadUrl": "https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk",
+    "author": {
+      "@type": "Person",
+      "name": "HariharasudhanRamesh",
+      "url": "https://github.com/HariharasudhanRamesh"
+    },
+    "description": "Free open-source YouTube Music & Video streaming app for Android with Liquid Glass UI, Vivo Origin Island / Notch Island, synced LRCLIB lyrics, offline downloads, and in-app auto-updater."
+  }
+  </script>
+
+  <style>
+    :root { --bg: #030a16; --card: rgba(14, 165, 233, 0.08); --border: rgba(56, 189, 248, 0.28); --accent: #38bdf8; --accent2: #0ea5e9; --text: #f0f9ff; --muted: #94a3b8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: radial-gradient(circle at top, #082f49 0%, var(--bg) 60%); color: var(--text); min-height: 100vh; line-height: 1.6; }
+    .container { max-width: 960px; margin: 0 auto; padding: 56px 20px 48px; }
+    .badge { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--accent); font-size: 0.85rem; font-weight: 600; margin-bottom: 18px; }
+    h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 14px; background: linear-gradient(90deg, #e0f2fe, #38bdf8); -webkit-background-clip: text; color: transparent; }
+    .lead { font-size: 1.15rem; color: var(--muted); max-width: 680px; margin-bottom: 30px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 48px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px; border-radius: 999px; text-decoration: none; font-weight: 700; transition: transform 0.15s ease, opacity 0.15s ease; }
+    .btn:hover { transform: translateY(-2px); opacity: 0.95; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #031926; }
+    .btn-secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 48px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; backdrop-filter: blur(16px); }
+    .card h2 { font-size: 1.05rem; color: var(--accent); margin-bottom: 8px; }
+    .card p { font-size: 0.94rem; color: var(--muted); }
+    footer { border-top: 1px solid rgba(148, 163, 184, 0.2); padding-top: 24px; font-size: 0.88rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <span class="badge">SkyWave v1.2.0 • Android 7.0+ • Apache-2.0</span>
+    <h1>SkyWave</h1>
+    <p class="lead">Free, open-source YouTube Music &amp; Video streaming app for Android built with Kotlin, Jetpack Compose, Media3 ExoPlayer, and a Sky Blue Liquid Glass UI.</p>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk">⬇ Download SkyWave.apk (Latest)</a>
+      <a class="btn btn-secondary" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest">All Releases</a>
+      <a class="btn btn-secondary" href="https://github.com/HariharasudhanRamesh/SkyWave">GitHub Repo</a>
+    </div>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Online Audio + Synced Video</h2>
+        <p>Multi-mirror stream extraction with 6-hour caching, HTTP 403 auto-retry, and HLS/Progressive MergingMediaSource for zero silent-video bugs.</p>
+      </div>
+      <div class="card">
+        <h2>Background &amp; Lock Screen</h2>
+        <p>Foreground MediaSessionService with 256 MB LRU cache, wake locks, headset-disconnect handling, and swipe-away survival while playing.</p>
+      </div>
+      <div class="card">
+        <h2>Vivo Origin &amp; Notch Island</h2>
+        <p>Live capsule popup, waveform indicator, colorized media controls, and expanded card compatible with Vivo OriginOS &amp; Android 10–16.</p>
+      </div>
+      <div class="card">
+        <h2>In-App Auto-Updater</h2>
+        <p>Automatically detects new releases via Supabase Cloud (HTTPS + RLS) and alerts existing users with a one-tap update popup &amp; notification.</p>
+      </div>
+      <div class="card">
+        <h2>Synced Lyrics &amp; 15-Band EQ</h2>
+        <p>Real-time LRC &amp; word-level karaoke lyrics from LRCLIB, offline .lrc caching, bass boost, virtualizer, and bilingual English/Tamil UI.</p>
+      </div>
+      <div class="card">
+        <h2>Security &amp; Privacy</h2>
+        <p>Strict HTTPS-only networking, Android backup exclusions, cookie-free JSON/M3U8 backups (16 MB cap), and zero-permission SAF local scanning.</p>
+      </div>
+    </section>
+
+    <footer>
+      <span>© 2026 HariharasudhanRamesh • <a href="https://github.com/HariharasudhanRamesh/SkyWave/blob/main/LICENSE">Apache-2.0 License</a></span>
+      <span><a href="./sitemap.xml">Sitemap</a> · <a href="https://github.com/HariharasudhanRamesh/SkyWave/blob/main/SECURITY.md">Security Policy</a></span>
+    </footer>
+  </main>
+</body>
+</html>
