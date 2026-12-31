@@ -564,6 +564,10 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     fun setInfiniteRadioRefill(e: Boolean) = viewModelScope.launch { prefsRepo.setInfiniteRadioRefill(e) }
     fun setAggressivePrecache(e: Boolean) = viewModelScope.launch { prefsRepo.setAggressivePrecache(e) }
 
+    fun setLiveBgEnabled(v: Boolean) = viewModelScope.launch { prefsRepo.setLiveBgEnabled(v) }
+    fun setLiveBgThemeId(id: String) = viewModelScope.launch { prefsRepo.setLiveBgThemeId(id) }
+    fun setLiveBgOpacity(v: Float) = viewModelScope.launch { prefsRepo.setLiveBgOpacity(v) }
+
     fun setAppLanguage(lang: AppLanguage) = viewModelScope.launch { prefsRepo.setAppLanguage(lang) }
 
     fun switchPlaybackMode(mode: PlaybackMode) = playerController.switchPlaybackMode(mode)
