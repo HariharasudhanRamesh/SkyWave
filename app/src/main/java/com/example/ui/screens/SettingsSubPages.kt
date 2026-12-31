@@ -161,6 +161,9 @@ data class SettingsCallbacks(
     val onDisableDiagnosticLogsChange: (Boolean) -> Unit,
     val onOriginIslandEnabledChange: (Boolean) -> Unit = {},
     val onOriginIslandWaveformChange: (Boolean) -> Unit = {},
+    val onLiveBgEnabledChange: (Boolean) -> Unit = {},
+    val onLiveBgThemeChange: (String) -> Unit = {},
+    val onLiveBgOpacityChange: (Float) -> Unit = {},
     val onGpuBlurChange: (Boolean) -> Unit,
     val onEarlyLyricsAnimationsChange: (Boolean) -> Unit,
     val onInfiniteRadioRefillChange: (Boolean) -> Unit,
@@ -327,6 +330,15 @@ fun AppearanceSettingsSection(prefs: PlayerPreferences, cb: SettingsCallbacks, o
             SettingToggleRow("Compact Track Cards", "Fit more tracks on screen in lists & feeds", prefs.compactTrackCards, cb.onCompactCardsChange)
         }
     }
+    Spacer(Modifier.height(12.dp))
+    com.example.ui.components.LiveBackgroundSettingsCard(
+        enabled = prefs.liveBgEnabled,
+        selectedThemeId = prefs.liveBgThemeId,
+        opacity = prefs.liveBgOpacity,
+        onEnabledChange = cb.onLiveBgEnabledChange,
+        onSelectTheme = cb.onLiveBgThemeChange,
+        onOpacityChange = cb.onLiveBgOpacityChange
+    )
     Spacer(Modifier.height(12.dp))
     LiquidGlassCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenFontPicker) {
         Row(
@@ -708,6 +720,69 @@ fun BackupStorageSection(
                         Icon(Icons.Filled.UploadFile, null, tint = glass.accent, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Import M3U/CSV", color = glass.accent)
+                    }
+                }
+            }
+        }
+        // YouTube & Spotify Online Playlist Importer Card
+        val importCtx = LocalContext.current
+        val importApp = importCtx.applicationContext as? com.example.SkyWaveApp
+        if (importApp != null) {
+            var playlistUrl by remember { mutableStateOf("") }
+            var isImporting by remember { mutableStateOf(false) }
+            var importStatus by remember { mutableStateOf("") }
+            var importProgress by remember { mutableStateOf(0f) }
+            val importScope = rememberCoroutineScope()
+            LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SettingSectionHeader("Import YouTube / Spotify Playlist")
+                    OutlinedTextField(
+                        value = playlistUrl,
+                        onValueChange = { playlistUrl = it; importStatus = "" },
+                        label = { Text("Paste public YouTube or Spotify playlist URL") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (isImporting) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { importProgress },
+                            color = glass.accent,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (importStatus.isNotBlank()) {
+                        Text(importStatus, style = MaterialTheme.typography.labelSmall, color = glass.accent)
+                    }
+                    Button(
+                        onClick = {
+                            if (playlistUrl.isBlank()) return@Button
+                            isImporting = true
+                            importProgress = 0.05f
+                            importStatus = "Starting import…"
+                            importScope.launch {
+                                val importer = com.example.data.remote.PlaylistImporter(
+                                    innerTubeClient = importApp.innerTubeClient,
+                                    dao = importApp.database.skyWaveDao()
+                                )
+                                importer.importFromUrl(playlistUrl) { cur, tot, msg ->
+                                    importProgress = if (tot > 0) cur.toFloat() / tot.toFloat() else 0.5f
+                                    importStatus = msg
+                                }.onSuccess { summary ->
+                                    isImporting = false
+                                    importProgress = 1f
+                                    importStatus = summary
+                                    playlistUrl = ""
+                                }.onFailure { err ->
+                                    isImporting = false
+                                    importStatus = err.localizedMessage ?: "Import failed"
+                                }
+                            }
+                        },
+                        enabled = !isImporting && playlistUrl.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(containerColor = glass.accent),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (isImporting) "Importing…" else "Import to Library", color = Color(0xFF031926), fontWeight = FontWeight.Bold)
                     }
                 }
             }
