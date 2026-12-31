@@ -583,45 +583,74 @@ class PlayerController(
         _exoPlayer.playbackParameters = PlaybackParameters(_state.value.playbackSpeed, currentPrefs.playbackPitch)
 
         if (pairedAudio != null) {
-            // Adaptive Video + Separate Audio merged seamlessly with synced clock (zero silent video bugs!)
-            val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(context, useCache = false)
-            val videoSource = if (format.isHls) {
-                HlsMediaSource.Factory(dsFactory).createMediaSource(primaryItem)
-            } else {
-                ProgressiveMediaSource.Factory(dsFactory).createMediaSource(primaryItem)
-            }
-            val audioItem = MediaItem.Builder()
-                .setMediaId("${track.id}_audio")
-                .setUri(Uri.parse(pairedAudio.url))
-                .apply {
-                    if (pairedAudio.mimeType.isNotBlank()) setMimeType(pairedAudio.mimeType)
+            try {
+                // Adaptive Video + Separate Audio merged seamlessly with synced clock (zero silent video bugs!)
+                val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(context, useCache = false)
+                val videoSource = if (format.isHls) {
+                    HlsMediaSource.Factory(dsFactory).createMediaSource(primaryItem)
+                } else {
+                    ProgressiveMediaSource.Factory(dsFactory).createMediaSource(primaryItem)
                 }
-                .build()
-            val audioSource = if (pairedAudio.isHls) {
-                HlsMediaSource.Factory(dsFactory).createMediaSource(audioItem)
-            } else {
-                ProgressiveMediaSource.Factory(dsFactory).createMediaSource(audioItem)
+                val audioItem = MediaItem.Builder()
+                    .setMediaId("${track.id}_audio")
+                    .setUri(Uri.parse(pairedAudio.url))
+                    .apply {
+                        if (pairedAudio.mimeType.isNotBlank()) setMimeType(pairedAudio.mimeType)
+                    }
+                    .build()
+                val audioSource = if (pairedAudio.isHls) {
+                    HlsMediaSource.Factory(dsFactory).createMediaSource(audioItem)
+                } else {
+                    ProgressiveMediaSource.Factory(dsFactory).createMediaSource(audioItem)
+                }
+                val merged = MergingMediaSource(videoSource, audioSource)
+                _exoPlayer.setMediaSource(merged, startPositionMs)
+            } catch (e: Throwable) {
+                StreamDiagnosticsLog.record(
+                    trackId = track.id,
+                    trackTitle = track.title,
+                    stage = "MERGE_ERR",
+                    source = format.sourceName,
+                    detail = e.localizedMessage?.take(80) ?: "Merge failed",
+                    isSuccess = false
+                )
+                _exoPlayer.setMediaItem(primaryItem, startPositionMs)
             }
-            val merged = MergingMediaSource(videoSource, audioSource)
-            _exoPlayer.setMediaSource(merged, startPositionMs)
         } else {
             _exoPlayer.setMediaItem(primaryItem, startPositionMs)
         }
 
-        _exoPlayer.prepare()
-        _exoPlayer.playWhenReady = true
-
-        _state.update {
-            it.copy(
-                isResolving = false,
-                activeStreamFormat = format,
-                streamSourceClient = sourceClient,
-                activeBufferPreset = appliedBufferPreset,
-                hasVideoStream = hasVideo,
-                errorMessage = null
+        try {
+            _exoPlayer.prepare()
+            _exoPlayer.playWhenReady = true
+            _state.update {
+                it.copy(
+                    isResolving = false,
+                    activeStreamFormat = format,
+                    streamSourceClient = sourceClient,
+                    activeBufferPreset = appliedBufferPreset,
+                    hasVideoStream = hasVideo,
+                    errorMessage = null
+                )
+            }
+            pushOriginIslandUpdate(isPlayingOverride = true)
+        } catch (e: Throwable) {
+            StreamDiagnosticsLog.record(
+                trackId = track.id,
+                trackTitle = track.title,
+                stage = "PREPARE_ERR",
+                source = sourceClient,
+                detail = e.localizedMessage?.take(80) ?: "Player prepare error",
+                isSuccess = false
             )
+            _state.update {
+                it.copy(
+                    isResolving = false,
+                    isBuffering = false,
+                    errorMessage = e.localizedMessage ?: "Playback failed to start. Tap to retry."
+                )
+            }
         }
-        pushOriginIslandUpdate(isPlayingOverride = true)
     }
 
     fun switchPlaybackMode(targetMode: PlaybackMode) {
