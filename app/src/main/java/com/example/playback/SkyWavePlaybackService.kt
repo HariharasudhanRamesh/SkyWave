@@ -344,7 +344,9 @@ class SkyWavePlaybackService : MediaSessionService() {
                     actionFactory,
                     onNotificationChangedCallback
                 )
-                enrichNotificationWithOriginIsland(base.notification, mediaSession.player)
+                runCatching {
+                    enrichNotificationWithOriginIsland(base.notification, mediaSession.player)
+                }
                 return base
             }
 
@@ -371,7 +373,9 @@ class SkyWavePlaybackService : MediaSessionService() {
     @OptIn(UnstableApi::class)
     fun refreshCustomNotificationButtons(isLiked: Boolean) {
         currentLikedState = isLiked
-        mediaSession?.setCustomLayout(buildCustomButtons(isLiked))
+        runCatching {
+            mediaSession?.setCustomLayout(buildCustomButtons(isLiked))
+        }
     }
 
     @OptIn(UnstableApi::class)
@@ -422,13 +426,14 @@ class SkyWavePlaybackService : MediaSessionService() {
             notification.extras.putLong("vivo.media.capsule.positionMs", posMs)
             notification.extras.putLong("vivo.media.capsule.durationMs", durMs)
             notification.extras.putBoolean("android.requestPromotedOngoing", isPlaying)
-            notification.extras.putInt("android.colorized", 0xFF0EA5E9.toInt())
+            notification.extras.putBoolean("android.colorized", true)
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Immediately satisfy Android 12-16 foreground service contract if started via startForegroundService
-        runCatching {
+        // Immediately satisfy Android 12-16 foreground service contract without crashing
+        // if launched from restricted background state or on strict OEM ROMs (Vivo/OriginOS).
+        try {
             ensureNotificationChannel()
             val stub = androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_media_play)
@@ -454,8 +459,15 @@ class SkyWavePlaybackService : MediaSessionService() {
             } else {
                 startForeground(NOTIFICATION_ID, stub)
             }
+        } catch (_: Throwable) {
+            // Do not crash the app process if OS restricts immediate startForeground promotion;
+            // Media3 MediaSessionService will promote automatically once audio starts playing.
         }
-        return super.onStartCommand(intent, flags, startId)
+        return try {
+            super.onStartCommand(intent, flags, startId)
+        } catch (_: Throwable) {
+            START_NOT_STICKY
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
