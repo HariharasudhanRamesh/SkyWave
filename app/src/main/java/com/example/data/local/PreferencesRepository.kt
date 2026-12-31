@@ -105,6 +105,10 @@ class PreferencesRepository(private val context: Context) {
         val INFINITE_RADIO = booleanPreferencesKey("infinite_radio")
         val AGGRESSIVE_PRECACHE = booleanPreferencesKey("aggressive_precache")
 
+        val LIVE_BG_ENABLED = booleanPreferencesKey("live_bg_enabled")
+        val LIVE_BG_THEME_ID = stringPreferencesKey("live_bg_theme_id")
+        val LIVE_BG_OPACITY = floatPreferencesKey("live_bg_opacity")
+
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val LOCAL_MUSIC_TREE_URI = stringPreferencesKey("local_music_tree_uri")
     }
@@ -188,6 +192,10 @@ class PreferencesRepository(private val context: Context) {
             earlyLyricsAnimations = p[Keys.EARLY_LYRICS_ANIM] ?: true,
             infiniteRadioRefill = p[Keys.INFINITE_RADIO] ?: true,
             aggressivePrecache = p[Keys.AGGRESSIVE_PRECACHE] ?: false,
+
+            liveBgEnabled = p[Keys.LIVE_BG_ENABLED] ?: true,
+            liveBgThemeId = p[Keys.LIVE_BG_THEME_ID] ?: "default_liquid_wave",
+            liveBgOpacity = p[Keys.LIVE_BG_OPACITY] ?: 0.65f,
 
             appLanguage = runCatching { AppLanguage.valueOf(p[Keys.APP_LANGUAGE] ?: "") }.getOrDefault(AppLanguage.EN),
             localMusicTreeUri = p[Keys.LOCAL_MUSIC_TREE_URI] ?: ""
@@ -290,6 +298,10 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setEarlyLyricsAnimations(v: Boolean) { context.dataStore.edit { it[Keys.EARLY_LYRICS_ANIM] = v } }
     suspend fun setInfiniteRadioRefill(v: Boolean) { context.dataStore.edit { it[Keys.INFINITE_RADIO] = v } }
     suspend fun setAggressivePrecache(v: Boolean) { context.dataStore.edit { it[Keys.AGGRESSIVE_PRECACHE] = v } }
+
+    suspend fun setLiveBgEnabled(v: Boolean) { context.dataStore.edit { it[Keys.LIVE_BG_ENABLED] = v } }
+    suspend fun setLiveBgThemeId(id: String) { context.dataStore.edit { it[Keys.LIVE_BG_THEME_ID] = id } }
+    suspend fun setLiveBgOpacity(v: Float) { context.dataStore.edit { it[Keys.LIVE_BG_OPACITY] = v.coerceIn(0.15f, 0.95f) } }
 
     suspend fun setAppLanguage(lang: AppLanguage) { context.dataStore.edit { it[Keys.APP_LANGUAGE] = lang.name } }
     suspend fun setLocalMusicTreeUri(uri: String) { context.dataStore.edit { it[Keys.LOCAL_MUSIC_TREE_URI] = uri } }
