@@ -57,6 +57,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.AppLanguage
 import com.example.model.DownloadStatus
 import com.example.model.TrackItem
+import com.example.BuildConfig
+import com.example.data.remote.SupabaseClient
+import com.example.data.remote.SupabaseReleaseInfo
+import com.example.ui.components.AppUpdateAvailableSheet
 import com.example.ui.components.FloatingGlassBottomBar
 import com.example.ui.components.FloatingMiniPlayer
 import com.example.ui.components.OnboardingPermissionSheet
@@ -65,6 +69,7 @@ import com.example.ui.components.ProfileModalSheet
 import com.example.ui.components.SkyWaveBackdrop
 import com.example.ui.components.SkyWaveTab
 import com.example.ui.components.TrackActionModalSheet
+import com.example.ui.components.UpdateNotificationHelper
 import com.example.ui.screens.CollectionDetailScreen
 import com.example.ui.screens.EqualizerScreen
 import com.example.ui.screens.HomeScreen
@@ -715,6 +720,25 @@ fun SkyWaveAppRoot(
                 showOnboardingPerms = false
                 viewModel.setOnboardingPermissionsCompleted(true)
             }
+        )
+    }
+
+    // Automatic In-App Update Checker & Push Notification Alert via Supabase app_releases
+    val updateContext = androidx.compose.ui.platform.LocalContext.current
+    var availableUpdate by remember { mutableStateOf<SupabaseReleaseInfo?>(null) }
+    LaunchedEffect(Unit) {
+        val supabase = SupabaseClient()
+        supabase.fetchLatestAppRelease(flavor = "vivoOrigin").onSuccess { release ->
+            if (release != null && release.versionCode > BuildConfig.VERSION_CODE && release.downloadUrl.isNotBlank()) {
+                availableUpdate = release
+                UpdateNotificationHelper.showUpdateNotification(updateContext, release)
+            }
+        }
+    }
+    availableUpdate?.let { release ->
+        AppUpdateAvailableSheet(
+            release = release,
+            onDismiss = { availableUpdate = null }
         )
     }
 }
