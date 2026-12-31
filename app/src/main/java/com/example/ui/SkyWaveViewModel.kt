@@ -546,6 +546,7 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     fun setEqBand(idx: Int, db: Float) = viewModelScope.launch { prefsRepo.setEqBand(idx, db, preferences.value.eqBands15) }
     fun setBassBoost(v: Float) = viewModelScope.launch { prefsRepo.setBassBoost(v) }
     fun setVirtualizer(v: Float) = viewModelScope.launch { prefsRepo.setVirtualizer(v) }
+    fun setLoudnessBoost(v: Float) = viewModelScope.launch { prefsRepo.setLoudnessBoost(v) }
 
     fun setCustomAddonUrl(url: String) = viewModelScope.launch { prefsRepo.setCustomAddonUrl(url) }
     fun setDiscordRpc(enabled: Boolean) = viewModelScope.launch { prefsRepo.setDiscordRpc(enabled) }
