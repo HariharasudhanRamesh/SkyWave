@@ -724,12 +724,12 @@ fun SkyWaveAppRoot(
         )
     }
 
-    // Automatic In-App Update Checker & Push Notification Alert via Supabase app_releases
+    // Automatic In-App Update Checker & Push Notification Alert (Supabase + GitHub Releases fallback)
     val updateContext = androidx.compose.ui.platform.LocalContext.current
     var availableUpdate by remember { mutableStateOf<SupabaseReleaseInfo?>(null) }
     LaunchedEffect(Unit) {
         val supabase = SupabaseClient()
-        supabase.fetchLatestAppRelease(flavor = "vivoOrigin").onSuccess { release ->
+        supabase.fetchLatestAppReleaseWithFallback(flavor = "vivoOrigin").onSuccess { release ->
             if (release != null && release.versionCode > BuildConfig.VERSION_CODE && release.downloadUrl.isNotBlank()) {
                 availableUpdate = release
                 UpdateNotificationHelper.showUpdateNotification(updateContext, release)
