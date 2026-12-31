@@ -583,7 +583,11 @@ class PlayerController(
         if (pairedAudio != null) {
             // Adaptive Video + Separate Audio merged seamlessly with synced clock (zero silent video bugs!)
             val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(context, useCache = false)
-            val videoSource = ProgressiveMediaSource.Factory(dsFactory).createMediaSource(primaryItem)
+            val videoSource = if (format.isHls) {
+                HlsMediaSource.Factory(dsFactory).createMediaSource(primaryItem)
+            } else {
+                ProgressiveMediaSource.Factory(dsFactory).createMediaSource(primaryItem)
+            }
             val audioItem = MediaItem.Builder()
                 .setMediaId("${track.id}_audio")
                 .setUri(Uri.parse(pairedAudio.url))
