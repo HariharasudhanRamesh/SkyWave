@@ -99,5 +99,33 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra(SkyWavePlaybackService.EXTRA_OPEN_NOW_PLAYING)
             openNowPlayingTrigger.value += 1
         }
+        val data = intent?.data ?: return
+        if (data.scheme == "skywave" && data.host == "auth-callback") {
+            val fragment = data.fragment.orEmpty()
+            val query = data.encodedQuery.orEmpty()
+            val raw = fragment.ifBlank { query }
+            val params = raw.split("&").mapNotNull { part ->
+                val idx = part.indexOf("=")
+                if (idx <= 0) null
+                else part.substring(0, idx) to java.net.URLDecoder.decode(part.substring(idx + 1), "UTF-8")
+            }.toMap()
+            val accessToken = params["access_token"].orEmpty()
+            val refreshToken = params["refresh_token"].orEmpty()
+            if (accessToken.isNotBlank()) {
+                val app = application as SkyWaveApp
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    val userRes = app.supabaseClient.fetchUserFromToken(accessToken)
+                    val (uid, email) = userRes.getOrDefault("verified_user" to "")
+                    app.authRepository.saveSession(
+                        com.example.data.remote.SupabaseAuthSession(
+                            accessToken = accessToken,
+                            refreshToken = refreshToken,
+                            userId = uid,
+                            email = email
+                        )
+                    )
+                }
+            }
+        }
     }
 }
