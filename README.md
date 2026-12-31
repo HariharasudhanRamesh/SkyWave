@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v1.7.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v1.7.1)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md)
