@@ -176,7 +176,11 @@ fun LiquidGlassCard(
             .border(1.dp, borderBrush, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
-        content()
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface
+        ) {
+            content()
+        }
     }
 }
 
