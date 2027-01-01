@@ -59,7 +59,10 @@ import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lyrics
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MoreHoriz
+import android.widget.Toast
+import com.example.playback.BestPartAnalyzer
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Radio
@@ -88,6 +91,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -629,6 +633,68 @@ fun NowPlayingSheet(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            // Centered Pure Liquid Glass "♪ Best part" pill button (mirrors reference media_1798783021422!)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFF14365B).copy(alpha = 0.62f),
+                                    Color(0xFF0A223D).copy(alpha = 0.72f)
+                                )
+                            )
+                        )
+                        .border(
+                            width = 1.1.dp,
+                            brush = Brush.linearGradient(
+                                listOf(Color.White.copy(alpha = 0.56f), glass.accentBright.copy(alpha = 0.55f), Color.White.copy(alpha = 0.25f))
+                            ),
+                            shape = RoundedCornerShape(50)
+                        )
+                        .clickable {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            val best = BestPartAnalyzer.analyze(
+                                track = track,
+                                lyrics = playerState.lyrics,
+                                durationMs = playerState.durationMs
+                            )
+                            onSeekTo(best.positionMs)
+                            if (!playerState.isPlaying) onTogglePlayPause()
+                            val label = buildString {
+                                append("♪ Best part • ${formatDurationMs(best.positionMs)}")
+                                if (!best.lyricPreview.isNullOrBlank()) append(" — \"${best.lyricPreview.take(36)}\"")
+                            }
+                            Toast.makeText(context, label, Toast.LENGTH_SHORT).show()
+                        }
+                        .testTag("player_best_part_button")
+                        .padding(horizontal = 18.dp, vertical = 8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.MusicNote,
+                            contentDescription = "Jump to best part",
+                            tint = Color(0xFFE0F2FE),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Best part",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
                     }
                 }
             }
