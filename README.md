@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v1.8.1 — Vibrant Liquid Glass Music & Video Streaming" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v1.9.0 — Vibrant Liquid Glass Music & Video Streaming" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v1.8.1)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.8.1/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v1.9.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.9.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -47,14 +47,15 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in v1.8.1 — Full Liquid Glass Overhaul, 15+ New Feed Shelves & Silky 120fps Scrolling**
+## 🚀 **What's New in v1.9.0 — Finger-Tracking Glass Lens, Cancel/Delete Downloads & 3D Wrapped WhatsApp Status**
 
 | Feature / Upgrade | Details |
 |---|---|
-| **💎 Full-App Sky Blue Liquid Glass UI** | Upgraded the **Edit Profile** dialog, **Welcome to SkyWave** Login/Sign-Up screen (with animated aurora orbs), **Floating Mini-Player** capsule, **LiquidGlassCard**, and **ModalBottomSheets** with luminous specular rims, frosted depth, and crisp high-contrast typography. |
-| **🌈 Sliding Iridescent Bottom Nav Pill** | New translucent Liquid Glass lens pill with subtle prismatic rainbow edge highlight that glides seamlessly across `Feed` → `Stats` → `Search` → `Library` and tracks live `HorizontalPager` swipe gestures in real time. |
-| **🎵 15+ New Home Feed Shelves** | Added **Recently Played** history row plus **Telugu Songs Mix**, **Hindi Songs Mix**, **Kannada**, **Punjabi Chartbusters**, **English Pop Hits**, **Romantic Melodies**, **90s & 2000s Evergreen**, **AR Rahman & Ilaiyaraaja**, **Party & Dance**, **Workout & Gym**, **Late Night Drive**, **Lo-Fi & Chill**, **Acoustic & Unplugged**, **Fresh Indie**, and **Devotional & Peaceful**. |
-| **⚡ Faster Scrolling & Zero-Jank Animations** | Replaced layout-thrashing bottom bar collapse with a GPU-only continuous `Animatable` transform (`graphicsLayer`) so the bottom bar & Mini-Player dock effortlessly at 60–120fps. Added `contentType` + `key` across feed lists and paused idle wave animations when paused. |
+| **👆 Finger-Tracking Liquid Glass Bottom Bar** | Drag your finger horizontally across the floating bottom navigation bar — the **magnifying iridescent droplet lens pill tracks your finger 1:1** with elastic stretch, rainbow chromatic rim refraction, soft lift shadow, and snappy haptic snap onto the nearest tab. |
+| **⬇️ Full Download Manager (Audio + Video, Cancel & Delete)** | Instant **Cancel** button that aborts blocking OkHttp calls and cleans `.part` temp files immediately; **Active Downloads** section in Library → Downloads with live `%` progress bar & `Cancel All`; **Video (MP4)** offline download option; and **Delete** controls in Library, Now Playing, and Track Action Sheet. |
+| **🎴 3D Interactive SkyWave Wrapped + Auto-Play + WhatsApp Status** | Upgraded Wrapped from plain text to **5 glossy 3D perspective cards** with live touch-tilt and swipe depth rotation. Auto-plays your **#1 most-played song** on open and generates a **1080×1920 Spotify-style PNG Story Card** to share directly to **WhatsApp Status** (plus Share Card on any song!). |
+| **👤 Custom User Photo in Home Header** | Displays your chosen profile photo inside the top-right circular avatar on Home & Profile sheet, persisted securely inside private app storage (`filesDir/profile_avatars/`) so it never disappears after restart. |
+| **⚡ Faster Animations & Detailed Hot Features Popup** | Tightened sheet/player/bar springs (`StiffnessMedium` / `StiffnessHigh`) for instant responsiveness and expanded the `Hot Features` changelog in both the In-App Update Popup and `BigTextStyle` push notification. |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -101,25 +102,25 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.8.1/SkyWave.apk)** | `v1.8.1` (`versionCode 181`) • Android 7.0+ • In-Place Update |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.9.0/SkyWave.apk)** | `v1.9.0` (`versionCode 190`) • Android 7.0+ • In-Place Update |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v1.8.1`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v1.9.0`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
 ## 🛡️ **Supported Versions**
 
-Only the **latest release (`1.8.1`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+Only the **latest release (`1.9.0`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `1.8.1` (Latest) | :white_check_mark: | Only supported & downloadable release |
-| `< 1.8.1` (All older versions) | :x: | Retired & removed • Upgrade to `1.8.1` |
+| `1.9.0` (Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 1.9.0` (All older versions) | :x: | Retired & removed • Upgrade to `1.9.0` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting.
 
@@ -156,6 +157,7 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
+- **`v1.9.0`** — Finger-tracking iridescent Liquid Glass droplet bottom bar pill (live horizontal drag + snap), full Audio/Video download manager with instant OkHttp Cancel + Active Downloads section + Delete controls, 3D interactive SkyWave Wrapped cards with #1 song auto-play & Spotify-style 1080×1920 WhatsApp Status PNG sharing (also available on every song), persistent custom user avatar photo in Home top-right header & Profile sheet, faster animations, and expanded full Hot Features update popup.
 - **`v1.8.1`** — Full-app Sky Blue Liquid Glass overhaul (Auth screen with aurora orbs, Edit Profile glass modal, crisp high-contrast Mini-Player capsule, iridescent sliding bottom nav lens pill synced live with `HorizontalPager`), 15+ new Home Feed shelves (Telugu, Hindi, Kannada, Punjabi, English Pop, Recently Played, Romantic, 90s Classics, AR Rahman/Ilaiyaraaja, Party, Workout, Late Night, Lo-Fi, Acoustic, Indie, Devotional), and silky GPU-only scroll-collapse animations.
 - **`v1.8.0`** — Added editable Settings Profile Card (avatar picker, display name, `@handle`, badge), redesigned Library screen (2×2 collage playlist artwork, search, sort pill, filters, quick tiles, pinned Liked Songs), and redesigned centered Liquid Glass Update Available popup inspired by LastWave v6.0.0 (`Update now`, `Later`, `View on GitHub`, `Skip this version`).
 - **`v1.7.7`** — Fixed negative corner radius crash (`Spring.DampingRatioNoBouncy` + `.coerceAtLeast(0.dp)`), added `ANDROID_MUSIC`/`TV_EMBED` clients + muxed video priority + HTTP 403/410 auto-retry, expanded Home Feed with 19 language/mood chips & parallel Tamil/Malayalam/Positive Vibes shelves, added stop-on-swipe from Recent Apps, Video Picture-in-Picture (PiP), and Liquid Glass Home Screen Music Widget.
