@@ -65,10 +65,11 @@ import androidx.compose.foundation.layout.defaultMinSize
 private val HOME_MOOD_CHIPS = listOf(
     "All",
     "Tamil",
-    "Malayalam",
-    "Hindi",
     "Telugu",
+    "Hindi",
+    "Malayalam",
     "Kannada",
+    "Punjabi",
     "English",
     "Trending",
     "Positive Vibes",
@@ -326,26 +327,70 @@ fun HomeScreen(
             }
         }
 
-        // Recently Played compact shelf (from Room history)
+        // Jump Back In + Recently Played shelves (from Room history)
         if (recentlyPlayed.isNotEmpty()) {
-            item {
+            item(key = "home_jump_back_in", contentType = "shelf") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Jump Back In",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Text(
+                            text = "PICK UP WHERE YOU LEFT OFF",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = glass.accentBright
+                        )
+                        Text(
+                            text = "Jump Back In",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(recentlyPlayed.take(12), key = { "recent_${it.id}" }) { track ->
+                        items(recentlyPlayed.take(12), key = { "jump_${it.id}" }, contentType = { "card" }) { track ->
                             MediaShelfCard(
                                 track = track,
                                 isVideoStyle = track.isVideo,
                                 onClick = { onItemClick(track, recentlyPlayed) }
                             )
+                        }
+                    }
+                }
+            }
+            if (recentlyPlayed.size >= 3) {
+                item(key = "home_recently_played", contentType = "recent_list") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                            Text(
+                                text = "YOUR LISTENING HISTORY",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = glass.accentBright
+                            )
+                            Text(
+                                text = "Recently Played",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                        LiquidGlassCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            shape = RoundedCornerShape(24.dp),
+                            strong = true
+                        ) {
+                            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                                recentlyPlayed.take(5).forEach { track ->
+                                    TrackRowItem(
+                                        track = track,
+                                        isCurrent = track.id == currentTrackId,
+                                        isPlaying = isPlaying,
+                                        compact = true,
+                                        onClick = { onItemClick(track, recentlyPlayed) },
+                                        onMoreClick = { onItemMoreClick(track) }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -417,7 +462,7 @@ fun HomeScreen(
         }
 
         // Dynamic Home Shelves from YouTube Music InnerTube
-        items(sections, key = { it.id }) { section ->
+        items(sections, key = { it.id }, contentType = { "shelf" }) { section ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                     if (section.subtitle.isNotBlank()) {
