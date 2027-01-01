@@ -105,6 +105,7 @@ fun SkyWaveAppRoot(
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val playlistMeta by viewModel.playlistMeta.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val activeDownloads by viewModel.activeDownloads.collectAsStateWithLifecycle()
     val downloadStatuses by viewModel.downloadStatuses.collectAsStateWithLifecycle()
     val localTracks by viewModel.localTracks.collectAsStateWithLifecycle()
     val collectionDetail by viewModel.collectionDetail.collectAsStateWithLifecycle()
@@ -336,6 +337,14 @@ fun SkyWaveAppRoot(
                     }
                 }
             }
+            // Sync external tab jumps (e.g. from Profile modal sheet) directly into HorizontalPager
+            LaunchedEffect(currentTab) {
+                val target = currentTab.ordinal
+                if (pagerState.settledPage != target && tabScrollJob?.isActive != true && !pagerState.isScrollInProgress) {
+                    pagerState.scrollToPage(target)
+                    animateNavCollapse(false)
+                }
+            }
             // Only sync user-initiated swipes once the pager is completely idle and settled.
             LaunchedEffect(pagerState.settledPage, pagerState.isScrollInProgress) {
                 if (!pagerState.isScrollInProgress && tabScrollJob?.isActive != true) {
@@ -412,6 +421,7 @@ fun SkyWaveAppRoot(
                                 errorMessage = homeState.error,
                                 currentTrackId = playerState.currentTrack?.id,
                                 isPlaying = playerState.isPlaying,
+                                profileAvatarUri = prefs.profileAvatarUri,
                                 bottomPadding = bottomOverlayPadding,
                                 compactCards = prefs.compactTrackCards,
                                 onMoodSelected = { viewModel.selectHomeMood(it) },
@@ -485,6 +495,8 @@ fun SkyWaveAppRoot(
                             SkyWaveTab.LIBRARY -> LibraryScreen(
                                 likedTracks = likedTracks,
                                 downloads = downloads,
+                                activeDownloads = activeDownloads,
+                                downloadStatuses = downloadStatuses,
                                 playlists = playlists,
                                 playlistMeta = playlistMeta,
                                 historyTracks = historyTracks,
@@ -511,6 +523,8 @@ fun SkyWaveAppRoot(
                                     showCollection = true
                                 },
                                 onDeletePlaylist = { viewModel.deletePlaylist(it) },
+                                onCancelDownload = { viewModel.cancelDownload(it) },
+                                onCancelAllDownloads = { viewModel.cancelAllActiveDownloads() },
                                 onDeleteDownload = { viewModel.deleteDownload(it) },
                                 onClearHistory = { viewModel.clearHistory() },
                                 onOpenSettings = {
@@ -673,6 +687,7 @@ fun SkyWaveAppRoot(
                     onSwitchMode = { viewModel.switchPlaybackMode(it) },
                     onToggleLike = { viewModel.toggleLike(it) },
                     onDownloadClick = { viewModel.downloadTrack(it) },
+                    onDeleteDownloadClick = { viewModel.deleteDownloadById(it.id) },
                     onAddToPlaylistClick = { playlistPickerTrack = it },
                     onSaveQueueAsPlaylist = { name, tracks -> viewModel.saveQueueAsPlaylist(name, tracks) },
                     onOpenMoreSheet = { track -> actionTrack = track },
@@ -695,11 +710,11 @@ fun SkyWaveAppRoot(
             }
         }
 
-        // Equalizer Expressive Spring Sheet
+        // Equalizer Fast Spring Sheet
         AnimatedVisibility(
             visible = showEqualizer,
-            enter = slideInVertically(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut()
+            enter = slideInVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)) { it } + fadeIn(),
+            exit = slideOutVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)) { it } + fadeOut()
         ) {
             Box(
                 modifier = Modifier
@@ -727,11 +742,11 @@ fun SkyWaveAppRoot(
             }
         }
 
-        // Settings Liquid Glass Modal Sheet (all 12 LastWave categories)
+        // Settings Liquid Glass Fast Spring Sheet (all 12 LastWave categories)
         AnimatedVisibility(
             visible = showSettings,
-            enter = slideInVertically(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut()
+            enter = slideInVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)) { it } + fadeIn(),
+            exit = slideOutVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)) { it } + fadeOut()
         ) {
             Box(
                 modifier = Modifier
@@ -763,13 +778,20 @@ fun SkyWaveAppRoot(
         }
     }
 
-    // Home Top-Right Profile Avatar Sheet
+    // Home Top-Right Profile Avatar Sheet (with custom user photo picker!)
     if (showProfileSheet) {
         ProfileModalSheet(
             stats = listeningStats,
             downloadsCount = downloads.size,
             localCount = localTracks.size,
             currentLanguage = prefs.appLanguage,
+            profileName = prefs.profileName,
+            profileHandle = prefs.profileHandle,
+            profileBadge = prefs.profileBadge,
+            profileAvatarUri = prefs.profileAvatarUri,
+            onUpdateAvatar = { uri ->
+                viewModel.setProfile(prefs.profileName, prefs.profileHandle, prefs.profileBadge, uri)
+            },
             onDismiss = { showProfileSheet = false },
             onOpenWrapped = { showWrappedDeck = true },
             onOpenStats = { currentTab = SkyWaveTab.STATS },
@@ -786,11 +808,17 @@ fun SkyWaveAppRoot(
         )
     }
 
-    // Global 5-Card Swipeable Wrapped Deck (launched from Home card or Profile sheet)
+    // Global 5-Card Interactive 3D Wrapped Deck (auto-plays #1 song + WhatsApp Status PNG!)
     if (showWrappedDeck) {
         SkyWaveWrappedDialog(
             stats = listeningStats,
             rangeLabel = statsRange.label,
+            isPlaying = playerState.isPlaying,
+            currentTrackId = playerState.currentTrack?.id,
+            onPlayTopTrack = { top ->
+                viewModel.playerController.playTrack(top, listeningStats.topTracks.map { it.first }, preferVideo = false)
+            },
+            onTogglePlayPause = { viewModel.playerController.togglePlayPause() },
             onDismiss = { showWrappedDeck = false }
         )
     }
@@ -801,6 +829,7 @@ fun SkyWaveAppRoot(
             track = track,
             isLiked = track.id in likedIds,
             isDownloaded = downloads.any { it.id == track.id },
+            downloadStatus = downloadStatuses[track.id] ?: if (downloads.any { it.id == track.id }) DownloadStatus.Completed else DownloadStatus.Idle,
             onDismiss = { actionTrack = null },
             onStartMix = {
                 viewModel.playerController.startMix(track)
@@ -813,7 +842,10 @@ fun SkyWaveAppRoot(
             },
             onAddToQueue = { viewModel.playerController.addToQueue(track) },
             onToggleLike = { viewModel.toggleLike(track) },
-            onDownload = { viewModel.downloadTrack(track) },
+            onDownload = { viewModel.downloadTrack(track, forceVideo = false) },
+            onDownloadVideo = { viewModel.downloadTrack(track, forceVideo = true) },
+            onCancelDownload = { viewModel.cancelDownload(track.id) },
+            onDeleteDownload = { viewModel.deleteDownloadById(track.id) },
             onAddToPlaylist = {
                 playlistPickerTrack = track
                 actionTrack = null
