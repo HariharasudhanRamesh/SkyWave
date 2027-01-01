@@ -34,23 +34,26 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🎨 **v4.2.1 Crystal Liquid Glass Showcase**
+## 🎨 **v4.3.0 Android Ultimate 2027 Showcase**
 
-<img src="./assets/skywave-v421-hero.jpg" width="100%" alt="SkyWave v4.2.1 — Instant Swipe-Stop Fix & 2x Smoother Speed" />
+<img src="./assets/skywave-v43-hero.jpg" width="100%" alt="SkyWave v4.3.0 — Android Ultimate 2027 Edition (41.4 MB R8 APK)" />
 
 <br/>
 
-| ⚡ Performance & Speed Fixes | 🧩 10 Real Home Screen Widgets |
+| 🎵 Bulletproof Streaming & Full Cleanup | 🎚️ Pro EQ, Downloads & AES-256 Security |
 | :---: | :---: |
-| <img src="./assets/skywave-v421-speed.jpg" width="440" alt="SkyWave v4.2.1 — 400ms Ticker, Lean Pager & Async Widget Sync" /> | <img src="./assets/skywave-v42-widgets.jpg" width="440" alt="SkyWave — 10 Android Home Screen Widgets" /> |
-| 🎯 **Per-User Personalization & Live Stats** | 🎧 **14 Offline Ambient Soundscapes** |
-| <img src="./assets/skywave-v42-personal.jpg" width="440" alt="SkyWave — Personalized Feed & Stats" /> | <img src="./assets/skywave-v42-ambient.jpg" width="440" alt="SkyWave — Ambient & Focus Studio" /> |
-| 🎬 **12 Bundled HD Video Wallpapers** | ⚡ **Command Palette & Shortcuts** |
-| <img src="./assets/skywave-v42-wallpapers.jpg" width="440" alt="SkyWave — 12 HD Looping Video Wallpapers" /> | <img src="./assets/skywave-v42-palette.jpg" width="440" alt="SkyWave — Quick Command Palette & QS Tiles" /> |
+| <img src="./assets/skywave-v43-streaming.jpg" width="440" alt="SkyWave v4.3.0 — Multi-Codec Fallback, 15s Watchdog & Full Task Cleanup" /> | <img src="./assets/skywave-v43-pro.jpg" width="440" alt="SkyWave v4.3.0 — Hardware EQ, Balance, Treble, Pause/Resume & R8 41.4 MB" /> |
+| 🧩 **10 Real Home Screen Widgets** | 🎧 **14 Offline Ambient Soundscapes** |
+| <img src="./assets/skywave-v42-widgets.jpg" width="440" alt="SkyWave — 10 Android Home Screen Widgets" /> | <img src="./assets/skywave-v42-ambient.jpg" width="440" alt="SkyWave — Ambient & Focus Studio" /> |
+| 🎬 **12 Bundled HD Video Wallpapers** | 🎯 **Per-User Personalization & Live Stats** |
+| <img src="./assets/skywave-v42-wallpapers.jpg" width="440" alt="SkyWave — 12 HD Looping Video Wallpapers" /> | <img src="./assets/skywave-v42-personal.jpg" width="440" alt="SkyWave — Personalized Feed & Stats" /> |
 
 <br/>
 
-[**▶ Watch the New v4.2.1 AI-Narrated Demo Video**](https://skywave-app.vercel.app/#demo-video)
+### **🎬 Watch the Official v4.3.0 AI-Narrated Demo Video (61s HD)**
+[![Watch SkyWave v4.3.0 AI Demo Video](./assets/skywave-v43-hero.jpg)](https://skywave-app.vercel.app/#demo-video)
+
+[**▶ Play on Website (61s HD + AI Voice-Over)**](https://skywave-app.vercel.app/#demo-video) &nbsp;•&nbsp; [**⬇ Direct MP4 Download (GitHub Pages)**](https://hariharasudhanramesh.github.io/SkyWave/videos/skywave-demo.mp4) &nbsp;•&nbsp; [**📦 MP4 on Release v4.3.0**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.3.0/SkyWave-v4.3.0-Demo.mp4)
 
 </div>
 
