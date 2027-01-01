@@ -1,7 +1,17 @@
 package com.example.ui.components
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.runtime.rememberCoroutineScope
+import coil.compose.AsyncImage
+import com.example.model.DownloadStatus
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -157,6 +167,11 @@ fun ProfileModalSheet(
     downloadsCount: Int,
     localCount: Int,
     currentLanguage: AppLanguage,
+    profileName: String = "SkyWave Profile",
+    profileHandle: String = "@skywave",
+    profileBadge: String = "SKYWAVE PRO",
+    profileAvatarUri: String = "",
+    onUpdateAvatar: ((String) -> Unit)? = null,
     onDismiss: () -> Unit,
     onOpenWrapped: () -> Unit,
     onOpenStats: () -> Unit,
@@ -167,47 +182,88 @@ fun ProfileModalSheet(
 ) {
     val glass = LocalSkyWaveGlass.current
     val strings = LocalSkyWaveStrings.current
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) onUpdateAvatar?.invoke(uri.toString())
+    }
 
     LiquidGlassModalSheet(onDismiss = onDismiss) {
-        // Profile Header
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .border(
-                        2.dp,
-                        Brush.linearGradient(listOf(glass.accentBright, glass.accent)),
-                        CircleShape
-                    )
-                    .padding(3.dp)
-                    .clip(CircleShape)
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_skywave_fg),
-                    contentDescription = stringResource(R.string.cd_logo),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+            Box(modifier = Modifier.size(64.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(62.dp)
+                        .clip(CircleShape)
+                        .border(
+                            2.dp,
+                            Brush.linearGradient(listOf(Color.White.copy(alpha = 0.7f), glass.accentBright, glass.accent)),
+                            CircleShape
+                        )
+                        .padding(3.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }
+                ) {
+                    if (profileAvatarUri.isNotBlank()) {
+                        AsyncImage(
+                            model = profileAvatarUri,
+                            contentDescription = "Profile photo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(R.drawable.ic_skywave_fg),
+                            contentDescription = stringResource(R.string.cd_logo),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                if (onUpdateAvatar != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(glass.accentBright)
+                            .border(1.5.dp, Color(0xFF061629), CircleShape)
+                            .clickable {
+                                photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Change photo", tint = Color(0xFF021626), modifier = Modifier.size(12.dp))
+                    }
+                }
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "SkyWave Profile",
+                    text = profileName.ifBlank { "SkyWave Profile" },
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
+                Text(
+                    text = profileHandle.ifBlank { "@skywave" },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = stats.musicPersonality,
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                        color = glass.accent
+                        text = profileBadge.ifBlank { stats.musicPersonality },
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = glass.accentBright
                     )
                     if (stats.streakDays > 0) {
                         Surface(color = glass.accent.copy(alpha = 0.2f), shape = RoundedCornerShape(50)) {
@@ -364,6 +420,7 @@ fun TrackActionModalSheet(
     track: TrackItem,
     isLiked: Boolean,
     isDownloaded: Boolean,
+    downloadStatus: DownloadStatus = if (isDownloaded) DownloadStatus.Completed else DownloadStatus.Idle,
     onDismiss: () -> Unit,
     onStartMix: () -> Unit,
     onPlayNext: () -> Unit,
@@ -371,14 +428,18 @@ fun TrackActionModalSheet(
     onAddToQueue: () -> Unit,
     onToggleLike: () -> Unit,
     onDownload: () -> Unit,
+    onDownloadVideo: (() -> Unit)? = null,
+    onCancelDownload: (() -> Unit)? = null,
+    onDeleteDownload: (() -> Unit)? = null,
     onAddToPlaylist: () -> Unit
 ) {
     val context = LocalContext.current
     val glass = LocalSkyWaveGlass.current
     val strings = LocalSkyWaveStrings.current
+    val scope = rememberCoroutineScope()
+    val isDownloading = downloadStatus is DownloadStatus.Downloading
 
     LiquidGlassModalSheet(onDismiss = onDismiss) {
-        // Track Header
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -408,7 +469,6 @@ fun TrackActionModalSheet(
             }
         }
 
-        // Quick 4-Action Icon Strip (Like / Download / Start Mix / Share)
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -423,18 +483,33 @@ fun TrackActionModalSheet(
                 onDismiss()
             }
             QuickStripButton(
-                icon = if (isDownloaded) Icons.Filled.DownloadDone else Icons.Filled.Download,
-                label = if (isDownloaded) "Saved" else "Save",
-                tint = if (isDownloaded) glass.accentBright else MaterialTheme.colorScheme.onSurface,
+                icon = when {
+                    isDownloading -> Icons.Filled.Close
+                    isDownloaded -> Icons.Filled.DeleteOutline
+                    else -> Icons.Filled.Download
+                },
+                label = when {
+                    isDownloading -> "Cancel"
+                    isDownloaded -> "Delete"
+                    else -> "Save"
+                },
+                tint = when {
+                    isDownloading || isDownloaded -> Color(0xFFFB7185)
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
                 modifier = Modifier.weight(1f)
             ) {
-                onDownload()
+                when {
+                    isDownloading -> onCancelDownload?.invoke() ?: onDownload()
+                    isDownloaded -> onDeleteDownload?.invoke()
+                    else -> onDownload()
+                }
                 onDismiss()
             }
             QuickStripButton(
                 icon = Icons.Filled.Radio,
                 label = "Mix",
-                tint = glass.accent,
+                tint = glass.accentBright,
                 modifier = Modifier.weight(1f)
             ) {
                 onStartMix()
@@ -442,15 +517,13 @@ fun TrackActionModalSheet(
             }
             QuickStripButton(
                 icon = Icons.Filled.Share,
-                label = "Share",
-                tint = MaterialTheme.colorScheme.onSurface,
+                label = "Status",
+                tint = Color(0xFF34D399),
                 modifier = Modifier.weight(1f)
             ) {
-                val share = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "${track.title} — ${track.artist} (SkyWave)")
+                scope.launch {
+                    ShareCardGenerator.shareTrackStoryCard(context, track, preferWhatsApp = true)
                 }
-                context.startActivity(Intent.createChooser(share, "Share track"))
                 onDismiss()
             }
         }
@@ -469,6 +542,35 @@ fun TrackActionModalSheet(
                 HorizontalDivider(color = glass.glassBorder.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 16.dp))
                 SheetActionRow(Icons.Filled.Videocam, "Watch as Music Video", "Switch player to HD video stream") {
                     onWatchVideo()
+                    onDismiss()
+                }
+                if (isDownloading) {
+                    HorizontalDivider(color = glass.glassBorder.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 16.dp))
+                    SheetActionRow(Icons.Filled.Close, "Cancel Download", "Stop active download & clear temp file") {
+                        onCancelDownload?.invoke() ?: onDownload()
+                        onDismiss()
+                    }
+                } else {
+                    if (onDownloadVideo != null && !isDownloaded) {
+                        HorizontalDivider(color = glass.glassBorder.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 16.dp))
+                        SheetActionRow(Icons.Filled.Download, "Download Video (MP4)", "Save offline with video + audio") {
+                            onDownloadVideo()
+                            onDismiss()
+                        }
+                    }
+                    if (isDownloaded && onDeleteDownload != null) {
+                        HorizontalDivider(color = glass.glassBorder.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 16.dp))
+                        SheetActionRow(Icons.Filled.DeleteOutline, "Delete Offline Download", "Free device storage immediately") {
+                            onDeleteDownload()
+                            onDismiss()
+                        }
+                    }
+                }
+                HorizontalDivider(color = glass.glassBorder.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 16.dp))
+                SheetActionRow(Icons.Filled.Share, "Share Story Card (WhatsApp Status)", "Spotify-style 3D SkyWave card PNG") {
+                    scope.launch {
+                        ShareCardGenerator.shareTrackStoryCard(context, track, preferWhatsApp = false)
+                    }
                     onDismiss()
                 }
                 HorizontalDivider(color = glass.glassBorder.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 16.dp))
