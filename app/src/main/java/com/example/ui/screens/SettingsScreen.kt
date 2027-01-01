@@ -2,7 +2,19 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.example.BuildConfig
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -163,6 +175,7 @@ fun SettingsScreen(
     var searchQuery by remember { mutableStateOf("") }
     var showFontPicker by remember { mutableStateOf(false) }
     var showDiagnosticsDialog by remember { mutableStateOf(false) }
+    var showEditProfileDialog by remember { mutableStateOf(false) }
     var headerDragY by remember { mutableFloatStateOf(0f) }
 
     BackHandler {
@@ -327,6 +340,86 @@ fun SettingsScreen(
                                     }
 
                                     if (searchQuery.isBlank()) {
+                                        // Editable Profile Card (LastWave v6.0.0 Reference UI)
+                                        item {
+                                            LiquidGlassCard(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                shape = RoundedCornerShape(24.dp),
+                                                strong = true
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(62.dp)
+                                                            .clip(CircleShape)
+                                                            .background(glass.accent.copy(alpha = 0.22f))
+                                                            .border(2.dp, glass.accentBright.copy(alpha = 0.7f), CircleShape)
+                                                            .clickable { showEditProfileDialog = true },
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        if (prefs.profileAvatarUri.isNotBlank()) {
+                                                            AsyncImage(
+                                                                model = prefs.profileAvatarUri,
+                                                                contentDescription = "Profile photo",
+                                                                contentScale = ContentScale.Crop,
+                                                                modifier = Modifier.fillMaxSize()
+                                                            )
+                                                        } else {
+                                                            Icon(
+                                                                imageVector = Icons.Filled.Person,
+                                                                contentDescription = "Profile",
+                                                                tint = glass.accentBright,
+                                                                modifier = Modifier.size(32.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                    Spacer(Modifier.width(14.dp))
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = prefs.profileName,
+                                                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                                            color = MaterialTheme.colorScheme.onSurface,
+                                                            maxLines = 1
+                                                        )
+                                                        Text(
+                                                            text = prefs.profileHandle,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 1
+                                                        )
+                                                        Spacer(Modifier.height(3.dp))
+                                                        Text(
+                                                            text = prefs.profileBadge.uppercase(Locale.ROOT),
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                            color = glass.accentBright,
+                                                            maxLines = 1
+                                                        )
+                                                    }
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(42.dp)
+                                                            .clip(CircleShape)
+                                                            .background(glass.glassSurfaceStrong)
+                                                            .border(1.dp, glass.glassBorder, CircleShape)
+                                                            .clickable { showEditProfileDialog = true }
+                                                            .testTag("edit_profile_button"),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Filled.Edit,
+                                                            contentDescription = "Edit profile",
+                                                            tint = glass.accentBright,
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
                                         item {
                                             SettingsCategoryCard(
                                                 icon = Icons.Filled.GraphicEq,
@@ -425,6 +518,104 @@ fun SettingsScreen(
             onDismiss = { showDiagnosticsDialog = false }
         )
     }
+
+    if (showEditProfileDialog) {
+        var nameInput by remember { mutableStateOf(prefs.profileName) }
+        var handleInput by remember { mutableStateOf(prefs.profileHandle) }
+        var badgeInput by remember { mutableStateOf(prefs.profileBadge) }
+        var avatarUriInput by remember { mutableStateOf(prefs.profileAvatarUri) }
+        val photoPicker = rememberLauncherForActivityResult(
+            ActivityResultContracts.PickVisualMedia()
+        ) { uri ->
+            if (uri != null) avatarUriInput = uri.toString()
+        }
+        AlertDialog(
+            onDismissRequest = { showEditProfileDialog = false },
+            title = { Text("Edit Profile", fontWeight = FontWeight.ExtraBold) },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(84.dp)
+                            .clip(CircleShape)
+                            .background(glass.accent.copy(alpha = 0.22f))
+                            .border(2.dp, glass.accentBright, CircleShape)
+                            .clickable {
+                                photoPicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (avatarUriInput.isNotBlank()) {
+                            AsyncImage(
+                                model = avatarUriInput,
+                                contentDescription = "Pick avatar",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Person,
+                                contentDescription = null,
+                                tint = glass.accentBright,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    ) {
+                        Text("Change Photo", color = glass.accentBright)
+                    }
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = { Text("Display Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = handleInput,
+                        onValueChange = { handleInput = it },
+                        label = { Text("Handle (@name)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = badgeInput,
+                        onValueChange = { badgeInput = it },
+                        label = { Text("Status Badge") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        callbacks.onUpdateProfile(nameInput, handleInput, badgeInput, avatarUriInput)
+                        showEditProfileDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = glass.accent)
+                ) {
+                    Text("Save", color = Color(0xFF031926), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditProfileDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 }
 
 private fun categorySubtitle(
@@ -446,7 +637,7 @@ private fun categorySubtitle(
     SettingsCategory.EXPERIMENTAL -> "GPU blur • Early lyrics • Infinite radio"
     SettingsCategory.BACKUP -> String.format(Locale.US, "%d offline (%.1f MB) • %d local files", downloadsCount, downloadsSizeMb, localTracksCount)
     SettingsCategory.LANGUAGE -> prefs.appLanguage.label
-    SettingsCategory.DIAGNOSTICS -> "SkyWave v5.5.0 • $diagnosticsCount stream event(s)"
+    SettingsCategory.DIAGNOSTICS -> "SkyWave v${BuildConfig.VERSION_NAME} • $diagnosticsCount stream event(s)"
 }
 
 @Composable
