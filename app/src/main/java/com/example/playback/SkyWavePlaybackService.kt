@@ -307,59 +307,65 @@ class SkyWavePlaybackService : MediaSessionService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
-        ensureNotificationChannel()
-        OriginIslandManager.ensureChannel(this)
-        SkyWaveMediaEngine.registerService(this)
+        try {
+            ensureNotificationChannel()
+            OriginIslandManager.ensureChannel(this)
+            SkyWaveMediaEngine.registerService(this)
 
-        val player = SkyWaveMediaEngine.getOrCreatePlayer(this)
-        player.addListener(servicePlayerListener)
+            val player = SkyWaveMediaEngine.getOrCreatePlayer(this)
+            player.addListener(servicePlayerListener)
 
-        val sessionActivityIntent = createNowPlayingPendingIntent(this)
+            val sessionActivityIntent = createNowPlayingPendingIntent(this)
 
-        mediaSession = MediaSession.Builder(this, player)
-            .setSessionActivity(sessionActivityIntent)
-            .setCallback(sessionCallback)
-            .setCustomLayout(buildCustomButtons(currentLikedState))
-            .build()
+            mediaSession = MediaSession.Builder(this, player)
+                .setSessionActivity(sessionActivityIntent)
+                .setCallback(sessionCallback)
+                .setCustomLayout(buildCustomButtons(currentLikedState))
+                .build()
 
-        val delegateProvider = DefaultMediaNotificationProvider.Builder(this)
-            .setNotificationId(NOTIFICATION_ID)
-            .setChannelId(CHANNEL_ID)
-            .setChannelName(R.string.channel_playback_name)
-            .build()
-            .apply {
-                setSmallIcon(android.R.drawable.ic_media_play)
-            }
-
-        val enrichedProvider = object : MediaNotification.Provider {
-            override fun createNotification(
-                mediaSession: MediaSession,
-                customLayout: ImmutableList<CommandButton>,
-                actionFactory: MediaNotification.ActionFactory,
-                onNotificationChangedCallback: MediaNotification.Provider.Callback
-            ): MediaNotification {
-                val base = delegateProvider.createNotification(
-                    mediaSession,
-                    customLayout,
-                    actionFactory,
-                    onNotificationChangedCallback
-                )
-                runCatching {
-                    enrichNotificationWithOriginIsland(base.notification, mediaSession.player)
+            val delegateProvider = DefaultMediaNotificationProvider.Builder(this)
+                .setNotificationId(NOTIFICATION_ID)
+                .setChannelId(CHANNEL_ID)
+                .setChannelName(R.string.channel_playback_name)
+                .build()
+                .apply {
+                    setSmallIcon(android.R.drawable.ic_media_play)
                 }
-                return base
+
+            val enrichedProvider = object : MediaNotification.Provider {
+                override fun createNotification(
+                    mediaSession: MediaSession,
+                    customLayout: ImmutableList<CommandButton>,
+                    actionFactory: MediaNotification.ActionFactory,
+                    onNotificationChangedCallback: MediaNotification.Provider.Callback
+                ): MediaNotification {
+                    val base = delegateProvider.createNotification(
+                        mediaSession,
+                        customLayout,
+                        actionFactory,
+                        onNotificationChangedCallback
+                    )
+                    runCatching {
+                        enrichNotificationWithOriginIsland(base.notification, mediaSession.player)
+                    }
+                    return base
+                }
+
+                override fun handleCustomCommand(
+                    session: MediaSession,
+                    action: String,
+                    extras: Bundle
+                ): Boolean {
+                    return runCatching {
+                        delegateProvider.handleCustomCommand(session, action, extras)
+                    }.getOrDefault(false)
+                }
             }
 
-            override fun handleCustomCommand(
-                session: MediaSession,
-                action: String,
-                extras: Bundle
-            ): Boolean {
-                return delegateProvider.handleCustomCommand(session, action, extras)
-            }
+            setMediaNotificationProvider(enrichedProvider)
+        } catch (t: Throwable) {
+            android.util.Log.e("SkyWaveService", "Playback service init error", t)
         }
-
-        setMediaNotificationProvider(enrichedProvider)
     }
 
     @OptIn(UnstableApi::class)
