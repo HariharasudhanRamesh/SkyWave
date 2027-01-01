@@ -153,6 +153,7 @@ fun NowPlayingSheet(
     onSwitchMode: (PlaybackMode) -> Unit,
     onToggleLike: (TrackItem) -> Unit,
     onDownloadClick: (TrackItem) -> Unit,
+    onDeleteDownloadClick: ((TrackItem) -> Unit)? = null,
     onAddToPlaylistClick: (TrackItem) -> Unit,
     onSaveQueueAsPlaylist: (String, List<TrackItem>) -> Unit = { _, _ -> },
     onOpenMoreSheet: (TrackItem) -> Unit = {},
@@ -178,6 +179,7 @@ fun NowPlayingSheet(
     var isVideoFullscreen by remember { mutableStateOf(false) }
     var showSleepSheet by remember { mutableStateOf(false) }
     var showSignalPathSheet by remember { mutableStateOf(false) }
+    var showDownloadMenu by remember { mutableStateOf(false) }
     var previewSeekFraction by remember { mutableStateOf<Float?>(null) }
     var artDragX by remember { mutableFloatStateOf(0f) }
 
@@ -675,18 +677,40 @@ fun NowPlayingSheet(
                     )
                 }
                 IconButton(
-                    onClick = { onDownloadClick(track) },
+                    onClick = {
+                        when (downloadStatus) {
+                            is DownloadStatus.Downloading -> onDownloadClick(track) // Cancels active download immediately!
+                            DownloadStatus.Completed -> showDownloadMenu = true
+                            else -> onDownloadClick(track.copy(isVideo = playerState.playbackMode == PlaybackMode.VIDEO))
+                        }
+                    },
                     modifier = Modifier.testTag("player_download_button")
                 ) {
                     when (downloadStatus) {
-                        is DownloadStatus.Downloading -> CircularProgressIndicator(
-                            progress = { downloadStatus.progress },
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                            color = glass.accent
+                        is DownloadStatus.Downloading -> Box(contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(
+                                progress = { downloadStatus.progress.coerceIn(0.03f, 1f) },
+                                modifier = Modifier.size(28.dp),
+                                strokeWidth = 2.4.dp,
+                                color = glass.accentBright
+                            )
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = "Cancel download",
+                                tint = Color(0xFFFB7185),
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                        DownloadStatus.Completed -> Icon(
+                            Icons.Filled.DownloadDone,
+                            contentDescription = "Downloaded (tap to manage or delete)",
+                            tint = glass.accentBright
                         )
-                        DownloadStatus.Completed -> Icon(Icons.Filled.DownloadDone, contentDescription = "Downloaded", tint = glass.accentBright)
-                        else -> Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.cd_download), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else -> Icon(
+                            Icons.Filled.Download,
+                            contentDescription = stringResource(R.string.cd_download),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -837,6 +861,31 @@ fun NowPlayingSheet(
             onSetSleepTimer = onSetSleepTimer,
             onSetPlaybackSpeed = onSetPlaybackSpeed,
             onDismiss = { showSleepSheet = false }
+        )
+    }
+
+    if (showDownloadMenu) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showDownloadMenu = false },
+            containerColor = if (glass.isDark) Color(0xFF0A1F38) else Color(0xFFF0F9FF),
+            title = { Text("Manage Offline Copy", fontWeight = FontWeight.ExtraBold) },
+            text = { Text("\"${track.title}\" is saved offline on your device. Remove it to free space?") },
+            confirmButton = {
+                androidx.compose.material3.Button(
+                    onClick = {
+                        onDeleteDownloadClick?.invoke(track)
+                        showDownloadMenu = false
+                    },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFFB7185))
+                ) {
+                    Text("Delete Download", color = Color(0xFF28060D), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showDownloadMenu = false }) {
+                    Text("Keep", color = glass.accentBright)
+                }
+            }
         )
     }
 }
