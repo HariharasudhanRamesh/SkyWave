@@ -137,7 +137,7 @@ fun SkyWaveAppRoot(
             targetValue = target,
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = Spring.StiffnessMediumLow
+                stiffness = Spring.StiffnessMedium
             )
         )
     }
@@ -274,21 +274,39 @@ fun SkyWaveAppRoot(
                 enabled = prefs.liveBgEnabled,
                 opacity = prefs.liveBgOpacity
             )
-            // Swipeable HorizontalPager + LastWave-Style Scroll-Reactive Bottom Bar Collapse
+            // Swipeable HorizontalPager + Silky GPU-Only Scroll-Linked Bottom Bar Collapse (zero relayout!)
             val pagerState = androidx.compose.foundation.pager.rememberPagerState(
                 initialPage = currentTab.ordinal,
                 pageCount = { SkyWaveTab.entries.size }
             )
-            var bottomBarExpanded by remember { mutableStateOf(true) }
+            val navCollapsePx = with(LocalDensity.current) { 86.dp.toPx() }
+            val navCollapseAnim = remember { Animatable(0f) }
+            var navIsCollapsed by remember { mutableStateOf(false) }
+            var navAnimJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
             var tabScrollJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+            val animateNavCollapse: (Boolean) -> Unit = { collapse ->
+                if (navIsCollapsed != collapse) {
+                    navIsCollapsed = collapse
+                    navAnimJob?.cancel()
+                    navAnimJob = scope.launch {
+                        navCollapseAnim.animateTo(
+                            targetValue = if (collapse) 1f else 0f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                        )
+                    }
+                }
+            }
             val scrollCollapseConnection = remember {
                 object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
                     override fun onPreScroll(
                         available: androidx.compose.ui.geometry.Offset,
                         source: androidx.compose.ui.input.nestedscroll.NestedScrollSource
                     ): androidx.compose.ui.geometry.Offset {
-                        if (available.y < -12f) bottomBarExpanded = false
-                        else if (available.y > 12f) bottomBarExpanded = true
+                        if (available.y < -6f) animateNavCollapse(true)
+                        else if (available.y > 6f) animateNavCollapse(false)
                         return androidx.compose.ui.geometry.Offset.Zero
                     }
                 }
@@ -296,7 +314,7 @@ fun SkyWaveAppRoot(
             val navigateToTab: (SkyWaveTab) -> Unit = { tab ->
                 showCollection = false
                 currentTab = tab
-                bottomBarExpanded = true
+                animateNavCollapse(false)
                 tabScrollJob?.cancel()
                 tabScrollJob = scope.launch {
                     val target = tab.ordinal
@@ -328,7 +346,7 @@ fun SkyWaveAppRoot(
                     val target = SkyWaveTab.entries.getOrNull(settled)
                     if (target != null && target != currentTab) {
                         currentTab = target
-                        bottomBarExpanded = true
+                        animateNavCollapse(false)
                     }
                 }
             }
@@ -536,8 +554,12 @@ fun SkyWaveAppRoot(
                         )
                     }
 
-                    // Floating Mini-Player + Bouncy Glass Bottom Bar
-                    Column(
+                    // Floating Liquid Glass Mini-Player + Sliding Iridescent Bottom Bar (GPU-only zero-jank dock!)
+                    val navCollapse = navCollapseAnim.value.coerceIn(0f, 1f)
+                    val livePagerPos = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                        .coerceIn(0f, (SkyWaveTab.entries.size - 1).toFloat())
+
+                    Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
@@ -558,23 +580,30 @@ fun SkyWaveAppRoot(
                                 swipeSkipEnabled = prefs.miniPlayerSwipeSkip,
                                 swipeDismissEnabled = prefs.miniPlayerSwipeDismiss,
                                 modifier = Modifier
-                                    .padding(horizontal = 16.dp)
-                                    .padding(bottom = if (isExpanded) 12.dp else 0.dp)
-                                    .then(if (isExpanded) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier)
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = 14.dp)
+                                    .padding(bottom = if (isExpanded) 12.dp else 80.dp)
+                                    .then(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+                                    .graphicsLayer {
+                                        if (!isExpanded) {
+                                            translationY = navCollapse * (navCollapsePx * 0.84f)
+                                        }
+                                    }
                             )
                         }
                         if (!isExpanded) {
-                            AnimatedVisibility(
-                                visible = bottomBarExpanded,
-                                enter = slideInVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
-                                exit = slideOutVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)) { it } + fadeOut()
-                            ) {
-                                FloatingGlassBottomBar(
-                                    currentTab = currentTab,
-                                    navbarStyle = prefs.navbarStyle,
-                                    onSelectTab = navigateToTab
-                                )
-                            }
+                            FloatingGlassBottomBar(
+                                currentTab = currentTab,
+                                navbarStyle = prefs.navbarStyle,
+                                pagerPosition = livePagerPos,
+                                onSelectTab = navigateToTab,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .graphicsLayer {
+                                        translationY = navCollapse * (navCollapsePx + 24f)
+                                        alpha = (1f - navCollapse * 1.15f).coerceIn(0f, 1f)
+                                    }
+                            )
                         }
                     }
                 }
