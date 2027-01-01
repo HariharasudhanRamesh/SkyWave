@@ -90,6 +90,9 @@ object UpdateNotificationHelper {
     private var downloadJob: Job? = null
     private var activeCall: Call? = null
 
+    @Volatile
+    var dismissedVersionCode: Int = -1
+
     private val _downloadState = MutableStateFlow(UpdateDownloadState())
     val downloadState: StateFlow<UpdateDownloadState> = _downloadState.asStateFlow()
 
@@ -171,7 +174,7 @@ object UpdateNotificationHelper {
         }
     }
 
-    fun startInAppDownload(context: Context, url: String) {
+    fun startInAppDownload(context: Context, release: SupabaseReleaseInfo) {
         val appCtx = context.applicationContext
         if (_downloadState.value.isDownloading) return
 
@@ -189,7 +192,8 @@ object UpdateNotificationHelper {
         downloadJob = downloaderScope.launch {
             val result = downloadApkToCache(
                 context = appCtx,
-                url = url,
+                url = release.downloadUrl,
+                expectedVersionCode = release.versionCode,
                 onCallCreated = { activeCall = it },
                 onProgress = { frac, dl, tot ->
                     _downloadState.value = _downloadState.value.copy(
@@ -276,6 +280,28 @@ object UpdateNotificationHelper {
         if (!apkFile.exists() || apkFile.length() < 500_000L) {
             error("Downloaded APK is incomplete (${apkFile.length()} bytes).")
         }
+        // Guard against stale/cached APKs so the app never loops asking to update again
+        val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageArchiveInfo(
+                apkFile.absolutePath,
+                PackageManager.PackageInfoFlags.of(0)
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+        }
+        if (pkgInfo != null) {
+            val archiveCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pkgInfo.longVersionCode.toInt()
+            } else {
+                @Suppress("DEPRECATION")
+                pkgInfo.versionCode
+            }
+            if (archiveCode <= com.example.BuildConfig.VERSION_CODE) {
+                apkFile.delete()
+                error("Downloaded APK is build $archiveCode (same or older than installed ${com.example.BuildConfig.VERSION_CODE}). Please retry in a minute.")
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
             val permIntent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -301,6 +327,7 @@ object UpdateNotificationHelper {
     suspend fun downloadApkToCache(
         context: Context,
         url: String,
+        expectedVersionCode: Int = 0,
         onCallCreated: (Call) -> Unit,
         onProgress: (fraction: Float, downloadedMb: Float, totalMb: Float) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
@@ -308,7 +335,8 @@ object UpdateNotificationHelper {
         try {
             cleanupOldApks(context)
             val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-            val target = File(updatesDir, "SkyWave-update.apk")
+            val fileName = if (expectedVersionCode > 0) "SkyWave-v$expectedVersionCode.apk" else "SkyWave-update.apk"
+            val target = File(updatesDir, fileName)
             apkFile = target
 
             val client = OkHttpClient.Builder()
@@ -327,8 +355,10 @@ object UpdateNotificationHelper {
             while (hops < 10) {
                 val req = Request.Builder()
                     .url(currentUrl)
-                    .header("User-Agent", "SkyWave-InApp-Updater/1.0")
+                    .header("User-Agent", "SkyWave-InApp-Updater/${com.example.BuildConfig.VERSION_NAME}")
                     .header("Accept", "application/vnd.android.package-archive, application/octet-stream, */*")
+                    .header("Cache-Control", "no-cache, no-store")
+                    .header("Pragma", "no-cache")
                     .build()
                 val call = client.newCall(req)
                 onCallCreated(call)
@@ -537,6 +567,7 @@ fun AppUpdateAvailableSheet(
                 } else if (!release.forceUpdate) {
                     OutlinedButton(
                         onClick = {
+                            UpdateNotificationHelper.dismissedVersionCode = release.versionCode
                             UpdateNotificationHelper.cleanupOldApks(context)
                             onDismiss()
                         },
@@ -552,7 +583,7 @@ fun AppUpdateAvailableSheet(
                         if (readyFile != null) {
                             UpdateNotificationHelper.retryInstall(context)
                         } else {
-                            UpdateNotificationHelper.startInAppDownload(context, release.downloadUrl)
+                            UpdateNotificationHelper.startInAppDownload(context, release)
                         }
                     },
                     enabled = !state.isDownloading,
