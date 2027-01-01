@@ -2,14 +2,12 @@
 
 ## Supported Versions
 
-Only signed production releases built with the permanent SkyWave release keystore (`my-upload-key.jks`, SHA-256: `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`) receive updates and support:
+**Only the latest signed release** (`v1.7.6`, `versionCode 176`, built with permanent keystore `my-upload-key.jks`, SHA-256: `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`) is supported and available for download. All older versions have been retired and removed from GitHub Releases and Supabase.
 
-| Version | Supported | Signing Key | Notes |
-| ------- | --------- | ----------- | ----- |
-| `1.7.6` (Latest) | :white_check_mark: | Permanent Release Keystore | Recommended • In-place updates enabled |
-| `1.7.0` – `1.7.5` | :white_check_mark: | Permanent Release Keystore | Upgrade in-place to `1.7.6` via in-app popup |
-| `1.6.1` – `1.6.2` | :white_check_mark: | Permanent Release Keystore | Upgrade in-place to `1.7.6` via in-app popup |
-| `1.0.0` – `1.6.0` | :x: | Legacy Debug Keystore | End-of-life • Uninstall once & install `1.7.6` |
+| Version | Supported | Download | Notes |
+| ------- | --------- | -------- | ----- |
+| `1.7.6` (Latest) | :white_check_mark: | [SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk) | Only supported & downloadable version |
+| `< 1.7.6` (All older versions) | :x: | Removed | Unsupported • No longer downloadable • Upgrade to `1.7.6` |
 
 ## Security Architecture & Hardening
 
