@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import android.app.Activity
+import android.content.Context
 import android.content.pm.ActivityInfo
+import android.media.AudioManager
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
@@ -48,8 +50,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Favorite
@@ -76,6 +82,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -118,6 +126,7 @@ import com.example.model.PlayerPreferences
 import com.example.model.PlayerVisualStyle
 import com.example.model.RepeatMode
 import com.example.model.TrackItem
+import com.example.model.VideoQuality
 import com.example.model.formatDurationMs
 import com.example.playback.PlayerUiState
 import com.example.ui.components.AmbientArtworkGlow
@@ -170,6 +179,7 @@ fun NowPlayingSheet(
     onLyricOffsetChange: (Long) -> Unit,
     onLyricStyleChange: (LyricsAnimationStyle) -> Unit = {},
     onStartMix: (TrackItem) -> Unit = {},
+    onVideoQualityChange: (VideoQuality) -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
     onRetryStream: () -> Unit
 ) {
@@ -178,12 +188,24 @@ fun NowPlayingSheet(
     val view = LocalView.current
     val glass = LocalSkyWaveGlass.current
     val haptics = LocalHapticFeedback.current
+    val audioManager = remember(context) {
+        context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    }
+    val maxMusicVol = remember(audioManager) {
+        audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 15
+    }
 
     var activePane by remember { mutableStateOf(PlayerPane.MAIN) }
     var isVideoFullscreen by remember { mutableStateOf(false) }
     var showSleepSheet by remember { mutableStateOf(false) }
     var showSignalPathSheet by remember { mutableStateOf(false) }
     var showDownloadMenu by remember { mutableStateOf(false) }
+    var showVolumeSheet by remember { mutableStateOf(false) }
+    var showVideoQualitySheet by remember { mutableStateOf(false) }
+    var currentVol by remember {
+        mutableStateOf(audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: (maxMusicVol / 2))
+    }
+    var lastNonZeroVol by remember { mutableStateOf(currentVol.coerceAtLeast(1)) }
     var previewSeekFraction by remember { mutableStateOf<Float?>(null) }
     var artDragX by remember { mutableFloatStateOf(0f) }
 
@@ -511,6 +533,33 @@ fun NowPlayingSheet(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
+                                    if (playerState.playbackMode == PlaybackMode.VIDEO) {
+                                        Surface(
+                                            onClick = { showVideoQualitySheet = true },
+                                            color = glass.glassSurfaceStrong,
+                                            shape = RoundedCornerShape(50),
+                                            border = BorderStroke(1.dp, glass.accentBright.copy(alpha = 0.5f)),
+                                            modifier = Modifier.testTag("video_quality_button")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Filled.HighQuality,
+                                                    contentDescription = "Video quality",
+                                                    tint = glass.accentBright,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Text(
+                                                    text = prefs.videoQuality.label.substringBefore(" "),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            }
+                                        }
+                                    }
                                     if (playerState.errorMessage != null) {
                                         Surface(
                                             onClick = onOpenDiagnostics,
@@ -637,12 +686,14 @@ fun NowPlayingSheet(
                 }
             }
 
-            // Centered Pure Liquid Glass "♪ Best part" pill button (mirrors reference media_1798783021422!)
+            // Centered Pure Liquid Glass "♪ Best part" pill + Media Volume Control pill
+            val volPct = ((currentVol.toFloat() / maxMusicVol.toFloat()) * 100f).toInt().coerceIn(0, 100)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 6.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
@@ -692,6 +743,51 @@ fun NowPlayingSheet(
                         )
                         Text(
                             text = "Best part",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                    }
+                }
+
+                // Pure Liquid Glass Volume Control Button
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFF14365B).copy(alpha = 0.62f),
+                                    Color(0xFF0A223D).copy(alpha = 0.72f)
+                                )
+                            )
+                        )
+                        .border(
+                            width = 1.1.dp,
+                            brush = Brush.linearGradient(
+                                listOf(Color.White.copy(alpha = 0.56f), glass.accentBright.copy(alpha = 0.55f), Color.White.copy(alpha = 0.25f))
+                            ),
+                            shape = RoundedCornerShape(50)
+                        )
+                        .clickable {
+                            currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: currentVol
+                            if (currentVol > 0) lastNonZeroVol = currentVol
+                            showVolumeSheet = true
+                        }
+                        .testTag("player_volume_button")
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (currentVol == 0) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Adjust media volume",
+                            tint = if (currentVol == 0) Color(0xFFFB7185) else glass.accentBright,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "$volPct%",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = Color.White
                         )
@@ -927,6 +1023,151 @@ fun NowPlayingSheet(
             onSetSleepTimer = onSetSleepTimer,
             onSetPlaybackSpeed = onSetPlaybackSpeed,
             onDismiss = { showSleepSheet = false }
+        )
+    }
+
+    if (showVolumeSheet) {
+        val volPercent = ((currentVol.toFloat() / maxMusicVol.toFloat()) * 100f).toInt().coerceIn(0, 100)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showVolumeSheet = false },
+            containerColor = if (glass.isDark) Color(0xFF0A1F38) else Color(0xFFF0F9FF),
+            shape = RoundedCornerShape(26.dp),
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = if (currentVol == 0) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = null,
+                        tint = if (currentVol == 0) Color(0xFFFB7185) else glass.accentBright
+                    )
+                    Text("Media Volume • $volPercent%", fontWeight = FontWeight.ExtraBold)
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Slider(
+                        value = currentVol.toFloat(),
+                        onValueChange = { raw ->
+                            val target = raw.toInt().coerceIn(0, maxMusicVol)
+                            currentVol = target
+                            if (target > 0) lastNonZeroVol = target
+                            audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                        },
+                        valueRange = 0f..maxMusicVol.toFloat(),
+                        colors = SliderDefaults.colors(
+                            thumbColor = glass.accentBright,
+                            activeTrackColor = glass.accentBright,
+                            inactiveTrackColor = glass.glassBorder
+                        )
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = {
+                                val next = if (currentVol > 0) {
+                                    lastNonZeroVol = currentVol
+                                    0
+                                } else {
+                                    lastNonZeroVol.coerceIn(1, maxMusicVol)
+                                }
+                                currentVol = next
+                                audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
+                            },
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(if (currentVol == 0) "Unmute" else "Mute", color = glass.accentBright)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(
+                                onClick = {
+                                    val next = (currentVol - 1).coerceAtLeast(0)
+                                    currentVol = next
+                                    audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
+                                },
+                                shape = CircleShape,
+                                color = glass.glassSurfaceStrong,
+                                border = BorderStroke(1.dp, glass.glassBorder)
+                            ) {
+                                Text("−", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+                            }
+                            Surface(
+                                onClick = {
+                                    val next = (currentVol + 1).coerceAtMost(maxMusicVol)
+                                    currentVol = next
+                                    if (next > 0) lastNonZeroVol = next
+                                    audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
+                                },
+                                shape = CircleShape,
+                                color = glass.glassSurfaceStrong,
+                                border = BorderStroke(1.dp, glass.glassBorder)
+                            ) {
+                                Text("+", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showVolumeSheet = false }) {
+                    Text("Done", color = glass.accentBright, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    if (showVideoQualitySheet) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showVideoQualitySheet = false },
+            containerColor = if (glass.isDark) Color(0xFF0A1F38) else Color(0xFFF0F9FF),
+            shape = RoundedCornerShape(26.dp),
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Filled.HighQuality, contentDescription = null, tint = glass.accentBright)
+                    Text("Video Quality", fontWeight = FontWeight.ExtraBold)
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    VideoQuality.entries.forEach { q ->
+                        val selected = q == prefs.videoQuality
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) glass.accent.copy(alpha = 0.22f) else Color.Transparent)
+                                .clickable {
+                                    showVideoQualitySheet = false
+                                    onVideoQualityChange(q)
+                                    Toast.makeText(context, "Switching video quality to ${q.label}…", Toast.LENGTH_SHORT).show()
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = q.label,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+                                color = if (selected) glass.accentBright else MaterialTheme.colorScheme.onSurface
+                            )
+                            if (selected) {
+                                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = glass.accentBright, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showVideoQualitySheet = false }) {
+                    Text("Close", color = glass.accentBright)
+                }
+            }
         )
     }
 
