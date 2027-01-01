@@ -57,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -800,9 +801,24 @@ fun FloatingGlassBottomBar(
         NavbarStyle.LIQUID_GLASS -> 32.dp
     }
     val tabCount = SkyWaveTab.entries.size
-    val clampedPos = pagerPosition.coerceIn(0f, (tabCount - 1).toFloat())
+    var isDraggingLens by remember { mutableStateOf(false) }
+    var dragLensPos by remember { mutableFloatStateOf(currentTab.ordinal.toFloat()) }
+    var lastHapticIdx by remember { mutableStateOf(currentTab.ordinal) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+
+    val targetPos = if (isDraggingLens) dragLensPos else pagerPosition.coerceIn(0f, (tabCount - 1).toFloat())
+    val clampedPos = targetPos.coerceIn(0f, (tabCount - 1).toFloat())
     val slideVelocityFactor = (kotlin.math.abs(clampedPos - kotlin.math.round(clampedPos)) * 2f).coerceIn(0f, 1f)
-    val lensShape = RoundedCornerShape(26.dp)
+    // Pop taller & refract stronger when dragging finger OR actively sliding across tabs (matches video_20270101_102306!)
+    val liftAmount by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (isDraggingLens) 1f else slideVelocityFactor * 0.72f,
+        animationSpec = spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessHigh
+        ),
+        label = "lens_lift"
+    )
+    val lensShape = RoundedCornerShape(28.dp)
     val dockShape = RoundedCornerShape(corner.coerceAtLeast(0.dp))
 
     Box(
@@ -815,20 +831,21 @@ fun FloatingGlassBottomBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(Color.Transparent)
                 .clip(dockShape)
                 .background(
                     if (glass.isDark) {
                         Brush.verticalGradient(
                             listOf(
                                 Color(0xFF0C233C).copy(alpha = 0.88f),
-                                Color(0xFF061322).copy(alpha = 0.92f)
+                                Color(0xFF061322).copy(alpha = 0.93f)
                             )
                         )
                     } else {
                         Brush.verticalGradient(
                             listOf(
                                 Color.White.copy(alpha = 0.92f),
-                                Color(0xFFE7F4FE).copy(alpha = 0.94f)
+                                Color(0xFFE7F4FE).copy(alpha = 0.95f)
                             )
                         )
                     }
@@ -850,28 +867,56 @@ fun FloatingGlassBottomBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 6.dp, vertical = if (navbarStyle == NavbarStyle.COMPACT) 4.dp else 5.dp)
+                    .pointerInput(tabCount) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { startOffset ->
+                                val slotW = (size.width / tabCount.toFloat()).coerceAtLeast(1f)
+                                dragLensPos = ((startOffset.x / slotW) - 0.5f).coerceIn(0f, (tabCount - 1).toFloat())
+                                isDraggingLens = true
+                                lastHapticIdx = kotlin.math.round(dragLensPos).toInt().coerceIn(0, tabCount - 1)
+                                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            },
+                            onDragCancel = {
+                                isDraggingLens = false
+                            },
+                            onDragEnd = {
+                                val targetIdx = kotlin.math.round(dragLensPos).toInt().coerceIn(0, tabCount - 1)
+                                isDraggingLens = false
+                                onSelectTab(SkyWaveTab.entries[targetIdx])
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                val slotW = (size.width / tabCount.toFloat()).coerceAtLeast(1f)
+                                dragLensPos = (dragLensPos + dragAmount / slotW).coerceIn(0f, (tabCount - 1).toFloat())
+                                val nearest = kotlin.math.round(dragLensPos).toInt().coerceIn(0, tabCount - 1)
+                                if (nearest != lastHapticIdx) {
+                                    lastHapticIdx = nearest
+                                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                }
+                            }
+                        )
+                    }
             ) {
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 val itemWidth = maxWidth / tabCount
                 val itemWidthPx = with(density) { itemWidth.toPx() }
-                val stretchPx = with(density) { 10.dp.toPx() * slideVelocityFactor }
+                val stretchPx = with(density) { 14.dp.toPx() * liftAmount }
 
+                // Chromatic iridescent dispersion rim (intensifies into rainbow droplet lens while dragging!)
                 val prismBorder = Brush.sweepGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.78f),
-                        Color(0xFF7DD3FC).copy(alpha = 0.82f),
-                        Color(0xFFA78BFA).copy(alpha = 0.56f),
-                        Color(0xFFFDE68A).copy(alpha = 0.42f),
-                        Color(0xFF34D399).copy(alpha = 0.46f),
-                        Color(0xFF38BDF8).copy(alpha = 0.80f),
-                        Color.White.copy(alpha = 0.78f)
+                        Color.White.copy(alpha = 0.72f + 0.25f * liftAmount),
+                        Color(0xFF7DD3FC).copy(alpha = 0.80f + 0.18f * liftAmount),
+                        Color(0xFFA78BFA).copy(alpha = 0.45f + 0.45f * liftAmount),
+                        Color(0xFFFDE68A).copy(alpha = 0.30f + 0.55f * liftAmount),
+                        Color(0xFF34D399).copy(alpha = 0.38f + 0.45f * liftAmount),
+                        Color(0xFF38BDF8).copy(alpha = 0.80f + 0.18f * liftAmount),
+                        Color.White.copy(alpha = 0.72f + 0.25f * liftAmount)
                     )
                 )
-                // Sliding Iridescent Liquid Glass Lens Pill (tracks HorizontalPager live!)
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                ) {
+
+                // Tracking Magnifying Liquid Glass Droplet Lens Pill
+                Box(modifier = Modifier.matchParentSize()) {
                     Box(
                         modifier = Modifier
                             .width(itemWidth)
@@ -879,20 +924,59 @@ fun FloatingGlassBottomBar(
                             .graphicsLayer {
                                 translationX = clampedPos * itemWidthPx
                                 scaleX = 1f + (stretchPx / itemWidthPx.coerceAtLeast(1f))
-                                scaleY = 1f + (0.04f * slideVelocityFactor)
+                                scaleY = 1f + (0.18f * liftAmount)
+                                shadowElevation = 18f * liftAmount
                             }
                             .clip(lensShape)
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
-                                        if (glass.isDark) Color(0xFF38BDF8).copy(alpha = 0.28f) else glass.accent.copy(alpha = 0.20f),
-                                        if (glass.isDark) Color(0xFF0E2F52).copy(alpha = 0.56f) else Color.White.copy(alpha = 0.75f),
-                                        if (glass.isDark) Color(0xFF7DD3FC).copy(alpha = 0.16f) else glass.accentBright.copy(alpha = 0.18f)
+                                        if (glass.isDark) Color(0xFFBAE6FD).copy(alpha = 0.22f + 0.18f * liftAmount) else Color.White.copy(alpha = 0.85f),
+                                        if (glass.isDark) Color(0xFF0E2F52).copy(alpha = 0.58f - 0.10f * liftAmount) else glass.accent.copy(alpha = 0.18f),
+                                        if (glass.isDark) Color(0xFF7DD3FC).copy(alpha = 0.18f + 0.20f * liftAmount) else glass.accentBright.copy(alpha = 0.25f)
                                     )
                                 )
                             )
-                            .border(width = 1.35.dp, brush = prismBorder, shape = lensShape)
-                    )
+                            .border(
+                                width = (1.35f + 0.7f * liftAmount).dp,
+                                brush = prismBorder,
+                                shape = lensShape
+                            )
+                    ) {
+                        // Top specular droplet glare arc
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .padding(horizontal = 16.dp)
+                                .align(Alignment.TopCenter)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color.Transparent, Color.White.copy(alpha = 0.45f + 0.40f * liftAmount), Color.Transparent)
+                                    )
+                                )
+                        )
+                        // Bottom prismatic counter-glare
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(2.5.dp)
+                                .padding(horizontal = 18.dp)
+                                .align(Alignment.BottomCenter)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            Color.Transparent,
+                                            Color(0xFF7DD3FC).copy(alpha = 0.35f + 0.45f * liftAmount),
+                                            Color(0xFFA78BFA).copy(alpha = 0.25f * liftAmount),
+                                            Color.Transparent
+                                        )
+                                    )
+                                )
+                        )
+                    }
                 }
 
                 Row(
@@ -909,8 +993,7 @@ fun FloatingGlassBottomBar(
                             if (glass.isDark) glass.accentBright else glass.accent,
                             selectedFactor
                         )
-                        val iconScale = 1f + (0.14f * selectedFactor)
-                        val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+                        val iconScale = 1f + (0.16f * selectedFactor) + (0.06f * selectedFactor * liftAmount)
 
                         Column(
                             modifier = Modifier
