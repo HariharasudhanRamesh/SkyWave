@@ -171,6 +171,19 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     val playlists: StateFlow<List<PlaylistEntity>> = dao.observePlaylists()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // Live playlist cover artwork & track count map: playlistId -> Pair(trackCount, upTo4ThumbnailUrls)
+    val playlistMeta: StateFlow<Map<Long, Pair<Int, List<String>>>> = dao.observePlaylists()
+        .map { list ->
+            withContext(Dispatchers.IO) {
+                list.associate { pl ->
+                    val tracks = dao.getPlaylistTracksSnapshot(pl.id)
+                    val covers = tracks.mapNotNull { it.thumbnailUrl.takeIf { u -> u.isNotBlank() } }.distinct().take(4)
+                    pl.id to (tracks.size to covers)
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
     val downloads: StateFlow<List<DownloadedTrackEntity>> = dao.observeDownloads()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -612,6 +625,11 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     fun setLiveBgEnabled(v: Boolean) = viewModelScope.launch { prefsRepo.setLiveBgEnabled(v) }
     fun setLiveBgThemeId(id: String) = viewModelScope.launch { prefsRepo.setLiveBgThemeId(id) }
     fun setLiveBgOpacity(v: Float) = viewModelScope.launch { prefsRepo.setLiveBgOpacity(v) }
+
+    fun setProfile(name: String, handle: String, badge: String, avatarUri: String) =
+        viewModelScope.launch { prefsRepo.setProfile(name, handle, badge, avatarUri) }
+    fun setSkippedUpdateVersionCode(code: Int) =
+        viewModelScope.launch { prefsRepo.setSkippedUpdateVersionCode(code) }
 
     fun setAppLanguage(lang: AppLanguage) = viewModelScope.launch { prefsRepo.setAppLanguage(lang) }
 
