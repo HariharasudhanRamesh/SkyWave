@@ -1,7 +1,11 @@
 package com.example
 
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.util.Rational
+import com.example.model.PlaybackMode
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -83,6 +87,22 @@ class MainActivity : ComponentActivity() {
                             openNowPlayingTrigger = deepLinkCount
                         )
                     }
+                }
+            }
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val app = application as? SkyWaveApp ?: return
+            val st = app.playerController.state.value
+            if (st.playbackMode == PlaybackMode.VIDEO && st.isPlaying && st.currentTrack != null) {
+                runCatching {
+                    val params = PictureInPictureParams.Builder()
+                        .setAspectRatio(Rational(16, 9))
+                        .build()
+                    enterPictureInPictureMode(params)
                 }
             }
         }
