@@ -164,6 +164,7 @@ data class SettingsCallbacks(
     val onLiveBgEnabledChange: (Boolean) -> Unit = {},
     val onLiveBgThemeChange: (String) -> Unit = {},
     val onLiveBgOpacityChange: (Float) -> Unit = {},
+    val onUpdateProfile: (name: String, handle: String, badge: String, avatarUri: String) -> Unit = { _, _, _, _ -> },
     val onGpuBlurChange: (Boolean) -> Unit,
     val onEarlyLyricsAnimationsChange: (Boolean) -> Unit,
     val onInfiniteRadioRefillChange: (Boolean) -> Unit,
