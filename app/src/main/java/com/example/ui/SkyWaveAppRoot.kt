@@ -701,6 +701,7 @@ fun SkyWaveAppRoot(
                     onLyricOffsetChange = { viewModel.setLyricOffsetMs(it) },
                     onLyricStyleChange = { viewModel.setLyricsAnimationStyle(it) },
                     onStartMix = { viewModel.playerController.startMix(it) },
+                    onVideoQualityChange = { viewModel.setVideoQuality(it) },
                     onOpenDiagnostics = {
                         showFullPlayer = false
                         settingsInitialCategory = SettingsCategory.DIAGNOSTICS
