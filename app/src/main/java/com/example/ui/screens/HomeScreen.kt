@@ -31,11 +31,15 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,10 +89,12 @@ private val HOME_MOOD_CHIPS = listOf(
     "Videos"
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     sections: List<HomeSection>,
     recentlyPlayed: List<TrackItem>,
+    topTracks: List<TrackItem> = emptyList(),
     stats: ListeningStats = ListeningStats(),
     selectedMood: String,
     isLoading: Boolean,
@@ -112,14 +118,19 @@ fun HomeScreen(
     val glass = LocalSkyWaveGlass.current
     val strings = LocalSkyWaveStrings.current
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            top = 12.dp,
-            bottom = bottomPadding.calculateBottomPadding() + 24.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+    PullToRefreshBox(
+        isRefreshing = isLoading && sections.isNotEmpty(),
+        onRefresh = { if (selectedMood == "All") onRetry() else onMoodSelected(selectedMood) },
+        modifier = modifier.fillMaxSize()
     ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = 12.dp,
+                bottom = bottomPadding.calculateBottomPadding() + 24.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
         // LastWave-style Brand Header with SkyWave Logo (left) and circular Profile Avatar (top-right)
         item {
             Row(
@@ -320,19 +331,95 @@ fun HomeScreen(
             }
         }
 
-        // Mood / Quick Filter Chips
-        item {
+        // Mood / Quick Filter Chips (Pure Liquid Glass pills — instant cached switching!)
+        item(key = "home_mood_chips") {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(HOME_MOOD_CHIPS) { mood ->
+                items(HOME_MOOD_CHIPS, key = { "chip_$it" }) { mood ->
                     GlassFilterChip(
                         label = mood,
                         selected = mood == selectedMood,
                         onClick = { onMoodSelected(mood) },
                         modifier = Modifier.testTag("mood_chip_${mood.lowercase()}")
                     )
+                }
+            }
+        }
+
+        // Quick Dial 3x2 Unique Liquid Glass Grid (inspired by LastWave s_18.jpg!)
+        if (selectedMood == "All") {
+            val quickDialPool = (recentlyPlayed.take(6) + sections.flatMap { it.items }).distinctBy { it.id }.take(6)
+            if (quickDialPool.size >= 3) {
+                item(key = "home_quick_dial", contentType = "quick_dial") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Column {
+                            Text(
+                                text = "INSTANT REPLAY & PICKS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = glass.accentBright
+                            )
+                            Text(
+                                text = "Quick Dial",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                        val rows = quickDialPool.chunked(3)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            rows.forEach { rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    rowItems.forEach { track ->
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(114.dp)
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .border(
+                                                    1.dp,
+                                                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.40f), glass.accentBright.copy(alpha = 0.28f))),
+                                                    RoundedCornerShape(18.dp)
+                                                )
+                                                .clickable { onItemClick(track, quickDialPool) }
+                                        ) {
+                                            AsyncImage(
+                                                model = track.highResThumbnail,
+                                                contentDescription = track.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(
+                                                        Brush.verticalGradient(
+                                                            listOf(Color.Transparent, Color(0xFF030B1A).copy(alpha = 0.86f))
+                                                        )
+                                                    )
+                                            )
+                                            Text(
+                                                text = track.title,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomStart)
+                                                    .padding(horizontal = 8.dp, vertical = 7.dp)
+                                            )
+                                        }
+                                    }
+                                    repeat((3 - rowItems.size).coerceAtLeast(0)) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -401,6 +488,39 @@ fun HomeScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Personalized Recaps Shelf (from user's real most-played history!)
+        if (selectedMood == "All" && topTracks.isNotEmpty()) {
+            item(key = "home_recaps", contentType = "shelf") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Text(
+                            text = "YOUR PERSONAL ANALYSIS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = glass.accentBright
+                        )
+                        Text(
+                            text = "Recaps",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(topTracks.take(12), key = { "recap_${it.id}" }, contentType = { "card" }) { track ->
+                            MediaShelfCard(
+                                track = track,
+                                isVideoStyle = track.isVideo,
+                                badgeLabel = "RECAP",
+                                onClick = { onItemClick(track, topTracks) }
+                            )
                         }
                     }
                 }
@@ -533,10 +653,11 @@ fun HomeScreen(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(section.items, key = { "${section.id}_${it.id}" }) { item ->
+                        items(section.items, key = { "${section.id}_${it.id}" }, contentType = { "card" }) { item ->
                             MediaShelfCard(
                                 track = item,
                                 isVideoStyle = section.isVideoRow || item.isVideo,
+                                badgeLabel = if (section.id == "new_releases") "NEW" else null,
                                 onClick = { onItemClick(item, section.items) }
                             )
                         }
@@ -544,5 +665,6 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
 }
