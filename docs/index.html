@@ -16,11 +16,11 @@
   <meta property="og:url" content="https://hariharasudhanramesh.github.io/SkyWave/" />
   <meta property="og:title" content="SkyWave 2027 Studio Ultimate (v4.1.0) &mdash; Ambient Studio, HD Video Wallpapers &amp; Shortcuts" />
   <meta property="og:description" content="Ad-free Music &amp; Video streaming, Tamil &amp; Malayalam mixes, 19 moods, Video PiP, Home Screen Widget, Origin Island &amp; in-place auto-updater." />
-  <meta property="og:image" content="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-hero.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="SkyWave 2027 Studio Ultimate (v4.1.0) &mdash; 14 Soundscapes &amp; 12 HD Loops" />
-  <meta name="twitter:description" content="Free open-source Music &amp; Video streaming with Liquid Glass UI, 40+ live themes &amp; Origin Island." />
-  <meta name="twitter:image" content="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg" />
+  <meta name="twitter:title" content="SkyWave 2027 Studio Ultimate (v4.2.0) &mdash; 10 Widgets &amp; Personal AI" />
+  <meta name="twitter:description" content="Crystal Liquid Glass Music &amp; Video player with 10 Android widgets, personalized Feed &amp; Stats, 14 offline soundscapes &amp; 12 HD video loops." />
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-hero.jpg" />
   <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png" />
   <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png" />
   <script type="application/ld+json">
@@ -29,7 +29,7 @@
     "@type": "SoftwareApplication",
     "name": "SkyWave",
     "url": "https://hariharasudhanramesh.github.io/SkyWave/",
-    "image": "https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg",
+    "image": "https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-hero.jpg",
     "operatingSystem": "Android 10-16 (API 24+)",
     "applicationCategory": "MultimediaApplication",
     "softwareVersion": "4.2.0",
@@ -714,7 +714,57 @@
       *, *::before, *::after { animation: none !important; transition: none !important; }
       .reveal { opacity: 1; transform: none; }
     }
-    /* Clean v4.0.0 2027 Edition alignment & typography polish */
+    /* v4.2.0 Crystal-Clear Premium Liquid Glass Upgrade */
+    .glass {
+      background: linear-gradient(145deg, rgba(224, 242, 254, 0.14), rgba(14, 165, 233, 0.06) 55%, rgba(7, 26, 51, 0.56)) !important;
+      backdrop-filter: blur(28px) saturate(210%) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
+      border: 1px solid rgba(224, 242, 254, 0.34) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(56, 189, 248, 0.12), 0 14px 40px rgba(2, 8, 23, 0.45), 0 0 28px rgba(56, 189, 248, 0.12) !important;
+    }
+    .glass:hover {
+      border-color: rgba(186, 230, 253, 0.56) !important;
+    }
+    .widget-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .widget-tile {
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+    .widget-tile:hover { transform: translateY(-4px); }
+    .widget-size {
+      align-self: flex-start;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      color: #021626;
+    }
+    .widget-tile h4 { color: #f8fafc; font-size: 0.98rem; margin: 2px 0 0; }
+    .widget-tile p { color: #cfe8ff; font-size: 0.84rem; line-height: 1.45; margin: 0; }
+    .crystal-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .crystal-stat {
+      border-radius: 20px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .crystal-stat strong { display: block; font-size: 1.65rem; color: #7dd3fc; line-height: 1.1; }
+    .crystal-stat span { font-size: 0.8rem; color: #e0f2fe; font-weight: 600; }
     .icon-badge { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; color: #7dd3fc; }
     .meta-pills { align-items: center; }
     .cta-row { align-items: center; }
@@ -798,7 +848,7 @@
       <div class="phone-wrap">
         <div class="phone-frame glass">
           <div class="phone-screen">
-            <img class="media-cc" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v3-fluid-glass.jpg" alt="SkyWave v3.0 Fluid Liquid Glass App Preview" />
+            <img class="media-cc" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-hero.jpg" alt="SkyWave v4.2.0 Crystal Liquid Glass Hero Preview" />
             <div class="phone-caption">
               <span><strong>SkyWave 2027</strong> &bull; v4.2.0 (10 Widgets)</span>
               <span style="color:#7dd3fc;">&#x25CF; Live</span>
@@ -808,15 +858,15 @@
       </div>
     </header>
 
-    <!-- Real AI-Narrated Feature Demo Video (1280x720 H.264 + AAC) -->
+    <!-- Real AI-Narrated v4.2.0 Feature Demo Video (1280x720 H.264 + AAC) -->
     <section id="demo-video" class="reveal">
       <div class="sec-head">
-        <h2>Official AI Feature Demo Video</h2>
-        <p>Watch the 26-second HD walkthrough of SkyWave v4.1.0 (2027 Studio Ultimate) with AI voice-over &mdash; Pure Liquid Glass, 14 offline soundscapes, 12 HD video wallpapers, Command Palette, synced video, and Android OS integration.</p>
+        <h2>Official v4.2.0 AI Feature Demo Video</h2>
+        <p>Watch the brand-new HD walkthrough of SkyWave v4.2.0 (Crystal Liquid Glass) with AI voice-over &mdash; 10 Android Home Screen widgets, personalized Feed &amp; Stats, 14 offline soundscapes, 12 HD video wallpapers, Command Palette, balanced UI hierarchy, and +9 dB synced playback.</p>
       </div>
       <div class="video-bezel glass">
         <div class="video-stage" style="position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:18px;background:#030b1a;">
-          <video id="demoVideo" controls preload="metadata" playsinline poster="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v3-fluid-glass.jpg" style="width:100%;height:100%;display:block;object-fit:cover;background:#030b1a;">
+          <video id="demoVideo" controls preload="metadata" playsinline poster="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-hero.jpg" style="width:100%;height:100%;display:block;object-fit:cover;background:#030b1a;">
             <source src="./videos/skywave-demo.mp4" type="video/mp4" />
             Your browser does not support HTML5 video playback.
           </video>
@@ -832,15 +882,46 @@
             <option value="2">2x</option>
           </select>
           <button class="v-btn" type="button" id="vLightboxBtn">Fullscreen</button>
-          <a class="v-btn" href="./videos/skywave-demo.mp4" download="SkyWave-Demo.mp4" style="text-decoration:none;">Download MP4</a>
+          <a class="v-btn" href="./videos/skywave-demo.mp4" download="SkyWave-v4.2.0-Demo.mp4" style="text-decoration:none;">Download MP4</a>
         </div>
         <div class="chapters">
-          <button class="chip" type="button" data-seek="0">1. Liquid Glass 2027</button>
-          <button class="chip" type="button" data-seek="5">2. Audio + Video Sync</button>
-          <button class="chip" type="button" data-seek="10">3. Anti-403 Downloads</button>
-          <button class="chip" type="button" data-seek="15">4. Playlists &amp; EQ</button>
-          <button class="chip" type="button" data-seek="21">5. Android OS &amp; Island</button>
+          <button class="chip" type="button" data-seek="0">1. Crystal Glass Hero</button>
+          <button class="chip" type="button" data-seek="6">2. 10 Home Widgets</button>
+          <button class="chip" type="button" data-seek="12">3. Personalization</button>
+          <button class="chip" type="button" data-seek="18">4. 14 Soundscapes</button>
+          <button class="chip" type="button" data-seek="23">5. 12 HD Wallpapers</button>
+          <button class="chip" type="button" data-seek="29">6. Command Palette</button>
+          <button class="chip" type="button" data-seek="35">7. UI Hierarchy</button>
+          <button class="chip" type="button" data-seek="41">8. Audio &amp; +9 dB EQ</button>
         </div>
+      </div>
+      <div class="crystal-strip">
+        <div class="crystal-stat glass"><strong>10</strong><span>Android Home Widgets</span></div>
+        <div class="crystal-stat glass"><strong>14</strong><span>Offline Soundscapes</span></div>
+        <div class="crystal-stat glass"><strong>12</strong><span>HD Video Wallpapers</span></div>
+        <div class="crystal-stat glass"><strong>710+</strong><span>Live Glass Features</span></div>
+        <div class="crystal-stat glass"><strong>2</strong><span>Quick Settings Tiles</span></div>
+        <div class="crystal-stat glass"><strong>55.0 MB</strong><span>Signed In-Place APK</span></div>
+      </div>
+    </section>
+
+    <!-- 10 Android Home Screen Widgets Explorer -->
+    <section id="widgets-showcase" class="reveal">
+      <div class="sec-head">
+        <h2>10 Real Android Home Screen Widgets</h2>
+        <p>Pin any widget in one tap from Settings &rarr; Widgets Studio (10). Live-synced with your Room listening stats, Ambient Studio &amp; playback.</p>
+      </div>
+      <div class="widget-grid">
+        <div class="widget-tile glass"><span class="widget-size">4x1</span><h4>1. Compact Glass Player</h4><p>Active track title, artist &amp; Prev / Play / Next controls.</p></div>
+        <div class="widget-tile glass"><span class="widget-size">4x2</span><h4>2. Large Card Player</h4><p>Expanded crystal card with source badge &amp; big media buttons.</p></div>
+        <div class="widget-tile glass"><span class="widget-size">2x1</span><h4>3. Mini Control Pill</h4><p>Ultra-compact floating Play / Pause + Next pill.</p></div>
+        <div class="widget-tile glass"><span class="widget-size">4x1</span><h4>4. Search &amp; Focus Bar</h4><p>Direct Search, Command Palette &amp; Ambient Studio launcher.</p></div>
+        <div class="widget-tile glass"><span class="widget-size">4x2</span><h4>5. Personalized Mood Mixes</h4><p>4 one-tap tailored language &amp; mood pills for your vibe.</p></div>
+        <div class="widget-tile glass"><span class="widget-size">4x2</span><h4>6. Personal Listening Stats</h4><p>Live plays, minutes listened, streak &amp; Top Artist from Room DB.</p></div>
+        <div class="widget-tile glass"><span class="widget-size">4x1</span><h4>7. Ambient Focus Studio</h4><p>1-tap offline Rain, Ocean &amp; Lo-Fi toggles on your home screen.</p></div>
+        <div class="widget-tile glass"><span class="widget-size">4x1</span><h4>8. Quick Actions Dock</h4><p>5 crisp shortcuts: Feed, Search, Library, EQ &amp; Commands.</p></div>
+        <div class="widget-tile glass"><span class="widget-size">2x2</span><h4>9. Jump Back In / Mix</h4><p>Shows your top track &amp; launches instant Surprise Mix.</p></div>
+        <div class="widget-tile glass"><span class="widget-size">4x1</span><h4>10. EQ &amp; Sleep Timer</h4><p>15-Band EQ launcher + 15m / 30m / Off sleep timers.</p></div>
       </div>
     </section>
 
@@ -1026,61 +1107,58 @@
     };
 
     const GALLERY_ITEMS = [
-      { cat: 'themes', title: '2026 Fluid Pebble Glass', desc: 'Organic non-boxy Liquid Glass phone showcase with aurora orbs', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v3-fluid-glass.jpg' },
-      { cat: 'os', title: 'Glass Lab - 710 Features', desc: '500 NEW 2027 + 190 Lab + 20 Real Android OS Integrations', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v3-glass-lab.jpg' },
-      { cat: 'player', title: 'Instant Audio & Video Sync', desc: 'Zero revert lock, multi-client fallback & exact-position resume', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-feat-video-sync.jpg' },
-      { cat: 'feed', title: 'Save, Merge & Sync Playlists', desc: 'Import YouTube & Spotify playlists directly into Library', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-feat-playlists.jpg' },
-      { cat: 'player', title: 'Anti-403 Offline Downloads', desc: '1 MB chunked HTTP Range requests + 4-layer fallback', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-feat-downloads.jpg' },
-      { cat: 'os', title: 'Low-Data HTTP/2 Turbo Engine', desc: '20 MB disk cache, Coil 28% RAM cache & live network monitor', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-feat-network.jpg' },
-      { cat: 'os', title: 'Origin Island & Android OS', desc: 'Quick Settings Tile, App Shortcuts & Vivo Live Capsule', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-feat-android-os.jpg' },
-      { cat: 'player', title: '15-Band EQ & Synced Lyrics', desc: '+9 dB Amplifier, tempo/pitch controls & scaled lyrics', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-feat-eq-lyrics.jpg' },
-      { cat: 'player', title: '3-Phone Liquid Glass Showcase', desc: '15-Band EQ, Player Capsule & Synced Lyrics', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg' },
-      { cat: 'feed', title: 'SkyWave Pure Liquid Glass Home', desc: 'Quick Dial 3x2, Daily Discover, Drive & live New Releases', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-hero.jpg' },
-      { cat: 'themes', title: 'Dynamic Artwork Tinting', desc: 'Adaptive glow blended from active album cover', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-artwork.jpg' },
-      { cat: 'os', title: 'SkyWave Official Banner', desc: 'Origin Island, +9 dB Amplifier & Auto-Updater', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-banner.svg' }
+      { cat: 'themes', title: 'v4.2.0 Crystal Liquid Glass Hero', desc: '3-Phone showcase: Personalized Feed, Crystal Player & 10 Widgets', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-hero.jpg' },
+      { cat: 'os', title: '10 Real Home Screen Widgets', desc: 'Compact, Large, Mini, Search, Moods, Stats, Ambient, Dock, Mix & EQ', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-widgets.jpg' },
+      { cat: 'feed', title: 'Per-User Personalization & Live Stats', desc: 'Dynamic greeting, vibe, Picked For You chips & Room DB analytics', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-personal.jpg' },
+      { cat: 'player', title: '14 Offline Ambient Soundscapes', desc: '48 kHz stereo 192 kbps AAC loops with 3-layer mixer & zero data', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-ambient.jpg' },
+      { cat: 'themes', title: '12 Bundled HD Video Wallpapers', desc: 'Silky optical-blur MP4 loops + 40 curated motion themes (52 total)', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-wallpapers.jpg' },
+      { cat: 'os', title: 'Command Palette & Android Shortcuts', desc: '4 static + 4 dynamic shortcuts, 2 QS tiles & Home Screen pins', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-palette.jpg' },
+      { cat: 'feed', title: 'Balanced Small / Medium / Large UI', desc: 'Consistent phone-sized typography, 20-24dp icons & Search History', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-hierarchy.jpg' },
+      { cat: 'player', title: 'Synced Audio/Video & +9 dB EQ', desc: 'Zero-revert switching, anti-403 downloads & fresh visitorData', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-audio.jpg' },
+      { cat: 'os', title: 'SkyWave v4.2.0 Official Banner', desc: 'Crystal Liquid Glass 2027 edition banner & specs', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-banner.svg' }
     ];
     let currentGallery = [...GALLERY_ITEMS];
     let activeLightboxIdx = 0;
 
     const FEATURE_TABS = {
       audio: {
-        title: 'Resilient Audio & Video Streaming Engine',
-        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg',
+        title: 'Synced Audio/Video, 15-Band EQ & +9 dB Amp',
+        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-audio.jpg',
         bullets: [
-          'Multi-client YouTube InnerTube chain (VISIONOS, ANDROID_VR, ANDROID_MUSIC, TV_EMBED, IOS, MWEB)',
-          'Muxed MP4 priority for instant Video playback with automatic audio fallback',
+          'Multi-client YouTube InnerTube chain with auto visitorData refresh & no-cache probes',
+          'Per-URL header isolation for MergingMediaSource prevents cross-stream 403 errors',
           '+9 dB LoudnessEnhancer amplifier, 15-Band EQ, Bass Boost & Spatial Virtualizer',
-          'Automatic HTTP 403 / 410 expiry detection, cache refresh & exact-position resume'
+          '14 offline 48 kHz stereo Ambient Soundscapes with 3-layer mixer & zero data use'
         ]
       },
       ui: {
-        title: 'Sky Blue Liquid Glass UI & 40+ Live Themes',
-        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-hero.jpg',
+        title: 'Crystal Liquid Glass & Balanced Hierarchy',
+        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-wallpapers.jpg',
         bullets: [
-          'Quick Dial 3x2 grid, Pull-to-Refresh, and 20 language & mood chips with instant 0ms caching',
-          '40 curated Classic & Anime live backgrounds (Naruto, Solo Leveling, JJK, Black Clover, Death Note)',
-          '13 Indian languages instant switching with synced LRCLIB lyrics',
-          'Pure Liquid Glass UI across Auth, Edit Profile, Mini-Player, finger-tracking nav bar & framed cards'
+          '12 bundled silky optical-blur H.264 MP4 video wallpapers + 40 motion themes (52 total)',
+          'Consistent Small / Medium / Large typography & 20-24dp medium icons across screens',
+          'Refined medium Recent Search History rows & personalized Picked For You chips',
+          '13 Indian languages instant switching with synced LRCLIB lyrics'
         ]
       },
       os: {
-        title: 'Native Android 10&ndash;16 OS Media Integration',
-        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-artwork.jpg',
+        title: '10 Widgets, 2 QS Tiles & Command Palette',
+        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-widgets.jpg',
         bullets: [
-          'Immediate stop playback, abandon focus & dismiss notification on swipe from Recent Apps',
-          'Lock Screen MediaStyle controls, Bluetooth/TWS & Car Stereo AVRCP metadata',
-          'Video Picture-in-Picture (PiP) mode when navigating home',
-          'Liquid Glass Home Screen Music Widget with Prev / Play-Pause / Next buttons'
+          '10 real Android Home Screen widgets with 1-tap pinning from Settings -> Widgets Studio',
+          '2 Quick Settings tiles: Play/Pause + Offline Rainy Study Ambient toggle',
+          '4 static + 4 dynamic launcher shortcuts + Home Screen pin creator',
+          'Raycast-style Quick Command Palette & stopOnTaskClear background playback respect'
         ]
       },
       updates: {
-        title: 'Permanent Signing & True In-App Auto-Updater',
-        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-banner.svg',
+        title: 'Per-User Personalization & In-Place Updates',
+        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v42-personal.jpg',
         bullets: [
-          'Downloads APKs directly inside the app with explicit HTTP 301/302 redirect handling',
-          'Archive version verification blocks stale builds and prevents update loops',
+          'Live Room DB listening history analysis powers greeting, vibe & Top Artist share %',
+          'Cold-start widget cache updates all 10 Home Screen widgets immediately',
           'Permanent release keystore (my-upload-key.jks) ensures conflict-free in-place updates',
-          'Only the latest verified release is supported and downloadable'
+          'In-app APK downloader with archive version guard & Supabase app_releases sync'
         ]
       }
     };
