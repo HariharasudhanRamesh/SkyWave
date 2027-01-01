@@ -9,8 +9,13 @@ import com.example.data.local.PreferencesRepository
 import com.example.data.local.SkyWaveDatabase
 import com.example.data.remote.InnerTubeClient
 import com.example.data.remote.LrcLibClient
+import com.example.data.remote.NewPipeBridge
 import com.example.data.remote.SupabaseClient
 import com.example.playback.PlayerController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -58,6 +63,11 @@ class SkyWaveApp : Application() {
             lrcLibClient = lrcLibClient,
             dao = database.skyWaveDao()
         )
+        // Asynchronously fetch remote InnerTube client config & warm NewPipeExtractor without blocking frame 1
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { NewPipeBridge.ensureInitialized(innerTubeClient.okHttpClient) }
+            runCatching { supabaseClient.fetchAppConfigAndApply() }
+        }
     }
 
     override fun onTerminate() {

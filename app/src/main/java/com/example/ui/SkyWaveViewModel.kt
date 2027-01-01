@@ -12,6 +12,7 @@ import com.example.data.StreamDiagnosticsLog
 import com.example.data.local.DownloadedTrackEntity
 import com.example.data.local.PlaylistEntity
 import com.example.data.local.PlaylistTrackEntity
+import com.example.data.local.RecentSearchEntity
 import com.example.data.local.toLikedEntity
 import com.example.data.local.toTrackItem
 import com.example.model.AccentPreset
@@ -24,6 +25,7 @@ import com.example.model.CollectionType
 import com.example.model.DacDriverMode
 import com.example.model.DownloadStatus
 import com.example.model.EqPreset
+import com.example.model.ExploreGenreChip
 import com.example.model.HapticStrength
 import com.example.model.HomeSection
 import com.example.model.IntegrationStatus
@@ -70,11 +72,14 @@ data class FeedState(
 
 data class SearchUiState(
     val query: String = "",
-    val activeFilter: SearchFilter = SearchFilter.ALL,
+    val activeFilter: SearchFilter = SearchFilter.SONGS,
     val suggestions: List<String> = emptyList(),
     val recentSearches: List<String> = emptyList(),
+    val exploreChips: List<ExploreGenreChip> = emptyList(),
     val results: List<TrackItem> = emptyList(),
     val isSearching: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val canLoadMore: Boolean = false,
     val error: String? = null
 )
 
@@ -222,6 +227,9 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     private var cachedAllSections: List<HomeSection> = emptyList()
     private var cachedAllTimestampMs: Long = 0L
     private val moodCache = mutableMapOf<String, List<HomeSection>>()
+    // Per-(normalizedQuery, SearchFilter) active session cache for instant 0ms tab switching
+    private val searchTabCache = mutableMapOf<Pair<String, SearchFilter>, com.example.model.SearchPage>()
+    private var activeContinuationToken: String? = null
 
     init {
         com.example.playback.SkyWaveMediaEngine.isLikedProvider = { id -> id in likedIds.value }
@@ -229,6 +237,17 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
             val current = playerState.value.currentTrack
             if (current != null && current.id == trackId) {
                 toggleLike(current)
+            }
+        }
+        viewModelScope.launch {
+            dao.observeRecentSearches().collect { rows ->
+                _searchState.update { st -> st.copy(recentSearches = rows.map { it.query }) }
+            }
+        }
+        viewModelScope.launch {
+            val dynamicChips = innerTube.fetchMoodsAndGenres()
+            if (dynamicChips.isNotEmpty()) {
+                _searchState.update { st -> st.copy(exploreChips = dynamicChips) }
             }
         }
         viewModelScope.launch {
@@ -374,7 +393,16 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     fun onSearchQueryChange(newQuery: String) {
         _searchState.update { it.copy(query = newQuery, error = null) }
         if (newQuery.isBlank()) {
-            _searchState.update { it.copy(suggestions = emptyList(), results = emptyList(), isSearching = false) }
+            activeContinuationToken = null
+            _searchState.update {
+                it.copy(
+                    suggestions = emptyList(),
+                    results = emptyList(),
+                    isSearching = false,
+                    isLoadingMore = false,
+                    canLoadMore = false
+                )
+            }
             return
         }
         suggestionJob?.cancel()
@@ -388,26 +416,148 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     fun submitSearch(query: String, filter: SearchFilter = _searchState.value.activeFilter) {
         val clean = query.trim()
         if (clean.isEmpty()) return
+        val cacheKey = clean.lowercase() to filter
+
+        // Persist recent search locally in Room DB
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { dao.upsertRecentSearch(RecentSearchEntity(clean, System.currentTimeMillis())) }
+        }
+
+        // Local tab searches on-device audio + offline downloads directly (zero network)
+        if (filter == SearchFilter.LOCAL) {
+            val allLocal = (_localTracks.value + downloads.value.map { it.toTrackItem() }).distinctBy { it.id }
+            val matched = allLocal.filter {
+                it.title.contains(clean, ignoreCase = true) ||
+                    it.artist.contains(clean, ignoreCase = true) ||
+                    it.album.contains(clean, ignoreCase = true)
+            }
+            activeContinuationToken = null
+            _searchState.update {
+                it.copy(
+                    query = clean,
+                    activeFilter = filter,
+                    results = matched,
+                    isSearching = false,
+                    isLoadingMore = false,
+                    canLoadMore = false,
+                    suggestions = emptyList(),
+                    error = if (matched.isEmpty()) "No results found for \"$clean\"" else null
+                )
+            }
+            return
+        }
+
+        // Instant 0ms cache hit when switching back between tabs!
+        val cachedPage = searchTabCache[cacheKey]
+        if (cachedPage != null) {
+            activeContinuationToken = cachedPage.continuationToken
+            _searchState.update {
+                it.copy(
+                    query = clean,
+                    activeFilter = filter,
+                    results = cachedPage.items,
+                    isSearching = false,
+                    isLoadingMore = false,
+                    canLoadMore = !cachedPage.continuationToken.isNullOrBlank(),
+                    suggestions = emptyList(),
+                    error = null
+                )
+            }
+            return
+        }
+
+        activeContinuationToken = null
         _searchState.update { st ->
-            val updatedRecent = (listOf(clean) + st.recentSearches.filterNot { it.equals(clean, ignoreCase = true) }).take(10)
-            st.copy(query = clean, activeFilter = filter, recentSearches = updatedRecent, isSearching = true, suggestions = emptyList(), error = null)
+            st.copy(
+                query = clean,
+                activeFilter = filter,
+                isSearching = true,
+                isLoadingMore = false,
+                canLoadMore = false,
+                suggestions = emptyList(),
+                error = null
+            )
         }
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            innerTube.search(clean, filter)
-                .onSuccess { res -> _searchState.update { it.copy(results = res, isSearching = false, error = null) } }
-                .onFailure { e -> _searchState.update { it.copy(isSearching = false, error = e.message ?: "Search failed.") } }
+            innerTube.searchWithContinuation(clean, filter, continuationToken = null)
+                .onSuccess { page ->
+                    searchTabCache[cacheKey] = page
+                    activeContinuationToken = page.continuationToken
+                    _searchState.update {
+                        it.copy(
+                            results = page.items,
+                            isSearching = false,
+                            canLoadMore = !page.continuationToken.isNullOrBlank(),
+                            error = if (page.items.isEmpty()) "No results found for \"$clean\"" else null
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _searchState.update {
+                        it.copy(
+                            results = emptyList(),
+                            isSearching = false,
+                            canLoadMore = false,
+                            error = e.message ?: "No results found for \"$clean\""
+                        )
+                    }
+                }
+        }
+    }
+
+    fun loadMoreSearchResults() {
+        val st = _searchState.value
+        val token = activeContinuationToken
+        if (token.isNullOrBlank() || st.isSearching || st.isLoadingMore || st.activeFilter == SearchFilter.LOCAL) return
+        val cacheKey = st.query.trim().lowercase() to st.activeFilter
+        _searchState.update { it.copy(isLoadingMore = true) }
+        viewModelScope.launch {
+            innerTube.searchWithContinuation(st.query, st.activeFilter, continuationToken = token)
+                .onSuccess { page ->
+                    val merged = (st.results + page.items).distinctBy { "${it.type}_${it.id}" }
+                    val updatedPage = com.example.model.SearchPage(merged, page.continuationToken)
+                    searchTabCache[cacheKey] = updatedPage
+                    activeContinuationToken = page.continuationToken
+                    _searchState.update {
+                        it.copy(
+                            results = merged,
+                            isLoadingMore = false,
+                            canLoadMore = !page.continuationToken.isNullOrBlank()
+                        )
+                    }
+                }
+                .onFailure {
+                    _searchState.update { it.copy(isLoadingMore = false, canLoadMore = false) }
+                }
+        }
+    }
+
+    fun removeRecentSearch(query: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { dao.deleteRecentSearch(query) }
         }
     }
 
     fun clearRecentSearches() {
-        _searchState.update { it.copy(recentSearches = emptyList()) }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { dao.clearRecentSearches() }
+        }
     }
 
     fun setSearchFilter(filter: SearchFilter) {
         val q = _searchState.value.query
         _searchState.update { it.copy(activeFilter = filter) }
         if (q.isNotBlank()) submitSearch(q, filter)
+    }
+
+    fun openExploreGenreChip(chip: ExploreGenreChip, onOpenedCollection: () -> Unit) {
+        if (!chip.browseId.isNullOrBlank() && chip.browseId != "FEmusic_moods_and_genres") {
+            loadRemoteCollection(chip.browseId, chip.title, "", CollectionType.PLAYLIST)
+            onOpenedCollection()
+        } else {
+            submitSearch(chip.query, SearchFilter.SONGS)
+        }
     }
 
     fun openItemOrCollection(item: TrackItem, contextList: List<TrackItem>, onOpenedCollection: () -> Unit, onStartedPlayback: () -> Unit) {
@@ -422,8 +572,10 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
                 loadRemoteCollection(bId, item.title, item.thumbnailUrl, colType)
                 onOpenedCollection()
             }
-            MediaItemType.SONG, MediaItemType.VIDEO -> {
-                val playableQueue = contextList.filter { it.type == MediaItemType.SONG || it.type == MediaItemType.VIDEO }
+            MediaItemType.SONG, MediaItemType.VIDEO, MediaItemType.PODCAST -> {
+                val playableQueue = contextList.filter {
+                    it.type == MediaItemType.SONG || it.type == MediaItemType.VIDEO || it.type == MediaItemType.PODCAST
+                }
                 playerController.playTrack(item, playableQueue.ifEmpty { listOf(item) }, preferVideo = item.isVideo)
                 onStartedPlayback()
             }

@@ -83,4 +83,17 @@ interface SkyWaveDao {
 
     @Query("DELETE FROM downloaded_tracks WHERE id = :id")
     suspend fun deleteDownload(id: String)
+
+    // Recent Searches
+    @Query("SELECT * FROM recent_searches ORDER BY searchedAt DESC LIMIT 15")
+    fun observeRecentSearches(): Flow<List<RecentSearchEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertRecentSearch(entry: RecentSearchEntity)
+
+    @Query("DELETE FROM recent_searches WHERE query = :query")
+    suspend fun deleteRecentSearch(query: String)
+
+    @Query("DELETE FROM recent_searches")
+    suspend fun clearRecentSearches()
 }

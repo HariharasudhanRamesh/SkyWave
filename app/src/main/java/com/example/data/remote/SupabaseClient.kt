@@ -52,6 +52,28 @@ class SupabaseClient(
         get() = baseUrl.startsWith("https://") && publishableKey.isNotBlank()
 
     /**
+     * Fetches remote InnerTube client configuration from public.app_config (`key = 'innertube_config'`).
+     * Allows updating YouTube client versions, headers, and fallback order without reinstalling the APK.
+     */
+    suspend fun fetchAppConfigAndApply(): Result<Boolean> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+        runCatching {
+            val url = "$baseUrl/rest/v1/app_config?select=value&key=eq.innertube_config&limit=1"
+            val req = baseRequest(url)
+                .header("Cache-Control", "no-cache")
+                .get()
+                .build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                val arr = JSONArray(resp.body?.string().orEmpty())
+                val valueObj = arr.optJSONObject(0)?.optJSONObject("value") ?: return@use false
+                InnerTubeConfig.applyRemoteJson(valueObj)
+                true
+            }
+        }
+    }
+
+    /**
      * Pings Supabase PostgREST to verify database connectivity.
      */
     suspend fun checkHealth(): Result<Boolean> = withContext(Dispatchers.IO) {

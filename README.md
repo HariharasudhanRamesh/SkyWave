@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v2.1.0 — Pure Liquid Glass Music & Video Streaming" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v2.2.0 — Pure Liquid Glass Music & Video Streaming" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v2.1.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.1.0/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v2.2.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.2.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -48,16 +48,15 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in v2.1.0 — Media Volume Control, Video Quality Picker, Voice Search, Song Identifier & App Notifications**
+## 🚀 **What's New in v2.2.0 — 7-Tab YouTube Music Search, Live Charts, NewPipeExtractor v0.27.3, Media3 1.11.2 & Remote Config**
 
 | Feature / Upgrade | Details |
 |---|---|
-| **🔊 In-Player Media Volume Control** | Pure Liquid Glass **Volume pill (`%`)** right inside Now Playing with a real-time `AudioManager.STREAM_MUSIC` slider, Mute/Unmute toggle, and quick `-` / `+` steps. |
-| **🎬 Video Quality Selector (`Auto` – `1080p`)** | Switch live between **`Auto`**, **`360p`**, **`480p`**, **`720p HD`**, and **`1080p Full HD`** directly inside Video Mode while preserving exact playback position (`seekTo`). |
-| **🎙️ Multi-Language Voice Search + Song Identifier** | Speak any song in **12 languages** (`Auto`, Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, Marathi, Gujarati, Punjabi, English) right from Search. Tap the **`GraphicEq` Identify Song** icon beside it for pulsing sonar listening, live lyric matching, and Google Sound Search fallback for instrumentals! |
-| **📲 Working WhatsApp Status & Story Card Sharing** | Fixed silent cancellation when dismissing modal sheets — `ShareCardGenerator` now runs on a persistent background scope with Android 11+ `<queries>` visibility so **`Status`** and **`Share Story Card`** open WhatsApp reliably every time! |
-| **🔔 Full App Notification Hub** | Clean Android notification channels (`skywave_downloads_channel`, `skywave_releases_channel`, `skywave_activity_channel`) delivering live alerts for offline downloads (progress/done/cancelled/failed), brand-new YouTube Music releases, playlist imports, backups, and app updates. |
-| **🧹 Hidden `.trashed-` File Filter** | `LocalAudioScanner` now automatically skips Android MediaStore `.trashed-*` and hidden dot-files so deleted recordings never clutter Library or Now Playing. |
+| **🔎 7-Tab Search & Discovery (`Tracks`, `Videos`, `Local`, `Podcasts`, `Artists`, `Albums`, `Playlists`)** | Full YouTube Music-parity Search with **`TOP SONG` / `TOP VIDEO` / `TOP PODCAST` / `TOP ARTIST` / `TOP ALBUM` / `TOP PLAYLIST`** hero cards, 16:9 video cards with duration badges, circular artist avatars, Room-persisted **Recent Searches** (`X` & `Clear all`), dynamic **Explore Genres & Moods**, **0 ms per-tab caching**, and **InnerTube continuation infinite scrolling**! |
+| **📡 Real-Time YouTube & Charts Sync** | Live InnerTube browse wiring for **`FEmusic_home`**, **`FEmusic_charts`**, **`FEmusic_new_releases`**, and **`FEmusic_moods_and_genres`** using device region/locale (`gl`/`hl`) — new songs, charts, videos & podcasts appear automatically! |
+| **⚙️ NewPipeExtractor `v0.27.3` + Media3 `1.11.2` + Core Desugaring** | Upgraded to **AndroidX Media3 `1.11.2`**, integrated **`NewPipeExtractor v0.27.3`** (`OkHttp` bridge + core library desugaring + Rhino/Media3 ProGuard rules) right inside the multi-client fallback chain alongside `ANDROID_MUSIC` → `ANDROID_VR` → `IOS` → `VISIONOS` → `TV_EMBED` → `MWEB`. |
+| **🛡️ Future-Proof Supabase `app_config`** | Added centralized `InnerTubeConfig` backed by **`public.app_config`** on Supabase — client versions, User-Agents & fallback order can be updated remotely on launch without forcing an APK reinstall! |
+| **💾 Safe Room `MIGRATION_2_3`** | Added `recent_searches` table via non-destructive migration so likes, history, playlists & downloads stay 100% intact across in-place updates. |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -104,25 +103,25 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.1.0/SkyWave.apk)** | `v2.1.0` (`versionCode 210`) • Android 7.0+ • In-Place Update |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.2.0/SkyWave.apk)** | `v2.2.0` (`versionCode 220`) • Android 7.0+ • In-Place Update |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v2.1.0`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v2.2.0`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
 ## 🛡️ **Supported Versions**
 
-Only the **latest release (`2.1.0`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+Only the **latest release (`2.2.0`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `2.1.0` (Latest) | :white_check_mark: | Only supported & downloadable release |
-| `< 2.1.0` (All older versions) | :x: | Retired & removed • Upgrade to `2.1.0` |
+| `2.2.0` (Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 2.2.0` (All older versions) | :x: | Retired & removed • Upgrade to `2.2.0` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting, and **[SUPPORT.md](./SUPPORT.md)** for troubleshooting and help.
 
@@ -159,6 +158,7 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
+- **`v2.2.0`** — Complete 7-tab Search & Discovery (`Tracks`, `Videos`, `Local`, `Podcasts`, `Artists`, `Albums`, `Playlists`) with `TOP ...` hero cards, Room-persisted Recent Searches (`X` & `Clear all`), dynamic Explore Genres & Moods (`FEmusic_moods_and_genres`), `FEmusic_charts` live charts on Home, InnerTube continuation infinite scroll, per-`(query, tab)` instant cache, `NewPipeExtractor v0.27.3` + `Media3 1.11.2` + core desugaring + Rhino/Media3 ProGuard rules, non-destructive Room `MIGRATION_2_3`, and Supabase remote `app_config` (`InnerTubeConfig`).
 - **`v2.1.0`** — Added Now Playing media volume pill (`AudioManager.STREAM_MUSIC` slider + mute/unmute), Video Mode quality picker (`Auto` / `360p` / `480p` / `720p HD` / `1080p Full HD` preserving playback position), multi-language Voice Search (12 languages) & Song Identifier (`GraphicEq` sonar modal + Google Sound Search fallback), fixed WhatsApp Status / Story Card sharing (persistent coroutine scope + Android 11+ `<queries>`), added full App Notification Hub (downloads, new YouTube releases, playlist imports, backups & updates), and filtered Android `.trashed-` local files.
 - **`v2.0.0`** — Added `♪ Best part` smart lyric chorus/hook analyzer in Now Playing, upgraded Wrapped to a 7-slide animated `Your Year in Sound` Story deck with per-user rolling stats + Mute/Unmute + `Share Card + Song` (audio file & playable link) + WhatsApp Status PNG, fixed the `All` chip bug with instant cached mood switching & two-phase feed loading, added Quick Dial 3×2 grid, Pull-to-Refresh, 10+ new remote shelves (including live YouTube Music `FEmusic_new_releases`), and upgraded the entire app to **Pure Liquid Glass**.
 - **`v1.9.0`** — Finger-tracking iridescent Liquid Glass droplet bottom bar pill (live horizontal drag + snap), full Audio/Video download manager with instant OkHttp Cancel + Active Downloads section + Delete controls, 3D interactive SkyWave Wrapped cards with #1 song auto-play & Spotify-style 1080×1920 WhatsApp Status PNG sharing (also available on every song), persistent custom user avatar photo in Home top-right header & Profile sheet, faster animations, and expanded full Hot Features update popup.

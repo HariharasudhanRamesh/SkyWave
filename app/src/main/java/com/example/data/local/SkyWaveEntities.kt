@@ -70,6 +70,12 @@ data class DownloadedTrackEntity(
     val downloadedAt: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "recent_searches")
+data class RecentSearchEntity(
+    @PrimaryKey val query: String,
+    val searchedAt: Long = System.currentTimeMillis()
+)
+
 fun LikedTrackEntity.toTrackItem() = TrackItem(
     id = id, title = title, artist = artist, album = album,
     thumbnailUrl = thumbnailUrl, durationSec = durationSec, isVideo = isVideo,

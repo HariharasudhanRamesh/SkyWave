@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,32 +37,41 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NorthWest
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,8 +94,12 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.model.DEFAULT_MOOD_CATEGORIES
+import com.example.model.ExploreGenreChip
+import com.example.model.MediaItemType
 import com.example.model.SearchFilter
 import com.example.model.TrackItem
+import com.example.model.formatDuration
+import com.example.ui.components.ArtworkImage
 import com.example.ui.components.GlassFilterChip
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.TrackRowItem
@@ -115,16 +129,22 @@ fun SearchScreen(
     activeFilter: SearchFilter,
     suggestions: List<String>,
     recentSearches: List<String> = emptyList(),
+    exploreChips: List<ExploreGenreChip> = emptyList(),
     results: List<TrackItem>,
     isSearching: Boolean,
+    isLoadingMore: Boolean = false,
+    canLoadMore: Boolean = false,
     errorMessage: String?,
     currentTrackId: String?,
     isPlaying: Boolean,
     bottomPadding: PaddingValues,
     onQueryChange: (String) -> Unit,
     onSearchSubmit: (String) -> Unit,
+    onRemoveRecentSearch: (String) -> Unit = {},
     onClearRecentSearches: () -> Unit = {},
     onFilterChange: (SearchFilter) -> Unit,
+    onLoadMore: () -> Unit = {},
+    onExploreChipClick: (ExploreGenreChip) -> Unit = { onSearchSubmit(it.query) },
     onItemClick: (TrackItem, List<TrackItem>) -> Unit,
     onItemMoreClick: (TrackItem) -> Unit,
     modifier: Modifier = Modifier
@@ -133,6 +153,7 @@ fun SearchScreen(
     val glass = LocalSkyWaveGlass.current
     val strings = LocalSkyWaveStrings.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val listState = rememberLazyListState()
 
     var selectedVoiceLang by remember { mutableStateOf(VOICE_LANGUAGES.first()) }
     var showVoiceDialog by remember { mutableStateOf(false) }
@@ -141,6 +162,19 @@ fun SearchScreen(
     var identifyStatus by remember { mutableStateOf("Tap Start to listen to a playing song or sing lyrics") }
     var isListeningIdentify by remember { mutableStateOf(false) }
     var speechRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+
+    // Infinite scroll trigger when user scrolls within 3 items of the end
+    val shouldLoadMore by remember(canLoadMore, isLoadingMore, isSearching, results.size) {
+        derivedStateOf {
+            if (!canLoadMore || isLoadingMore || isSearching || results.isEmpty()) return@derivedStateOf false
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val totalItems = listState.layoutInfo.totalItemsCount
+            totalItems > 0 && lastVisible >= totalItems - 3
+        }
+    }
+    LaunchedEffect(shouldLoadMore) {
+        if (shouldLoadMore) onLoadMore()
+    }
 
     val voiceSearchLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -232,25 +266,21 @@ fun SearchScreen(
     val recordAudioPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
-            startIdentifyListening()
-        } else {
-            identifyStatus = "Microphone permission is required to listen and identify songs."
-        }
+        if (granted) startIdentifyListening()
+        else identifyStatus = "Microphone permission is required to listen and identify songs."
     }
 
     DisposableEffect(Unit) {
-        onDispose {
-            runCatching { speechRecognizer?.destroy() }
-        }
+        onDispose { runCatching { speechRecognizer?.destroy() } }
     }
 
     Column(modifier = modifier.fillMaxSize()) {
+        // Header + Top Search Bar (Back arrow / Search icon | Input | Clear | Mic | Identify Song)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = strings.search,
@@ -260,9 +290,22 @@ fun SearchScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text(strings.searchPlaceholder) },
+                placeholder = { Text("Search YouTube Music…", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
-                    Icon(Icons.Filled.Search, contentDescription = null, tint = glass.accent)
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = {
+                            keyboard?.hide()
+                            onQueryChange("")
+                        }) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = glass.accentBright
+                            )
+                        }
+                    } else {
+                        Icon(Icons.Filled.Search, contentDescription = null, tint = glass.accent)
+                    }
                 },
                 trailingIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -295,11 +338,8 @@ fun SearchScreen(
                                     context,
                                     Manifest.permission.RECORD_AUDIO
                                 ) == PackageManager.PERMISSION_GRANTED
-                                if (hasPerm) {
-                                    startIdentifyListening()
-                                } else {
-                                    recordAudioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                }
+                                if (hasPerm) startIdentifyListening()
+                                else recordAudioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
                             },
                             modifier = Modifier.testTag("identify_song_button")
                         ) {
@@ -331,7 +371,7 @@ fun SearchScreen(
             )
         }
 
-        // Filter Chips
+        // Exact 7 Horizontal Scrollable Filter Tabs: Tracks | Videos | Local | Podcasts | Artists | Albums | Playlists
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -348,6 +388,7 @@ fun SearchScreen(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 12.dp,
@@ -355,58 +396,96 @@ fun SearchScreen(
                 top = 4.dp,
                 bottom = bottomPadding.calculateBottomPadding() + 24.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Autocomplete suggestions when typing
+            // Autocomplete live suggestions while typing
             if (suggestions.isNotEmpty() && results.isEmpty() && !isSearching) {
-                items(suggestions) { s ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable {
-                                keyboard?.hide()
-                                onSearchSubmit(s)
-                            }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                item {
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        shape = RoundedCornerShape(22.dp)
                     ) {
-                        Icon(Icons.Filled.Search, contentDescription = null, tint = glass.accent, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = s,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(Icons.Filled.NorthWest, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                            suggestions.forEachIndexed { idx, s ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clickable {
+                                            keyboard?.hide()
+                                            onSearchSubmit(s)
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Filled.Search, contentDescription = null, tint = glass.accent, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        text = s,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Icon(Icons.Filled.NorthWest, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                }
+                                if (idx < suggestions.lastIndex) {
+                                    HorizontalDivider(
+                                        color = glass.glassBorder.copy(alpha = 0.25f),
+                                        modifier = Modifier.padding(horizontal = 14.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            // Loading
+            // Loading state
             if (isSearching) {
                 item {
-                    Box(modifier = Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = glass.accent)
+                    Box(modifier = Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = glass.accentBright)
                     }
                 }
             }
 
-            // Error message
-            if (errorMessage != null && !isSearching && results.isEmpty()) {
+            // Empty / Error state
+            if (!isSearching && results.isEmpty() && errorMessage != null && query.isNotBlank()) {
                 item {
-                    Text(
-                        text = errorMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        shape = RoundedCornerShape(22.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Filled.Search, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(32.dp))
+                            Text(
+                                text = errorMessage,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = if (activeFilter == SearchFilter.LOCAL) {
+                                    "Try checking your linked local folder or offline downloads."
+                                } else {
+                                    "Try another tab or keyword."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
             }
 
-            // Idle State: Recent Searches (capped at 10) + 2-Column Sky-Tinted Mood Browse Grid
+            // Pre-Search State: Room-persisted Recent Searches + Explore Genres & Moods chip grid
             if (query.isBlank() && results.isEmpty() && !isSearching) {
                 if (recentSearches.isNotEmpty()) {
                     item {
@@ -415,25 +494,56 @@ fun SearchScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Filled.History, contentDescription = null, tint = glass.accent, modifier = Modifier.size(16.dp))
-                                    Text("Recent Searches", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                                }
+                                Text(
+                                    text = "Recent searches",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
                                 TextButton(onClick = onClearRecentSearches) {
-                                    Text("Clear", color = glass.accent)
+                                    Text("Clear all", color = glass.accentBright, fontWeight = FontWeight.SemiBold)
                                 }
                             }
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(recentSearches.take(10)) { q ->
-                                    GlassFilterChip(
-                                        label = q,
-                                        selected = false,
-                                        onClick = { onSearchSubmit(q) }
-                                    )
+                            LiquidGlassCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(22.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                    recentSearches.take(10).forEachIndexed { idx, q ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    keyboard?.hide()
+                                                    onSearchSubmit(q)
+                                                }
+                                                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Filled.History, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(12.dp))
+                                            Text(
+                                                text = q,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.weight(1f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            IconButton(onClick = { onRemoveRecentSearch(q) }) {
+                                                Icon(Icons.Filled.Close, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                            }
+                                        }
+                                        if (idx < recentSearches.take(10).lastIndex) {
+                                            HorizontalDivider(
+                                                color = glass.glassBorder.copy(alpha = 0.25f),
+                                                modifier = Modifier.padding(horizontal = 14.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -442,24 +552,34 @@ fun SearchScreen(
 
                 item {
                     Text(
-                        text = "Browse Moods & Genres",
+                        text = "Explore genres & moods",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
 
-                items(DEFAULT_MOOD_CATEGORIES.chunked(2)) { rowItems ->
+                val mergedChips = buildList {
+                    DEFAULT_MOOD_CATEGORIES.forEach { cat ->
+                        add(ExploreGenreChip(cat.title, cat.query, null, null, cat.accentHex))
+                    }
+                    exploreChips.forEach { remote ->
+                        if (none { it.title.equals(remote.title, ignoreCase = true) }) {
+                            add(remote)
+                        }
+                    }
+                }
+                items(mergedChips.chunked(2)) { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        rowItems.forEach { cat ->
-                            val tileColor = Color(cat.accentHex)
+                        rowItems.forEach { chip ->
+                            val tileColor = Color(chip.accentHex)
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(78.dp)
+                                    .height(74.dp)
                                     .clip(RoundedCornerShape(20.dp))
                                     .background(
                                         Brush.linearGradient(
@@ -469,15 +589,15 @@ fun SearchScreen(
                                             )
                                         )
                                     )
-                                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
+                                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(20.dp))
                                     .clickable {
                                         keyboard?.hide()
-                                        onSearchSubmit(cat.query)
+                                        onExploreChipClick(chip)
                                     }
                                     .padding(14.dp)
                             ) {
                                 Text(
-                                    text = cat.title,
+                                    text = chip.title,
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                     color = Color.White,
                                     maxLines = 1,
@@ -488,7 +608,7 @@ fun SearchScreen(
                                     imageVector = Icons.Filled.MusicNote,
                                     contentDescription = null,
                                     tint = Color.White.copy(alpha = 0.38f),
-                                    modifier = Modifier.size(28.dp).align(Alignment.BottomEnd)
+                                    modifier = Modifier.size(26.dp).align(Alignment.BottomEnd)
                                 )
                             }
                         }
@@ -497,23 +617,68 @@ fun SearchScreen(
                 }
             }
 
-            // Live Search Results inside frosted glass card grouping
-            if (results.isNotEmpty()) {
-                item {
-                    LiquidGlassCard(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                        shape = RoundedCornerShape(24.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                            results.forEach { item ->
-                                TrackRowItem(
-                                    track = item,
-                                    isCurrent = item.id == currentTrackId,
-                                    isPlaying = isPlaying,
-                                    onClick = { onItemClick(item, results) },
-                                    onMoreClick = { onItemMoreClick(item) }
-                                )
+            // Active Results: Highlighted "TOP ..." Hero Card + Remaining List
+            if (results.isNotEmpty() && !isSearching) {
+                val topResult = results.first()
+                val restResults = results.drop(1)
+
+                if (activeFilter != SearchFilter.LOCAL) {
+                    item(key = "top_hero_${activeFilter.name}_${topResult.id}") {
+                        TopResultHeroCard(
+                            item = topResult,
+                            badge = activeFilter.heroBadge,
+                            isCurrent = topResult.id == currentTrackId,
+                            isPlaying = isPlaying,
+                            onClick = { onItemClick(topResult, results) },
+                            onMoreClick = { onItemMoreClick(topResult) }
+                        )
+                    }
+                }
+
+                val listToShow = if (activeFilter == SearchFilter.LOCAL) results else restResults
+                if (listToShow.isNotEmpty()) {
+                    if (activeFilter == SearchFilter.VIDEOS) {
+                        items(listToShow, key = { "vid_${it.id}" }) { vid ->
+                            VideoSearchRowCard(
+                                video = vid,
+                                isCurrent = vid.id == currentTrackId,
+                                onClick = { onItemClick(vid, results) },
+                                onMoreClick = { onItemMoreClick(vid) }
+                            )
+                        }
+                    } else {
+                        item {
+                            LiquidGlassCard(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                shape = RoundedCornerShape(24.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                    listToShow.forEach { item ->
+                                        TrackRowItem(
+                                            track = item,
+                                            isCurrent = item.id == currentTrackId,
+                                            isPlaying = isPlaying,
+                                            onClick = { onItemClick(item, results) },
+                                            onMoreClick = { onItemMoreClick(item) }
+                                        )
+                                    }
+                                }
                             }
+                        }
+                    }
+                }
+
+                if (isLoadingMore) {
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                color = glass.accentBright,
+                                modifier = Modifier.size(28.dp),
+                                strokeWidth = 2.5.dp
+                            )
                         }
                     }
                 }
@@ -605,10 +770,7 @@ fun SearchScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier.size(116.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(modifier = Modifier.size(116.dp), contentAlignment = Alignment.Center) {
                         Box(
                             modifier = Modifier
                                 .size(96.dp)
@@ -632,12 +794,7 @@ fun SearchScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                Icons.Filled.GraphicEq,
-                                contentDescription = "Listen",
-                                tint = Color(0xFF021626),
-                                modifier = Modifier.size(32.dp)
-                            )
+                            Icon(Icons.Filled.GraphicEq, contentDescription = "Listen", tint = Color(0xFF021626), modifier = Modifier.size(32.dp))
                         }
                     }
                     Text(
@@ -715,5 +872,232 @@ fun SearchScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun TopResultHeroCard(
+    item: TrackItem,
+    badge: String,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    onClick: () -> Unit,
+    onMoreClick: () -> Unit
+) {
+    val glass = LocalSkyWaveGlass.current
+    val isArtist = item.type == MediaItemType.ARTIST
+    val isVideo = item.type == MediaItemType.VIDEO || item.isVideo
+    val isPlayable = item.type == MediaItemType.SONG || item.type == MediaItemType.VIDEO || item.type == MediaItemType.PODCAST
+
+    LiquidGlassCard(
+        strong = true,
+        shape = RoundedCornerShape(26.dp),
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp)
+            .testTag("search_top_hero_card")
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = glass.accent.copy(alpha = 0.24f),
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = glass.accentBright,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+                IconButton(onClick = onMoreClick, modifier = Modifier.size(30.dp)) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                }
+            }
+
+            if (isVideo) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(18.dp))
+                ) {
+                    ArtworkImage(
+                        url = item.highResThumbnail,
+                        contentDescription = item.title,
+                        modifier = Modifier.fillMaxSize(),
+                        shape = RoundedCornerShape(18.dp)
+                    )
+                    if (item.durationSec > 0L) {
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.78f),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                        ) {
+                            Text(
+                                text = formatDuration(item.durationSec),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF0EA5E9).copy(alpha = 0.92f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = "Play video", tint = Color(0xFF021626), modifier = Modifier.size(32.dp))
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                if (!isVideo) {
+                    ArtworkImage(
+                        url = item.highResThumbnail,
+                        contentDescription = item.title,
+                        modifier = Modifier.size(74.dp),
+                        shape = if (isArtist) CircleShape else RoundedCornerShape(16.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        color = if (isCurrent) glass.accentBright else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = item.subtitle.ifBlank { item.displaySubtitle },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (item.views.isNotBlank() && !item.subtitle.contains(item.views, ignoreCase = true)) {
+                        Text(
+                            text = item.views,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = glass.accentBright,
+                            maxLines = 1
+                        )
+                    }
+                }
+                if (isPlayable && !isVideo) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(glass.accentBright, glass.accent)))
+                            .clickable(onClick = onClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = "Play",
+                            tint = Color(0xFF021626),
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                } else if (!isPlayable) {
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = "Open",
+                        tint = glass.accentBright,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoSearchRowCard(
+    video: TrackItem,
+    isCurrent: Boolean,
+    onClick: () -> Unit,
+    onMoreClick: () -> Unit
+) {
+    val glass = LocalSkyWaveGlass.current
+    LiquidGlassCard(
+        shape = RoundedCornerShape(18.dp),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(136.dp)
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(12.dp))
+            ) {
+                ArtworkImage(
+                    url = video.highResThumbnail,
+                    contentDescription = video.title,
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                if (video.durationSec > 0L) {
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.78f),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
+                    ) {
+                        Text(
+                            text = formatDuration(video.durationSec),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = video.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = if (isCurrent) glass.accentBright else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = video.artist.ifBlank { video.subtitle },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (video.views.isNotBlank()) {
+                    Text(
+                        text = video.views,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = glass.accentBright.copy(alpha = 0.85f),
+                        maxLines = 1
+                    )
+                }
+            }
+            IconButton(onClick = onMoreClick) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }

@@ -366,6 +366,10 @@ class SkyWavePlaybackService : MediaSessionService() {
                         delegateProvider.handleCustomCommand(session, action, extras)
                     }.getOrDefault(false)
                 }
+
+                override fun getNotificationChannelInfo(): MediaNotification.Provider.NotificationChannelInfo {
+                    return delegateProvider.notificationChannelInfo
+                }
             }
 
             setMediaNotificationProvider(enrichedProvider)

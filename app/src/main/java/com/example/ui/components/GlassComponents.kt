@@ -362,6 +362,7 @@ fun TrackRowItem(
                     track.type == MediaItemType.ALBUM -> "Album • "
                     track.type == MediaItemType.PLAYLIST -> "Playlist • "
                     track.type == MediaItemType.ARTIST -> "Artist • "
+                    track.type == MediaItemType.PODCAST -> "Podcast • "
                     track.isVideo -> "Video • "
                     else -> ""
                 }

@@ -3,6 +3,7 @@ package com.example.model
 enum class MediaItemType {
     SONG,
     VIDEO,
+    PODCAST,
     ALBUM,
     PLAYLIST,
     ARTIST
@@ -53,14 +54,28 @@ data class HomeSection(
     val isGridStyle: Boolean = false
 )
 
-enum class SearchFilter(val label: String, val params: String?) {
-    ALL("All", null),
-    SONGS("Songs", "EgWKAQIIAWoKEAMQBBAJEAoQBQ%3D%3D"),
-    VIDEOS("Videos", "EgWKAQIQAWoKEAMQBBAJEAoQBQ%3D%3D"),
-    ALBUMS("Albums", "EgWKAQIYAWoKEAMQBBAJEAoQBQ%3D%3D"),
-    ARTISTS("Artists", "EgWKAQIgAWoKEAMQBBAJEAoQBQ%3D%3D"),
-    PLAYLISTS("Playlists", "EgeKAQQoAEABagoQAxAEEAkQChAF")
+enum class SearchFilter(val label: String, val params: String?, val heroBadge: String) {
+    SONGS("Tracks", "EgWKAQIIAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP SONG"),
+    VIDEOS("Videos", "EgWKAQIQAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP VIDEO"),
+    LOCAL("Local", null, "LOCAL"),
+    PODCASTS("Podcasts", "EgWKAQJQAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP PODCAST"),
+    ARTISTS("Artists", "EgWKAQIgAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP ARTIST"),
+    ALBUMS("Albums", "EgWKAQIYAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP ALBUM"),
+    PLAYLISTS("Playlists", "EgeKAQQoAEABagoQAxAEEAkQChAF", "TOP PLAYLIST")
 }
+
+data class SearchPage(
+    val items: List<TrackItem>,
+    val continuationToken: String? = null
+)
+
+data class ExploreGenreChip(
+    val title: String,
+    val query: String,
+    val browseId: String? = null,
+    val params: String? = null,
+    val accentHex: Long = 0xFF38BDF8
+)
 
 enum class CollectionType {
     ALBUM,
@@ -451,18 +466,21 @@ data class MoodCategory(
 )
 
 val DEFAULT_MOOD_CATEGORIES = listOf(
-    MoodCategory("Trending", "top music hits 2025", 0xFF38BDF8),
-    MoodCategory("Tamil Hits", "latest tamil hit songs", 0xFF0EA5E9),
-    MoodCategory("Chill & Lo-Fi", "chill lofi beats relax", 0xFF22D3EE),
-    MoodCategory("Workout", "workout gym pump music", 0xFF0284C7),
-    MoodCategory("Focus", "deep focus instrumental study", 0xFF60A5FA),
-    MoodCategory("Night Drive", "synthwave night drive music", 0xFF0369A1),
-    MoodCategory("Party", "dance party club hits", 0xFF38BDF8),
-    MoodCategory("Acoustic", "unplugged acoustic covers", 0xFF7DD3FC),
-    MoodCategory("Bollywood", "latest hindi hits", 0xFF0EA5E9),
-    MoodCategory("K-Pop", "kpop top hits official mv", 0xFF22D3EE),
+    MoodCategory("Pop", "top pop hit songs", 0xFF38BDF8),
+    MoodCategory("Rock", "rock anthems classic modern hits", 0xFF0EA5E9),
     MoodCategory("Hip-Hop", "hip hop rap hits", 0xFF0284C7),
-    MoodCategory("Classical", "modern piano classical", 0xFF60A5FA)
+    MoodCategory("Lo-Fi", "chill lofi beats relax", 0xFF22D3EE),
+    MoodCategory("Electronic", "electronic edm festival hits", 0xFF06B6D4),
+    MoodCategory("Indie", "indie alternative fresh songs", 0xFF60A5FA),
+    MoodCategory("R&B", "rnb soul smooth songs", 0xFF818CF8),
+    MoodCategory("Bollywood", "latest hindi bollywood hits", 0xFF0EA5E9),
+    MoodCategory("Jazz", "smooth jazz instrumental lounge", 0xFF38BDF8),
+    MoodCategory("Metal", "heavy metal rock workout hits", 0xFF334155),
+    MoodCategory("Acoustic", "unplugged acoustic covers", 0xFF7DD3FC),
+    MoodCategory("Chill", "chill vibes relax music", 0xFF22D3EE),
+    MoodCategory("Anime", "anime ost openings jpop hits", 0xFFA78BFA),
+    MoodCategory("Classical", "modern piano classical", 0xFF60A5FA),
+    MoodCategory("Synthwave", "synthwave retro night drive", 0xFF0369A1)
 )
 
 val BUILT_IN_EQ_PRESETS = listOf(

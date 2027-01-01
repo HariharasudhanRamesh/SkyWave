@@ -472,16 +472,24 @@ fun SkyWaveAppRoot(
                                 activeFilter = searchState.activeFilter,
                                 suggestions = searchState.suggestions,
                                 recentSearches = searchState.recentSearches,
+                                exploreChips = searchState.exploreChips,
                                 results = searchState.results,
                                 isSearching = searchState.isSearching,
+                                isLoadingMore = searchState.isLoadingMore,
+                                canLoadMore = searchState.canLoadMore,
                                 errorMessage = searchState.error,
                                 currentTrackId = playerState.currentTrack?.id,
                                 isPlaying = playerState.isPlaying,
                                 bottomPadding = bottomOverlayPadding,
                                 onQueryChange = { viewModel.onSearchQueryChange(it) },
                                 onSearchSubmit = { viewModel.submitSearch(it) },
+                                onRemoveRecentSearch = { viewModel.removeRecentSearch(it) },
                                 onClearRecentSearches = { viewModel.clearRecentSearches() },
                                 onFilterChange = { viewModel.setSearchFilter(it) },
+                                onLoadMore = { viewModel.loadMoreSearchResults() },
+                                onExploreChipClick = { chip ->
+                                    viewModel.openExploreGenreChip(chip) { showCollection = true }
+                                },
                                 onItemClick = { item, list ->
                                     viewModel.openItemOrCollection(
                                         item = item,

@@ -3,9 +3,11 @@ package com.example.data.remote
 import com.example.model.AudioQuality
 import com.example.model.CollectionDetail
 import com.example.model.CollectionType
+import com.example.model.ExploreGenreChip
 import com.example.model.HomeSection
 import com.example.model.MediaItemType
 import com.example.model.SearchFilter
+import com.example.model.SearchPage
 import com.example.model.SourceHealth
 import com.example.model.StreamFormat
 import com.example.model.StreamResult
@@ -46,11 +48,14 @@ class InnerTubeClient(
     @Volatile
     private var cachedVisitorData: String? = null
 
-    private fun webRemixContext(hl: String = "en", gl: String = "IN"): JSONObject = JSONObject().apply {
+    private fun webRemixContext(
+        hl: String = InnerTubeConfig.languageCode,
+        gl: String = InnerTubeConfig.regionCode
+    ): JSONObject = JSONObject().apply {
         put("context", JSONObject().apply {
             put("client", JSONObject().apply {
                 put("clientName", "WEB_REMIX")
-                put("clientVersion", "1.20250115.01.00")
+                put("clientVersion", InnerTubeConfig.webRemixVersion)
                 put("hl", hl)
                 put("gl", gl)
                 cachedVisitorData?.let { put("visitorData", it) }
@@ -184,6 +189,11 @@ class InnerTubeClient(
                         val json = postJson("$baseMusicUrl/browse?prettyPrint=false", payload)
                         if (json != null) parseBrowseSections(json) else emptyList()
                     }
+                    val chartsJob = async {
+                        val chartPayload = webRemixContext().apply { put("browseId", "FEmusic_charts") }
+                        val chartJson = postJson("$baseMusicUrl/browse?prettyPrint=false", chartPayload)
+                        if (chartJson != null) parseBrowseSections(chartJson) else emptyList()
+                    }
                     val newReleasesJob = async {
                         val nrPayload = webRemixContext().apply { put("browseId", "FEmusic_new_releases") }
                         val nrJson = postJson("$baseMusicUrl/browse?prettyPrint=false", nrPayload)
@@ -201,6 +211,7 @@ class InnerTubeClient(
                     val tamilJob = async { safeSongs("latest tamil hit songs $year anirudh ar rahman", "latest tamil hits") }
 
                     val baseSections = browseJob.await()
+                    val chartSections = chartsJob.await()
                     val newReleases = newReleasesJob.await()
                     val recommended = recommendedJob.await()
                     val indiaHits = indiaHitsJob.await()
@@ -227,6 +238,16 @@ class InnerTubeClient(
                                 )
                             )
                         }
+                        if (chartSections.isNotEmpty()) {
+                            chartSections.take(2).forEachIndexed { idx, cs ->
+                                add(
+                                    cs.copy(
+                                        id = "live_chart_$idx",
+                                        subtitle = cs.subtitle.ifBlank { "Live YouTube Music Charts (${InnerTubeConfig.regionCode})" }
+                                    )
+                                )
+                            }
+                        }
                         if (indiaHits.isNotEmpty()) {
                             add(HomeSection("indias_biggest_hits", "India's Biggest Hits", "Trending right now", indiaHits))
                         }
@@ -234,7 +255,7 @@ class InnerTubeClient(
                             add(HomeSection("tamil_mix", "Tamil Songs Mix", "Kollywood hits, Anirudh & AR Rahman", tamil))
                         }
                         if (baseSections.isNotEmpty()) {
-                            addAll(baseSections.take(3))
+                            addAll(baseSections.take(4))
                         }
                     }.also { if (it.isEmpty()) error("Unable to reach music catalog. Check your internet.") }
                 }
@@ -386,27 +407,109 @@ class InnerTubeClient(
         }
     }
 
-    suspend fun search(query: String, filter: SearchFilter = SearchFilter.ALL): Result<List<TrackItem>> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val clean = query.trim()
-                if (clean.isEmpty()) return@runCatching emptyList()
-                val payload = webRemixContext().apply {
+    suspend fun search(query: String, filter: SearchFilter = SearchFilter.SONGS): Result<List<TrackItem>> =
+        searchWithContinuation(query, filter, continuationToken = null).map { it.items }
+
+    /**
+     * Live YouTube Music search supporting all 7 tabs + InnerTube continuation tokens for infinite scrolling.
+     */
+    suspend fun searchWithContinuation(
+        query: String,
+        filter: SearchFilter = SearchFilter.SONGS,
+        continuationToken: String? = null
+    ): Result<SearchPage> = withContext(Dispatchers.IO) {
+        runCatching {
+            val clean = query.trim()
+            if (clean.isEmpty() && continuationToken.isNullOrBlank()) return@runCatching SearchPage(emptyList())
+            if (filter == SearchFilter.LOCAL) return@runCatching SearchPage(emptyList())
+
+            ensureVisitorData()
+            val url = if (!continuationToken.isNullOrBlank()) {
+                "$baseMusicUrl/search?prettyPrint=false&continuation=${encodeQuery(continuationToken)}"
+            } else {
+                "$baseMusicUrl/search?prettyPrint=false"
+            }
+            val payload = webRemixContext().apply {
+                if (continuationToken.isNullOrBlank()) {
                     put("query", clean)
                     if (!filter.params.isNullOrBlank()) {
                         put("params", filter.params.replace("%3D", "="))
                     }
-                }
-                val json = postJson("$baseMusicUrl/search?prettyPrint=false", payload)
-                val ytResults = if (json != null) parseSearchResults(json, filter) else emptyList()
-                if (ytResults.isNotEmpty()) {
-                    ytResults
                 } else {
+                    put("continuation", continuationToken)
+                }
+            }
+            val json = postJson(url, payload)
+            val ytResults = if (json != null) parseSearchResults(json, filter) else emptyList()
+            val nextToken = if (json != null) extractContinuationToken(json) else null
+            if (ytResults.isNotEmpty() || !continuationToken.isNullOrBlank()) {
+                SearchPage(items = ytResults, continuationToken = nextToken)
+            } else {
+                if (filter == SearchFilter.SONGS) {
                     val saavn = searchSaavnTracks(clean)
-                    if (saavn.isNotEmpty()) saavn else error("No results found for \"$clean\"")
+                    if (saavn.isNotEmpty()) SearchPage(items = saavn, continuationToken = null)
+                    else error("No results found for \"$clean\"")
+                } else {
+                    error("No results found for \"$clean\"")
                 }
             }
         }
+    }
+
+    /**
+     * Fetches dynamic Explore Moods & Genres directly from YouTube Music `FEmusic_moods_and_genres`.
+     */
+    suspend fun fetchMoodsAndGenres(): List<ExploreGenreChip> = withContext(Dispatchers.IO) {
+        runCatching {
+            ensureVisitorData()
+            val payload = webRemixContext().apply { put("browseId", "FEmusic_moods_and_genres") }
+            val json = postJson("$baseMusicUrl/browse?prettyPrint=false", payload) ?: return@runCatching emptyList()
+            val out = mutableListOf<ExploreGenreChip>()
+            collectNavigationButtons(json, out)
+            out.distinctBy { it.title.lowercase() }.take(24)
+        }.getOrDefault(emptyList())
+    }
+
+    private fun collectNavigationButtons(node: Any?, out: MutableList<ExploreGenreChip>) {
+        when (node) {
+            is JSONObject -> {
+                node.optJSONObject("musicNavigationButtonRenderer")?.let { btn ->
+                    val label = extractRunsText(btn.optJSONObject("buttonText")).trim()
+                    val browse = btn.optJSONObject("clickCommand")?.optJSONObject("browseEndpoint")
+                    val browseId = browse?.optString("browseId")?.takeIf { it.isNotBlank() }
+                    val params = browse?.optString("params")?.takeIf { it.isNotBlank() }
+                    val stripe = btn.optJSONObject("solid")?.optLong("leftStripeColor", 0L) ?: 0L
+                    val colorHex = if (stripe != 0L) (stripe or 0xFF000000L) else 0xFF38BDF8
+                    if (label.isNotBlank() && browseId != null) {
+                        out.add(ExploreGenreChip(label, label, browseId, params, colorHex))
+                    }
+                    return
+                }
+                val keys = node.keys()
+                while (keys.hasNext()) collectNavigationButtons(node.opt(keys.next()), out)
+            }
+            is JSONArray -> for (i in 0 until node.length()) collectNavigationButtons(node.opt(i), out)
+        }
+    }
+
+    private fun extractContinuationToken(node: Any?): String? {
+        when (node) {
+            is JSONObject -> {
+                node.optJSONObject("nextContinuationData")?.optString("continuation")?.takeIf { it.isNotBlank() }?.let { return it }
+                node.optJSONObject("continuationCommand")?.optString("token")?.takeIf { it.isNotBlank() }?.let { return it }
+                val keys = node.keys()
+                while (keys.hasNext()) {
+                    extractContinuationToken(node.opt(keys.next()))?.let { return it }
+                }
+            }
+            is JSONArray -> {
+                for (i in 0 until node.length()) {
+                    extractContinuationToken(node.opt(i))?.let { return it }
+                }
+            }
+        }
+        return null
+    }
 
     suspend fun fetchSuggestions(query: String): List<String> = withContext(Dispatchers.IO) {
         val clean = query.trim()
@@ -607,6 +710,20 @@ class InnerTubeClient(
                 }
             }
 
+            // NewPipeExtractor v0.27.3 live signature-deciphering fallback
+            if ((preferVideo && bestVideo == null) || bestAudio == null) {
+                val npRes = NewPipeBridge.extractStreams(okHttpClient, videoId, audioQuality, videoQuality, titleHint)
+                if (npRes != null) {
+                    npRes.audioStream?.let { fallbackAudios.add(it) }
+                    bestVideo = bestVideo ?: npRes.videoStream
+                    durationSec = maxOf(durationSec, npRes.durationSec)
+                    if (bestAudio == null && npRes.audioStream != null) {
+                        bestAudio = npRes.audioStream
+                        resolvedSource = npRes.sourceClient
+                    }
+                }
+            }
+
             // Piped mirrors fallback
             if (!tryPipedFirst && ((preferVideo && bestVideo == null) || bestAudio == null)) {
                 val pipedRes = queryPipedMirrors(videoId, audioQuality, videoQuality, titleHint)
@@ -780,7 +897,15 @@ class InnerTubeClient(
             )
         )
 
-        for (spec in clients) {
+        val ordered = InnerTubeConfig.clientOrder.mapNotNull { key ->
+            clients.firstOrNull { it.name == key }
+        } + clients.filter { spec -> spec.name !in InnerTubeConfig.clientOrder }
+
+        for (rawSpec in ordered) {
+            val ov = InnerTubeConfig.getOverride(rawSpec.name)
+            val spec = if (ov != null) {
+                rawSpec.copy(clientVersion = ov.clientVersion, userAgent = ov.userAgent)
+            } else rawSpec
             val res = tryInnerTubePlayer(videoId, spec, audioQuality, videoQuality, titleHint)
             if (res != null && (res.audioStream != null || res.videoStream != null)) {
                 return res
@@ -1488,11 +1613,13 @@ class InnerTubeClient(
         val pageType = nav?.optJSONObject("browseEndpoint")?.optJSONObject("browseEndpointContextSupportedConfigs")?.optJSONObject("browseEndpointContextMusicConfig")?.optString("pageType").orEmpty()
         val metaParts = meta.split(" • ").map { it.trim() }.filter { it.isNotBlank() }
         val durSec = parseDurationString(fixedDuration.ifBlank { metaParts.lastOrNull { it.matches(Regex("\\d+:\\d{2}(:\\d{2})?")) }.orEmpty() })
-        val isVideo = metaParts.any { it.equals("Video", true) || it.contains("view", true) }
+        val isPodcast = metaParts.any { it.contains("podcast", true) || it.contains("episode", true) }
+        val isVideo = !isPodcast && metaParts.any { it.equals("Video", true) || it.contains("view", true) }
         val type = when {
             pageType.contains("ALBUM") && videoId == null -> MediaItemType.ALBUM
             pageType.contains("ARTIST") && videoId == null -> MediaItemType.ARTIST
             (pageType.contains("PLAYLIST") || browseId != null) && videoId == null -> MediaItemType.PLAYLIST
+            videoId != null && isPodcast -> MediaItemType.PODCAST
             videoId != null && isVideo -> MediaItemType.VIDEO
             videoId != null -> MediaItemType.SONG
             else -> return null
@@ -1513,10 +1640,11 @@ class InnerTubeClient(
         return when (filter) {
             SearchFilter.SONGS -> out.filter { it.type == MediaItemType.SONG || it.type == MediaItemType.VIDEO }
             SearchFilter.VIDEOS -> out.filter { it.type == MediaItemType.VIDEO || it.isVideo }.ifEmpty { out }
+            SearchFilter.PODCASTS -> out.filter { it.type == MediaItemType.PODCAST || it.type == MediaItemType.PLAYLIST || it.type == MediaItemType.SONG || it.type == MediaItemType.VIDEO }
             SearchFilter.ALBUMS -> out.filter { it.type == MediaItemType.ALBUM }
             SearchFilter.ARTISTS -> out.filter { it.type == MediaItemType.ARTIST }
             SearchFilter.PLAYLISTS -> out.filter { it.type == MediaItemType.PLAYLIST }
-            SearchFilter.ALL -> out
+            SearchFilter.LOCAL -> emptyList()
         }.distinctBy { "${it.type}_${it.id}" }
     }
 
