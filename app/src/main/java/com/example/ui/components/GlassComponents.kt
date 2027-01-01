@@ -161,21 +161,56 @@ fun LiquidGlassCard(
     content: @Composable () -> Unit
 ) {
     val glass = LocalSkyWaveGlass.current
-    val fill = if (strong) glass.glassSurfaceStrong else glass.glassSurface
+    val fillBrush = if (glass.isDark) {
+        val topA = if (strong) 0.90f else 0.72f
+        val botA = if (strong) 0.84f else 0.62f
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF102A46).copy(alpha = topA),
+                Color(0xFF071628).copy(alpha = botA)
+            )
+        )
+    } else {
+        val topA = if (strong) 0.94f else 0.78f
+        val botA = if (strong) 0.88f else 0.70f
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = topA),
+                Color(0xFFE6F4FE).copy(alpha = botA)
+            )
+        )
+    }
     val borderBrush = Brush.linearGradient(
         colors = listOf(
-            Color.White.copy(alpha = if (glass.isDark) 0.22f else 0.65f),
+            Color.White.copy(alpha = if (glass.isDark) (if (strong) 0.42f else 0.28f) else 0.88f),
+            glass.accentBright.copy(alpha = if (glass.isDark) (if (strong) 0.46f else 0.30f) else 0.42f),
             glass.glassBorder,
-            Color.Transparent
+            Color(0xFFA78BFA).copy(alpha = if (glass.isDark && strong) 0.20f else 0.06f),
+            glass.accentBright.copy(alpha = if (glass.isDark) 0.22f else 0.26f)
         )
     )
     Box(
         modifier = modifier
             .clip(shape)
-            .background(fill)
-            .border(1.dp, borderBrush, shape)
+            .background(fillBrush)
+            .border(if (strong) 1.15.dp else 1.dp, borderBrush, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = if (glass.isDark) 0.34f else 0.75f),
+                            glass.accentBright.copy(alpha = if (glass.isDark) 0.26f else 0.35f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface
         ) {
@@ -457,15 +492,29 @@ fun FloatingMiniPlayer(
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragY by remember { mutableFloatStateOf(0f) }
 
-    val waveTransition = rememberInfiniteTransition(label = "mini_wave")
-    val wavePhase by waveTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (Math.PI * 2).toFloat(),
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing)),
-        label = "wave_phase"
+    val wavePhase = if (playerState.isPlaying && timelineStyle == MiniPlayerTimelineStyle.GLOWING_WAVE) {
+        val waveTransition = rememberInfiniteTransition(label = "mini_wave")
+        val phase by waveTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = (Math.PI * 2).toFloat(),
+            animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing)),
+            label = "wave_phase"
+        )
+        phase
+    } else 0f
+
+    val capsuleShape = RoundedCornerShape(30.dp)
+    val rimBrush = Brush.linearGradient(
+        listOf(
+            Color.White.copy(alpha = if (glass.isDark) 0.45f else 0.90f),
+            glass.accentBright.copy(alpha = 0.58f),
+            Color(0xFFA78BFA).copy(alpha = if (glass.isDark) 0.28f else 0.14f),
+            glass.accent.copy(alpha = 0.35f),
+            Color.White.copy(alpha = if (glass.isDark) 0.28f else 0.72f)
+        )
     )
 
-    LiquidGlassCard(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .offset { IntOffset(dragX.roundToInt(), dragY.coerceAtLeast(0f).roundToInt()) }
@@ -500,40 +549,55 @@ fun FloatingMiniPlayer(
                     }
                 )
             }
-            .testTag("mini_player"),
-        shape = RoundedCornerShape(22.dp),
-        strong = true,
-        onClick = onOpenPlayer
-    ) {
-        Column(
-            modifier = Modifier.background(
-                if (playerState.isPlaying) {
+            .clip(capsuleShape)
+            .background(
+                if (glass.isDark) {
                     Brush.horizontalGradient(
                         listOf(
-                            glass.accent.copy(alpha = if (glass.isDark) 0.16f else 0.10f),
-                            Color.Transparent,
-                            glass.accentBright.copy(alpha = if (glass.isDark) 0.08f else 0.04f)
+                            Color(0xFF0A2440).copy(alpha = 0.92f),
+                            Color(0xFF061527).copy(alpha = 0.94f),
+                            Color(0xFF0B2542).copy(alpha = 0.92f)
                         )
                     )
                 } else {
-                    Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.95f),
+                            Color(0xFFEAF6FF).copy(alpha = 0.96f),
+                            Color.White.copy(alpha = 0.95f)
+                        )
+                    )
                 }
             )
-        ) {
+            .border(1.2.dp, rimBrush, capsuleShape)
+            .clickable(onClick = onOpenPlayer)
+            .testTag("mini_player")
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, Color.White.copy(alpha = if (glass.isDark) 0.55f else 0.9f), glass.accentBright.copy(alpha = 0.45f), Color.Transparent)
+                        )
+                    )
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 6.dp),
+                    .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(CircleShape)
                         .border(
-                            width = if (playerState.isPlaying) 1.dp else 0.dp,
-                            color = if (playerState.isPlaying) glass.accentBright.copy(alpha = 0.55f) else Color.Transparent,
-                            shape = RoundedCornerShape(12.dp)
+                            width = if (playerState.isPlaying) 1.5.dp else 1.dp,
+                            color = if (playerState.isPlaying) glass.accentBright.copy(alpha = 0.78f) else glass.glassBorder,
+                            shape = CircleShape
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -541,29 +605,15 @@ fun FloatingMiniPlayer(
                         url = track.thumbnailUrl,
                         contentDescription = stringResource(R.string.cd_album_art),
                         modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = CircleShape
                     )
-                    if (playerState.isPlaying) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.36f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            EqualizerBarsIndicator(
-                                isPlaying = true,
-                                color = glass.accentBright,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = track.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = if (glass.isDark) Color(0xFFF8FAFC) else MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -572,28 +622,35 @@ fun FloatingMiniPlayer(
                             Text(
                                 text = if (playerState.isResolving) "Connecting stream…" else "Buffering…",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = glass.accent
+                                color = glass.accentBright
                             )
                         } else {
                             Text(
                                 text = track.artist.ifBlank { "SkyWave" },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (glass.isDark) Color(0xFFCFE8FF) else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
-                IconButton(
-                    onClick = onTogglePlayPause,
-                    modifier = Modifier.testTag("mini_play_pause")
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(glass.accentBright, glass.accent)))
+                        .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                        .clickable(onClick = onTogglePlayPause)
+                        .testTag("mini_play_pause"),
+                    contentAlignment = Alignment.Center
                 ) {
                     if (playerState.isResolving || playerState.isBuffering) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
-                            color = glass.accent
+                            color = Color(0xFF021626)
                         )
                     } else {
                         Icon(
@@ -601,25 +658,31 @@ fun FloatingMiniPlayer(
                             contentDescription = stringResource(
                                 if (playerState.isPlaying) R.string.cd_pause else R.string.cd_play
                             ),
-                            tint = glass.accent,
-                            modifier = Modifier.size(28.dp)
+                            tint = Color(0xFF021626),
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
-                IconButton(
-                    onClick = onSkipNext,
-                    modifier = Modifier.testTag("mini_next")
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(if (glass.isDark) Color.White.copy(alpha = 0.12f) else glass.accent.copy(alpha = 0.14f))
+                        .border(1.dp, glass.glassBorder, CircleShape)
+                        .clickable(onClick = onSkipNext)
+                        .testTag("mini_next"),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.SkipNext,
                         contentDescription = stringResource(R.string.cd_next),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp)
+                        tint = if (glass.isDark) Color.White else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
 
-            // Selectable MiniPlayer Timeline Style (LastWave v5.5.0)
             when (timelineStyle) {
                 MiniPlayerTimelineStyle.MINIMAL -> Unit
                 MiniPlayerTimelineStyle.SLIM_BAR -> {
@@ -627,7 +690,7 @@ fun FloatingMiniPlayer(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(3.dp)
-                            .background(glass.accent.copy(alpha = 0.16f))
+                            .background(glass.accent.copy(alpha = 0.20f))
                     ) {
                         Box(
                             modifier = Modifier
@@ -641,7 +704,7 @@ fun FloatingMiniPlayer(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                            .padding(horizontal = 16.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         val segments = 20
@@ -653,7 +716,7 @@ fun FloatingMiniPlayer(
                                     .height(3.dp)
                                     .clip(RoundedCornerShape(2.dp))
                                     .background(
-                                        if (idx <= activeCount && progress > 0f) glass.accent else glass.accent.copy(alpha = 0.18f)
+                                        if (idx <= activeCount && progress > 0f) glass.accentBright else glass.accent.copy(alpha = 0.20f)
                                     )
                             )
                         }
@@ -663,12 +726,12 @@ fun FloatingMiniPlayer(
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(8.dp)
-                            .padding(horizontal = 6.dp)
+                            .height(6.dp)
+                            .padding(horizontal = 18.dp)
                     ) {
                         val midY = size.height / 2f
                         drawLine(
-                            color = glass.accent.copy(alpha = 0.2f),
+                            color = glass.accent.copy(alpha = 0.24f),
                             start = Offset(0f, midY),
                             end = Offset(size.width, midY),
                             strokeWidth = 2.dp.toPx(),
@@ -689,19 +752,14 @@ fun FloatingMiniPlayer(
                             if (playerState.isPlaying) {
                                 drawPath(
                                     path = path,
-                                    color = glass.accentBright.copy(alpha = 0.26f),
-                                    style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+                                    color = glass.accentBright.copy(alpha = 0.30f),
+                                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
                                 )
                             }
                             drawPath(
                                 path = path,
                                 brush = Brush.horizontalGradient(listOf(glass.accent, glass.accentBright)),
                                 style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
-                            )
-                            drawCircle(
-                                color = glass.accentBright.copy(alpha = if (playerState.isPlaying) 0.42f else 0.18f),
-                                radius = 4.dp.toPx(),
-                                center = Offset(activeW, midY)
                             )
                             drawCircle(
                                 color = glass.accentBright,
@@ -721,6 +779,7 @@ fun FloatingGlassBottomBar(
     currentTab: SkyWaveTab,
     onSelectTab: (SkyWaveTab) -> Unit,
     navbarStyle: NavbarStyle = NavbarStyle.LIQUID_GLASS,
+    pagerPosition: Float = currentTab.ordinal.toFloat(),
     modifier: Modifier = Modifier
 ) {
     val glass = LocalSkyWaveGlass.current
@@ -733,13 +792,18 @@ fun FloatingGlassBottomBar(
         SkyWaveTab.LIBRARY -> strings.library
     }
 
-    val outerPaddingH = if (navbarStyle == NavbarStyle.CLASSIC_M3) 0.dp else 16.dp
-    val outerPaddingV = if (navbarStyle == NavbarStyle.CLASSIC_M3) 0.dp else 10.dp
+    val outerPaddingH = if (navbarStyle == NavbarStyle.CLASSIC_M3) 0.dp else 14.dp
+    val outerPaddingV = if (navbarStyle == NavbarStyle.CLASSIC_M3) 0.dp else 8.dp
     val corner = when (navbarStyle) {
         NavbarStyle.CLASSIC_M3 -> 0.dp
         NavbarStyle.COMPACT -> 24.dp
-        NavbarStyle.LIQUID_GLASS -> 30.dp
+        NavbarStyle.LIQUID_GLASS -> 32.dp
     }
+    val tabCount = SkyWaveTab.entries.size
+    val clampedPos = pagerPosition.coerceIn(0f, (tabCount - 1).toFloat())
+    val slideVelocityFactor = (kotlin.math.abs(clampedPos - kotlin.math.round(clampedPos)) * 2f).coerceIn(0f, 1f)
+    val lensShape = RoundedCornerShape(26.dp)
+    val dockShape = RoundedCornerShape(corner.coerceAtLeast(0.dp))
 
     Box(
         modifier = modifier
@@ -748,96 +812,145 @@ fun FloatingGlassBottomBar(
             .padding(horizontal = outerPaddingH, vertical = outerPaddingV),
         contentAlignment = Alignment.Center
     ) {
-        LiquidGlassCard(
-            shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
-            strong = true,
-            modifier = Modifier.fillMaxWidth()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(dockShape)
+                .background(
+                    if (glass.isDark) {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xFF0C233C).copy(alpha = 0.88f),
+                                Color(0xFF061322).copy(alpha = 0.92f)
+                            )
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.92f),
+                                Color(0xFFE7F4FE).copy(alpha = 0.94f)
+                            )
+                        )
+                    }
+                )
+                .border(
+                    width = 1.1.dp,
+                    brush = Brush.linearGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (glass.isDark) 0.36f else 0.90f),
+                            glass.accentBright.copy(alpha = 0.36f),
+                            glass.glassBorder,
+                            Color.White.copy(alpha = if (glass.isDark) 0.22f else 0.70f)
+                        )
+                    ),
+                    shape = dockShape
+                )
         ) {
-            Row(
+            androidx.compose.foundation.layout.BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        horizontal = 8.dp,
-                        vertical = if (navbarStyle == NavbarStyle.COMPACT) 4.dp else 6.dp
-                    ),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 6.dp, vertical = if (navbarStyle == NavbarStyle.COMPACT) 4.dp else 5.dp)
             ) {
-                SkyWaveTab.entries.forEach { tab ->
-                    val selected = tab == currentTab
-                    val pillColor by animateColorAsState(
-                        targetValue = if (selected) glass.accent.copy(alpha = 0.22f) else Color.Transparent,
-                        animationSpec = spring(
-                            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
-                        ),
-                        label = "nav_pill"
-                    )
-                    val tint by animateColorAsState(
-                        targetValue = if (selected) glass.accentBright else MaterialTheme.colorScheme.onSurfaceVariant,
-                        label = "nav_tint"
-                    )
-                    val iconScale by androidx.compose.animation.core.animateFloatAsState(
-                        targetValue = if (selected) 1.16f else 1.0f,
-                        animationSpec = spring(
-                            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
-                        ),
-                        label = "nav_icon_bounce"
-                    )
-                    val pillWidthScale by androidx.compose.animation.core.animateFloatAsState(
-                        targetValue = if (selected) 1.0f else 0.92f,
-                        animationSpec = spring(
-                            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
-                        ),
-                        label = "nav_pill_scale"
-                    )
-                    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val itemWidth = maxWidth / tabCount
+                val itemWidthPx = with(density) { itemWidth.toPx() }
+                val stretchPx = with(density) { 10.dp.toPx() * slideVelocityFactor }
 
-                    Column(
+                val prismBorder = Brush.sweepGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.78f),
+                        Color(0xFF7DD3FC).copy(alpha = 0.82f),
+                        Color(0xFFA78BFA).copy(alpha = 0.56f),
+                        Color(0xFFFDE68A).copy(alpha = 0.42f),
+                        Color(0xFF34D399).copy(alpha = 0.46f),
+                        Color(0xFF38BDF8).copy(alpha = 0.80f),
+                        Color.White.copy(alpha = 0.78f)
+                    )
+                )
+                // Sliding Iridescent Liquid Glass Lens Pill (tracks HorizontalPager live!)
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                ) {
+                    Box(
                         modifier = Modifier
-                            .weight(1f)
+                            .width(itemWidth)
+                            .fillMaxHeight()
                             .graphicsLayer {
-                                scaleX = pillWidthScale
-                                scaleY = pillWidthScale
+                                translationX = clampedPos * itemWidthPx
+                                scaleX = 1f + (stretchPx / itemWidthPx.coerceAtLeast(1f))
+                                scaleY = 1f + (0.04f * slideVelocityFactor)
                             }
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(pillColor)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = {
-                                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                    onSelectTab(tab)
-                                }
+                            .clip(lensShape)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        if (glass.isDark) Color(0xFF38BDF8).copy(alpha = 0.28f) else glass.accent.copy(alpha = 0.20f),
+                                        if (glass.isDark) Color(0xFF0E2F52).copy(alpha = 0.56f) else Color.White.copy(alpha = 0.75f),
+                                        if (glass.isDark) Color(0xFF7DD3FC).copy(alpha = 0.16f) else glass.accentBright.copy(alpha = 0.18f)
+                                    )
+                                )
                             )
-                            .testTag(tab.tag)
-                            .padding(vertical = if (navbarStyle == NavbarStyle.COMPACT) 6.dp else 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = tabLabel(tab),
-                            tint = tint,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .graphicsLayer {
-                                    scaleX = iconScale
-                                    scaleY = iconScale
-                                }
+                            .border(width = 1.35.dp, brush = prismBorder, shape = lensShape)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SkyWaveTab.entries.forEach { tab ->
+                        val dist = kotlin.math.abs(clampedPos - tab.ordinal).coerceIn(0f, 1f)
+                        val selectedFactor = 1f - dist
+                        val selected = tab == currentTab
+                        val tint = androidx.compose.ui.graphics.lerp(
+                            if (glass.isDark) Color(0xFFB6D2EB) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (glass.isDark) glass.accentBright else glass.accent,
+                            selectedFactor
                         )
-                        if (navbarStyle != NavbarStyle.COMPACT || selected) {
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = tabLabel(tab),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                ),
-                                color = tint,
-                                maxLines = 1
+                        val iconScale = 1f + (0.14f * selectedFactor)
+                        val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(lensShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = {
+                                        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                        onSelectTab(tab)
+                                    }
+                                )
+                                .testTag(tab.tag)
+                                .padding(vertical = if (navbarStyle == NavbarStyle.COMPACT) 6.dp else 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = if (selectedFactor > 0.5f) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = tabLabel(tab),
+                                tint = tint,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    }
                             )
+                            if (navbarStyle != NavbarStyle.COMPACT || selected) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = tabLabel(tab),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (selectedFactor > 0.5f) FontWeight.ExtraBold else FontWeight.Medium
+                                    ),
+                                    color = tint,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
