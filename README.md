@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v1.9.0 — Vibrant Liquid Glass Music & Video Streaming" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v2.0.0 — Pure Liquid Glass Music & Video Streaming" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v1.9.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.9.0/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v2.0.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.0.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -47,15 +47,15 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in v1.9.0 — Finger-Tracking Glass Lens, Cancel/Delete Downloads & 3D Wrapped WhatsApp Status**
+## 🚀 **What's New in v2.0.0 — Pure Liquid Glass, `Best part` Lyrics Analyzer, 7-Slide Story Wrapped & 10+ Remote Feed Shelves**
 
 | Feature / Upgrade | Details |
 |---|---|
-| **👆 Finger-Tracking Liquid Glass Bottom Bar** | Drag your finger horizontally across the floating bottom navigation bar — the **magnifying iridescent droplet lens pill tracks your finger 1:1** with elastic stretch, rainbow chromatic rim refraction, soft lift shadow, and snappy haptic snap onto the nearest tab. |
-| **⬇️ Full Download Manager (Audio + Video, Cancel & Delete)** | Instant **Cancel** button that aborts blocking OkHttp calls and cleans `.part` temp files immediately; **Active Downloads** section in Library → Downloads with live `%` progress bar & `Cancel All`; **Video (MP4)** offline download option; and **Delete** controls in Library, Now Playing, and Track Action Sheet. |
-| **🎴 3D Interactive SkyWave Wrapped + Auto-Play + WhatsApp Status** | Upgraded Wrapped from plain text to **5 glossy 3D perspective cards** with live touch-tilt and swipe depth rotation. Auto-plays your **#1 most-played song** on open and generates a **1080×1920 Spotify-style PNG Story Card** to share directly to **WhatsApp Status** (plus Share Card on any song!). |
-| **👤 Custom User Photo in Home Header** | Displays your chosen profile photo inside the top-right circular avatar on Home & Profile sheet, persisted securely inside private app storage (`filesDir/profile_avatars/`) so it never disappears after restart. |
-| **⚡ Faster Animations & Detailed Hot Features Popup** | Tightened sheet/player/bar springs (`StiffnessMedium` / `StiffnessHigh`) for instant responsiveness and expanded the `Hot Features` changelog in both the In-App Update Popup and `BigTextStyle` push notification. |
+| **🎵 `♪ Best part` Smart Lyric Analyzer (Now Playing)** | Centered pure Liquid Glass **`♪ Best part`** pill button right above the title & artist. Analyzes synced LRCLIB lyrics to detect the most repeated **chorus / hook** (or first vocal entry), falls back smartly to an intro-skip drop estimate, jumps directly there, and displays the detected lyric line! |
+| **🎉 7-Slide Animated Story Wrapped + Share w/ Song** | Mirrors the full story experience (`Your Year in Sound`, `Most Played Song`, `Artist of the Year`, `Top 5 Artists`, `Year in One Frame` Bento card, `Final Verdict` Music Age, `Share Your Sound`). Personalized per user with **rolling count-up numbers**, **Mute/Unmute**, **#1 song auto-play**, **3D touch-tilt**, **WhatsApp Status PNG**, and **Share Card + Song** (attaches offline audio file + playable link!). |
+| **⚡ Fixed `All` Filter Chip + Zero-Reload Caching** | Eliminated the race condition where tapping `Tamil` → `Telugu` → `Hindi` → `All` broke or got stuck. Added `homeLoadJob` cancellation, **instant 0 ms `All` restore**, per-mood cache, `beyondViewportPageCount = 2`, and **two-phase Home loading** (< 1s initial render). |
+| **🌍 10+ New Remote Feed Shelves & Quick Dial UI** | Added **Quick Dial 3×2 glass artwork grid**, **Pull-to-Refresh**, and live remote shelves: **Recommended For You**, **Mixes For You**, **Your Daily Discover**, **Recaps**, **Mix to Explore**, **Underrated Gems**, **Trending Community Playlists**, **Listen Together**, **Drive**, and live remote **YouTube Music New Releases** (`FEmusic_new_releases` — auto-updates whenever new songs drop!). |
+| **💎 Pure Liquid Glass Overhaul** | Upgraded `LiquidGlassCard`, `MediaShelfCard` (framed glass cards with floating play orb + `NEW` / `PLAYLIST` / `RECAP` pills), `GlassFilterChip`, and `NowPlayingSheet` to crystal-clear translucent **Pure Liquid Glass**. |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -102,25 +102,25 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.9.0/SkyWave.apk)** | `v1.9.0` (`versionCode 190`) • Android 7.0+ • In-Place Update |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.0.0/SkyWave.apk)** | `v2.0.0` (`versionCode 200`) • Android 7.0+ • In-Place Update |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v1.9.0`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v2.0.0`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
 ## 🛡️ **Supported Versions**
 
-Only the **latest release (`1.9.0`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+Only the **latest release (`2.0.0`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `1.9.0` (Latest) | :white_check_mark: | Only supported & downloadable release |
-| `< 1.9.0` (All older versions) | :x: | Retired & removed • Upgrade to `1.9.0` |
+| `2.0.0` (Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 2.0.0` (All older versions) | :x: | Retired & removed • Upgrade to `2.0.0` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting.
 
@@ -157,6 +157,7 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
+- **`v2.0.0`** — Added `♪ Best part` smart lyric chorus/hook analyzer in Now Playing, upgraded Wrapped to a 7-slide animated `Your Year in Sound` Story deck with per-user rolling stats + Mute/Unmute + `Share Card + Song` (audio file & playable link) + WhatsApp Status PNG, fixed the `All` chip bug with instant cached mood switching & two-phase feed loading, added Quick Dial 3×2 grid, Pull-to-Refresh, 10+ new remote shelves (including live YouTube Music `FEmusic_new_releases`), and upgraded the entire app to **Pure Liquid Glass**.
 - **`v1.9.0`** — Finger-tracking iridescent Liquid Glass droplet bottom bar pill (live horizontal drag + snap), full Audio/Video download manager with instant OkHttp Cancel + Active Downloads section + Delete controls, 3D interactive SkyWave Wrapped cards with #1 song auto-play & Spotify-style 1080×1920 WhatsApp Status PNG sharing (also available on every song), persistent custom user avatar photo in Home top-right header & Profile sheet, faster animations, and expanded full Hot Features update popup.
 - **`v1.8.1`** — Full-app Sky Blue Liquid Glass overhaul (Auth screen with aurora orbs, Edit Profile glass modal, crisp high-contrast Mini-Player capsule, iridescent sliding bottom nav lens pill synced live with `HorizontalPager`), 15+ new Home Feed shelves (Telugu, Hindi, Kannada, Punjabi, English Pop, Recently Played, Romantic, 90s Classics, AR Rahman/Ilaiyaraaja, Party, Workout, Late Night, Lo-Fi, Acoustic, Indie, Devotional), and silky GPU-only scroll-collapse animations.
 - **`v1.8.0`** — Added editable Settings Profile Card (avatar picker, display name, `@handle`, badge), redesigned Library screen (2×2 collage playlist artwork, search, sort pill, filters, quick tiles, pinned Liked Songs), and redesigned centered Liquid Glass Update Available popup inspired by LastWave v6.0.0 (`Update now`, `Later`, `View on GitHub`, `Skip this version`).
