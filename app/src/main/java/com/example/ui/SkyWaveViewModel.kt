@@ -92,6 +92,7 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
 
     val playerState: StateFlow<PlayerUiState> = playerController.state
     val downloadStatuses: StateFlow<Map<String, DownloadStatus>> = downloader.statusMap
+    val activeDownloads: StateFlow<Map<String, TrackItem>> = downloader.activeTracks
     val diagnosticsLog: StateFlow<List<StreamDiagnosticEntry>> = StreamDiagnosticsLog.entries
 
     val likedTracks: StateFlow<List<TrackItem>> = dao.observeLikedTracks()
@@ -438,10 +439,26 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
         Toast.makeText(app, "Indexed ${scanned.size} local audio file(s)", Toast.LENGTH_SHORT).show()
     }
 
-    fun downloadTrack(track: TrackItem) {
+    fun downloadTrack(track: TrackItem, forceVideo: Boolean? = null) {
         val status = downloadStatuses.value[track.id]
-        if (status is DownloadStatus.Downloading) downloader.cancelDownload(track.id)
-        else downloader.downloadTrack(track, preferences.value.audioQuality, preferences.value.autoSaveLyrics)
+        if (status is DownloadStatus.Downloading) {
+            downloader.cancelDownload(track.id)
+        } else {
+            val wantVideo = forceVideo ?: track.isVideo
+            downloader.downloadTrack(
+                track = track,
+                audioQuality = preferences.value.audioQuality,
+                saveLyrics = preferences.value.autoSaveLyrics,
+                downloadVideo = wantVideo,
+                videoQuality = preferences.value.videoQuality
+            )
+        }
+    }
+
+    fun cancelDownload(trackId: String) = downloader.cancelDownload(trackId)
+    fun cancelAllActiveDownloads() = downloader.cancelAllActive()
+    fun deleteDownloadById(trackId: String) {
+        downloads.value.firstOrNull { it.id == trackId }?.let { downloader.deleteDownload(it) }
     }
 
     fun downloadAll(tracks: List<TrackItem>) = downloader.downloadCollection(tracks, preferences.value.audioQuality, preferences.value.autoSaveLyrics)
@@ -628,7 +645,27 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     fun setLiveBgOpacity(v: Float) = viewModelScope.launch { prefsRepo.setLiveBgOpacity(v) }
 
     fun setProfile(name: String, handle: String, badge: String, avatarUri: String) =
-        viewModelScope.launch { prefsRepo.setProfile(name, handle, badge, avatarUri) }
+        viewModelScope.launch {
+            val persistedAvatar = withContext(Dispatchers.IO) {
+                val trimmed = avatarUri.trim()
+                if (trimmed.isBlank()) return@withContext ""
+                // Already copied to internal storage? Keep it as-is!
+                if (trimmed.startsWith("file://") && trimmed.contains(app.filesDir.absolutePath)) {
+                    return@withContext trimmed
+                }
+                runCatching {
+                    val uri = Uri.parse(trimmed)
+                    val dir = java.io.File(app.filesDir, "profile_avatars").apply { mkdirs() }
+                    dir.listFiles()?.forEach { it.delete() }
+                    val dest = java.io.File(dir, "avatar_${System.currentTimeMillis()}.jpg")
+                    app.contentResolver.openInputStream(uri)?.use { input ->
+                        dest.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    if (dest.exists() && dest.length() > 0L) Uri.fromFile(dest).toString() else trimmed
+                }.getOrDefault(trimmed)
+            }
+            prefsRepo.setProfile(name, handle, badge, persistedAvatar)
+        }
     fun setSkippedUpdateVersionCode(code: Int) =
         viewModelScope.launch { prefsRepo.setSkippedUpdateVersionCode(code) }
 
