@@ -62,7 +62,27 @@ import com.example.ui.theme.LocalSkyWaveStrings
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.defaultMinSize
 
-private val HOME_MOOD_CHIPS = listOf("All", "Tamil", "Trending", "Chill", "Workout", "Focus", "Videos")
+private val HOME_MOOD_CHIPS = listOf(
+    "All",
+    "Tamil",
+    "Malayalam",
+    "Hindi",
+    "Telugu",
+    "Kannada",
+    "English",
+    "Trending",
+    "Positive Vibes",
+    "Feel Good",
+    "Chill",
+    "Melody / Romance",
+    "Workout",
+    "Party / Energy",
+    "Focus / Study",
+    "Late Night Drive",
+    "Sad / Soulful",
+    "Devotional / Peaceful",
+    "Videos"
+)
 
 @Composable
 fun HomeScreen(
