@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import android.util.Log
 import com.example.data.BackupHelper
 import com.example.data.DownloadManagerHelper
 import com.example.data.local.AuthRepository
@@ -10,6 +11,10 @@ import com.example.data.remote.InnerTubeClient
 import com.example.data.remote.LrcLibClient
 import com.example.data.remote.SupabaseClient
 import com.example.playback.PlayerController
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class SkyWaveApp : Application() {
     lateinit var innerTubeClient: InnerTubeClient
@@ -33,6 +38,7 @@ class SkyWaveApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        installCrashLogger()
         innerTubeClient = InnerTubeClient()
         lrcLibClient = LrcLibClient()
         supabaseClient = SupabaseClient()
@@ -57,5 +63,23 @@ class SkyWaveApp : Application() {
     override fun onTerminate() {
         playerController.release()
         super.onTerminate()
+    }
+
+    private fun installCrashLogger() {
+        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            runCatching {
+                val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+                val report = buildString {
+                    appendLine("SkyWave Crash Report ($ts)")
+                    appendLine("Thread: ${thread.name}")
+                    appendLine("Exception: ${throwable.javaClass.name}: ${throwable.message}")
+                    appendLine(Log.getStackTraceString(throwable))
+                }
+                Log.e("SkyWaveCrash", report)
+                File(filesDir, "last_crash.txt").writeText(report)
+            }
+            defaultHandler?.uncaughtException(thread, throwable)
+        }
     }
 }
