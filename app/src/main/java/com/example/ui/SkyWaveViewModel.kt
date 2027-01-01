@@ -262,6 +262,7 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
                 "Hindi" -> "latest hindi bollywood hit songs" to "Bollywood top charts"
                 "Telugu" -> "latest telugu hit songs tollywood" to "Tollywood trending"
                 "Kannada" -> "latest kannada hit songs sandalwood" to "Sandalwood picks"
+                "Punjabi" -> "latest punjabi hit songs trending" to "Punjabi chartbusters"
                 "English" -> "top english pop hit songs" to "Global pop & indie"
                 "Trending" -> "trending music india 2026" to "India's biggest hits"
                 "Positive Vibes" -> "positive vibes uplifting feel good songs" to "Brighten your mood"
