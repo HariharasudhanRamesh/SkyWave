@@ -65,12 +65,15 @@ import coil.compose.AsyncImage
 import com.example.data.local.DownloadedTrackEntity
 import com.example.data.local.PlaylistEntity
 import com.example.data.local.toTrackItem
+import com.example.model.DownloadStatus
 import com.example.model.TrackItem
+import com.example.ui.components.ArtworkImage
 import com.example.ui.components.GlassFilterChip
 import com.example.ui.components.LibraryActionModalSheet
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.TrackRowItem
 import com.example.ui.theme.LocalSkyWaveGlass
+import java.util.Locale
 
 private enum class LibraryFilter(val label: String) {
     ALL("All"),
@@ -92,6 +95,8 @@ private enum class PlaylistSort(val label: String) {
 fun LibraryScreen(
     likedTracks: List<TrackItem>,
     downloads: List<DownloadedTrackEntity>,
+    activeDownloads: Map<String, TrackItem> = emptyMap(),
+    downloadStatuses: Map<String, DownloadStatus> = emptyMap(),
     playlists: List<PlaylistEntity>,
     playlistMeta: Map<Long, Pair<Int, List<String>>> = emptyMap(),
     historyTracks: List<TrackItem>,
@@ -112,6 +117,8 @@ fun LibraryScreen(
     onPickLocalFolderClick: () -> Unit = {},
     onOpenPlaylist: (PlaylistEntity) -> Unit,
     onDeletePlaylist: (PlaylistEntity) -> Unit,
+    onCancelDownload: (String) -> Unit = {},
+    onCancelAllDownloads: () -> Unit = {},
     onDeleteDownload: (DownloadedTrackEntity) -> Unit,
     onClearHistory: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -280,7 +287,7 @@ fun LibraryScreen(
                                 QuickLibraryTile(
                                     icon = Icons.Filled.Download,
                                     title = "Downloads",
-                                    subtitle = "${downloads.size} tracks",
+                                    subtitle = if (activeDownloads.isNotEmpty()) "${activeDownloads.size} active • ${downloads.size} saved" else "${downloads.size} tracks",
                                     onClick = { selectedFilter = LibraryFilter.DOWNLOADS },
                                     modifier = Modifier.weight(1f)
                                 )
@@ -423,15 +430,139 @@ fun LibraryScreen(
                 }
 
                 LibraryFilter.DOWNLOADS -> {
-                    if (downloads.isEmpty()) {
-                        item { EmptyLibraryCard(Icons.Filled.Download, "No offline downloads", "Download songs to play offline with synced lyrics.") }
-                    } else {
+                    if (activeDownloads.isNotEmpty()) {
+                        item(key = "active_dl_header") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Downloading Now (${activeDownloads.size})",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = glass.accentBright,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (activeDownloads.size > 1) {
+                                    TextButton(onClick = onCancelAllDownloads) {
+                                        Text("Cancel All", color = Color(0xFFFB7185), fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                        items(activeDownloads.values.toList(), key = { "active_dl_${it.id}" }) { track ->
+                            val st = downloadStatuses[track.id]
+                            val prog = (st as? DownloadStatus.Downloading)?.progress ?: 0.05f
+                            LiquidGlassCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                                strong = true
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    ArtworkImage(
+                                        url = track.thumbnailUrl,
+                                        contentDescription = track.title,
+                                        modifier = Modifier.size(48.dp),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = track.title,
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            Surface(
+                                                color = glass.accent.copy(alpha = 0.22f),
+                                                shape = RoundedCornerShape(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (track.isVideo) "VIDEO" else "AUDIO",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = glass.accentBright,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                        LinearProgressIndicator(
+                                            progress = { prog.coerceIn(0f, 1f) },
+                                            color = glass.accentBright,
+                                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+                                        )
+                                        Text(
+                                            text = "${(prog * 100).toInt().coerceIn(0, 100)}% • Tap Cancel to abort",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Surface(
+                                        onClick = { onCancelDownload(track.id) },
+                                        color = Color(0xFFFB7185).copy(alpha = 0.18f),
+                                        shape = RoundedCornerShape(50),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFB7185).copy(alpha = 0.48f))
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Icon(Icons.Filled.Close, contentDescription = "Cancel", tint = Color(0xFFFB7185), modifier = Modifier.size(14.dp))
+                                            Text("Cancel", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFFFECDD3))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (downloads.isEmpty() && activeDownloads.isEmpty()) {
+                        item { EmptyLibraryCard(Icons.Filled.Download, "No offline downloads", "Download songs or music videos to play offline with synced lyrics.") }
+                    } else if (downloads.isNotEmpty()) {
                         val trackList = downloads.map { it.toTrackItem() }
                         items(downloads, key = { "dl_${it.id}" }) { entity ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                TrackRowItem(track = entity.toTrackItem(), isCurrent = entity.id == currentTrackId, isPlaying = isPlaying, onClick = { onPlayTrack(entity.toTrackItem(), trackList) }, modifier = Modifier.weight(1f))
-                                IconButton(onClick = { onDeleteDownload(entity) }) {
-                                    Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete download", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val sizeMb = String.format(Locale.US, "%.1f MB", entity.fileSizeBytes / (1024.0 * 1024.0))
+                            LiquidGlassCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                                onClick = { onPlayTrack(entity.toTrackItem(), trackList) }
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    ArtworkImage(
+                                        url = entity.thumbnailUrl,
+                                        contentDescription = entity.title,
+                                        modifier = Modifier.size(50.dp),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = entity.title,
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = if (entity.id == currentTrackId) glass.accentBright else MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${if (entity.isVideo) "VIDEO" else "AUDIO"} • $sizeMb • ${entity.qualityBadge}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = glass.accentBright.copy(alpha = 0.85f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    IconButton(onClick = { onDeleteDownload(entity) }) {
+                                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete download", tint = Color(0xFFFB7185))
+                                    }
                                 }
                             }
                         }
