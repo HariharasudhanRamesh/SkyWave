@@ -77,6 +77,15 @@ Write-Host "Signature verified: $ExpectedSha256" -ForegroundColor Green
 gh release create $Tag "SkyWave.apk" --repo $Repo --target main --title "SkyWave $Tag" --notes $Notes --latest
 if ($LASTEXITCODE -ne 0) { throw "gh release create failed." }
 
+# 6b. Remove older releases so only the latest version remains supported and downloadable
+$ExistingTags = gh release list --repo $Repo --limit 50 --json tagName --jq '.[].tagName'
+foreach ($oldTag in $ExistingTags) {
+    if ($oldTag -and $oldTag -ne $Tag) {
+        gh release delete $oldTag --repo $Repo --yes --cleanup-tag
+        Write-Host "Retired old release: $oldTag" -ForegroundColor DarkGray
+    }
+}
+
 # 7. Output ready-to-run Supabase SQL (plain-text release_notes)
 $EscapedNotes = $Notes.Replace("'", "''")
 Write-Host "`n--- SUPABASE app_releases SQL ---" -ForegroundColor Yellow
