@@ -3,26 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SkyWave v1.7.7 — Liquid Glass Android Music &amp; Video Streaming App</title>
-  <meta name="description" content="Download SkyWave v1.7.7 APK for Android — free, open-source YouTube Music &amp; Video streaming player with Tamil &amp; Malayalam mixes, 19 mood chips, Video PiP, Home Screen Widget, +9 dB amplifier, Vivo Origin Island, synced lyrics, and in-place auto-updater." />
+  <title>SkyWave v1.7.7 — Sky Blue Liquid Glass Android Music &amp; Video App</title>
+  <meta name="description" content="Download SkyWave v1.7.7 APK for Android — free, open-source Music &amp; Video streaming player with Sky Blue Liquid Glass UI, Tamil &amp; Malayalam mixes, 19 mood chips, 40+ live backgrounds, Video PiP, Home Screen Widget, Vivo Origin Island, and in-app auto-updater." />
   <meta name="keywords" content="SkyWave, SkyWave APK, SkyWave v1.7.7, Android music player, YouTube Music Android, Liquid Glass UI, Vivo Origin Island, Tamil songs, Malayalam songs, PiP video player" />
   <meta name="author" content="HariharasudhanRamesh" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-  <meta name="googlebot" content="index, follow, max-image-preview:large" />
-  <meta name="theme-color" content="#0ea5e9" />
+  <meta name="theme-color" content="#0EA5E9" />
   <link rel="canonical" href="https://skywave-app.vercel.app/" />
-  <link rel="manifest" href="/manifest.json" />
+  <link rel="manifest" href="./manifest.json" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="SkyWave" />
-  <meta property="og:locale" content="en_US" />
   <meta property="og:url" content="https://skywave-app.vercel.app/" />
-  <meta property="og:title" content="SkyWave v1.7.7 — Liquid Glass Music &amp; Video Streaming for Android" />
-  <meta property="og:description" content="13 Indian languages, 40 live backgrounds, Spotify &amp; YT playlist import, +9 dB Amplifier, Vivo Origin Island &amp; in-place auto-updater." />
+  <meta property="og:title" content="SkyWave v1.7.7 — Sky Blue Liquid Glass Music &amp; Video for Android" />
+  <meta property="og:description" content="Ad-free Music &amp; Video streaming, Tamil &amp; Malayalam mixes, 19 moods, Video PiP, Home Screen Widget, Origin Island &amp; in-place auto-updater." />
   <meta property="og:image" content="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:url" content="https://skywave-app.vercel.app/" />
-  <meta name="twitter:title" content="SkyWave v1.7.7 — Liquid Glass Android Music &amp; Video App" />
-  <meta name="twitter:description" content="13 Indian languages, 40 live backgrounds, Spotify &amp; YT playlist import, +9 dB amplifier &amp; Origin/Notch Island." />
+  <meta name="twitter:title" content="SkyWave v1.7.7 — Sky Blue Liquid Glass Android App" />
+  <meta name="twitter:description" content="Free open-source Music &amp; Video streaming with Liquid Glass UI, 40+ live themes &amp; Origin Island." />
   <meta name="twitter:image" content="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg" />
   <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png" />
   <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png" />
@@ -33,606 +30,1354 @@
     "name": "SkyWave",
     "url": "https://skywave-app.vercel.app/",
     "image": "https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg",
-    "operatingSystem": "Android 7.0+",
+    "operatingSystem": "Android 10-16 (API 24+)",
     "applicationCategory": "MultimediaApplication",
     "softwareVersion": "1.7.7",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
-    "downloadUrl": "https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.7.7/SkyWave.apk",
-    "description": "Free open-source YouTube Music & Video streaming app for Android with 13 Indian languages, 40 live animated backgrounds, Spotify & YouTube playlist importer, Liquid Glass UI, +9 dB LoudnessEnhancer amplifier, Vivo Origin Island, synced LRCLIB lyrics, and in-place auto-updater.",
+    "downloadUrl": "https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk",
     "author": { "@type": "Person", "name": "HariharasudhanRamesh", "url": "https://github.com/HariharasudhanRamesh" }
   }
   </script>
   <style>
     :root {
-      --bg-deep: #020814;
-      --sky-1: #38bdf8;
-      --sky-2: #0ea5e9;
-      --sky-3: #7dd3fc;
+      --bg-0: #030b1a;
+      --bg-1: #071a33;
+      --bg-2: #0a294d;
+      --sky-500: #0ea5e9;
+      --sky-400: #38bdf8;
+      --sky-300: #7dd3fc;
+      --cyan-400: #22d3ee;
       --mint: #34d399;
-      --glass-bg: rgba(12, 28, 52, 0.48);
-      --glass-bg-strong: rgba(8, 22, 42, 0.72);
-      --glass-border: rgba(125, 211, 252, 0.24);
-      --glass-highlight: rgba(224, 242, 254, 0.16);
-      --text: #f0f9ff;
-      --muted: #94a3b8;
+      --text-hi: #f8fafc;
+      --text-sec: #cfe8ff;
+      --text-muted: #bae6fd;
+      --glass-grad: linear-gradient(135deg, rgba(125, 211, 252, 0.16), rgba(14, 165, 233, 0.06));
+      --glass-scrim: rgba(4, 15, 34, 0.62);
+      --glass-border: rgba(186, 230, 253, 0.34);
+      --glass-shadow: 0 10px 36px rgba(14, 165, 233, 0.22), 0 16px 48px rgba(0, 0, 0, 0.42);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
-
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
-      background: var(--bg-deep);
-      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 48%, var(--bg-2) 100%);
+      color: var(--text-hi);
       min-height: 100vh;
       overflow-x: hidden;
       line-height: 1.6;
     }
+    body.modal-open { overflow: hidden; }
 
-    /* Animated liquid glass ambient orbs */
+    /* Scroll Progress Bar */
+    .scroll-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 120;
+      background: linear-gradient(90deg, var(--sky-500), var(--cyan-400), var(--sky-300));
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+      transition: width 80ms linear;
+    }
+
+    /* Ambient Aurora Backdrop */
     .ambient {
       position: fixed;
       inset: 0;
       z-index: -1;
       overflow: hidden;
-      background: radial-gradient(circle at 18% 12%, rgba(14, 165, 233, 0.28), transparent 46%),
-                  radial-gradient(circle at 82% 22%, rgba(56, 189, 248, 0.22), transparent 48%),
-                  radial-gradient(circle at 50% 88%, rgba(2, 132, 199, 0.26), transparent 52%),
-                  #020814;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 16% 12%, rgba(14, 165, 233, 0.34), transparent 46%),
+        radial-gradient(circle at 86% 24%, rgba(34, 211, 238, 0.26), transparent 46%),
+        radial-gradient(circle at 50% 88%, rgba(56, 189, 248, 0.24), transparent 52%);
     }
     .orb {
       position: absolute;
       border-radius: 50%;
-      filter: blur(78px);
-      opacity: 0.42;
+      filter: blur(88px);
+      opacity: 0.45;
+      will-change: transform;
       animation: drift 16s ease-in-out infinite alternate;
     }
-    .orb-1 { width: 420px; height: 420px; background: #0ea5e9; top: -110px; left: -90px; }
-    .orb-2 { width: 380px; height: 380px; background: #38bdf8; top: 30%; right: -120px; animation-delay: -5s; }
-    .orb-3 { width: 340px; height: 340px; background: #0284c7; bottom: -80px; left: 32%; animation-delay: -9s; }
+    .orb-1 { width: 460px; height: 460px; background: #0ea5e9; top: -140px; left: -100px; }
+    .orb-2 { width: 400px; height: 400px; background: #22d3ee; top: 34%; right: -120px; animation-delay: -5s; }
+    .orb-3 { width: 380px; height: 380px; background: #38bdf8; bottom: -110px; left: 30%; animation-delay: -10s; }
     @keyframes drift {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(38px, -28px) scale(1.12); }
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(36px, -28px, 0) scale(1.1); }
     }
 
-    .container { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+    /* Reusable Glowing Liquid Glass Surface */
+    .glass {
+      position: relative;
+      background: var(--glass-scrim);
+      background-image: var(--glass-grad);
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow), inset 0 1px 1px rgba(255, 255, 255, 0.32);
+      overflow: hidden;
+    }
+    .glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(125, 211, 252, 0.18),
+        transparent 55%
+      );
+      opacity: 0;
+      transition: opacity 0.25s var(--ease-out);
+    }
+    .glass:hover::before { opacity: 1; }
 
-    /* Floating Glass Navbar */
+    /* Media Color Correction */
+    .media-cc {
+      filter: contrast(1.06) saturate(1.08) brightness(1.02);
+    }
+
+    .container { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+    section { padding: 54px 0; }
+
+    /* Sticky Navbar */
     .nav-wrap {
       position: sticky;
-      top: 16px;
-      z-index: 40;
-      padding: 0 16px;
+      top: 14px;
+      z-index: 60;
+      padding: 0 14px;
     }
     nav {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       padding: 10px 14px 10px 18px;
       border-radius: 999px;
-      background: var(--glass-bg-strong);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(24px) saturate(160%);
-      -webkit-backdrop-filter: blur(24px) saturate(160%);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--glass-highlight);
+      background: rgba(4, 15, 34, 0.78);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      border: 1px solid rgba(186, 230, 253, 0.36);
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.28);
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
+      color: #fff;
       text-decoration: none;
-      color: var(--text);
       font-weight: 800;
       font-size: 1.05rem;
-      letter-spacing: -0.01em;
     }
-    .brand img {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+    .brand img { width: 32px; height: 32px; border-radius: 10px; box-shadow: 0 0 18px rgba(56, 189, 248, 0.55); }
+    .nav-ver {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.24);
+      border: 1px solid rgba(125, 211, 252, 0.42);
+      color: #e0f2fe;
+      font-weight: 700;
     }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      font-size: 0.9rem;
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 0.9rem; }
+    .nav-links a { color: var(--text-sec); text-decoration: none; font-weight: 500; transition: color 0.18s; }
+    .nav-links a:hover { color: #fff; }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+    .hamburger {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: rgba(14, 165, 233, 0.14);
+      color: #fff;
+      font-size: 1.2rem;
+      cursor: pointer;
     }
-    .nav-links a {
-      color: var(--muted);
-      text-decoration: none;
-      transition: color 0.18s ease;
-    }
-    .nav-links a:hover { color: var(--text); }
-    .nav-cta {
+
+    /* Buttons */
+    .btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 9px 18px;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
       border-radius: 999px;
-      background: linear-gradient(135deg, var(--sky-3), var(--sky-2));
-      color: #031926 !important;
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.94rem;
       text-decoration: none;
-      box-shadow: 0 6px 22px rgba(14, 165, 233, 0.45);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+      overflow: hidden;
+      transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background 0.2s;
     }
-    .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(56, 189, 248, 0.6); }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 48%, #0ea5e9 100%);
+      color: #031926;
+      box-shadow: 0 10px 30px rgba(14, 165, 233, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.48) 50%, transparent 75%);
+      transform: translateX(-120%);
+      transition: transform 0.65s var(--ease-out);
+    }
+    .btn-primary:hover::after { transform: translateX(120%); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(56, 189, 248, 0.66); }
+    .btn-glass {
+      background: rgba(4, 15, 34, 0.58);
+      color: #f8fafc;
+      border: 1px solid rgba(186, 230, 253, 0.36);
+      backdrop-filter: blur(18px);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22);
+    }
+    .btn-glass:hover { transform: translateY(-2px); background: rgba(14, 165, 233, 0.22); color: #fff; }
+    .btn-sm { padding: 9px 16px; font-size: 0.86rem; }
 
     /* Hero */
     .hero {
-      padding: 64px 0 42px;
-      text-align: center;
+      padding: 58px 0 38px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: center;
     }
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 7px 16px;
+      padding: 7px 14px;
       border-radius: 999px;
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(18px);
-      font-size: 0.84rem;
-      color: var(--sky-3);
-      font-weight: 600;
-      margin-bottom: 22px;
-      box-shadow: inset 0 1px 0 var(--glass-highlight);
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--mint);
-      box-shadow: 0 0 10px var(--mint);
-    }
-    .hero-logo {
-      width: 96px;
-      height: 96px;
-      border-radius: 26px;
-      margin: 0 auto 20px;
-      display: block;
-      box-shadow: 0 20px 60px rgba(14, 165, 233, 0.5), inset 0 0 0 1px rgba(255,255,255,0.2);
-    }
-    h1 {
-      font-size: clamp(2.5rem, 6vw, 4.4rem);
-      font-weight: 900;
-      letter-spacing: -0.03em;
-      line-height: 1.08;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #e0f2fe;
       margin-bottom: 18px;
-      background: linear-gradient(120deg, #f0f9ff 10%, #7dd3fc 52%, #0ea5e9 100%);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+    h1 {
+      font-size: clamp(2.4rem, 5.2vw, 4.1rem);
+      font-weight: 900;
+      line-height: 1.07;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+      background: linear-gradient(125deg, #ffffff 10%, #e0f2fe 45%, #7dd3fc 82%, #38bdf8 100%);
       -webkit-background-clip: text;
       color: transparent;
     }
-    .hero p {
-      font-size: clamp(1.02rem, 2vw, 1.2rem);
-      color: #cbd5e1;
-      max-width: 680px;
-      margin: 0 auto 30px;
+    .hero-sub {
+      color: var(--text-sec);
+      font-size: 1.06rem;
+      max-width: 560px;
+      margin-bottom: 24px;
     }
-    .cta-row {
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+    .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .meta-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: #e0f2fe;
+      background: rgba(4, 15, 34, 0.56);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+    }
+
+    /* Floating Phone Frame */
+    .phone-wrap { display: flex; justify-content: center; perspective: 1100px; }
+    .phone-frame {
+      width: min(320px, 86vw);
+      padding: 12px;
+      border-radius: 38px;
+      transform: rotateY(-8deg) rotateX(4deg);
+      transition: transform 0.45s var(--ease-out);
+      box-shadow: 0 32px 72px rgba(0, 0, 0, 0.6), 0 0 42px rgba(14, 165, 233, 0.34), inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    }
+    .phone-frame:hover { transform: rotateY(0deg) rotateX(0deg) translateY(-6px); }
+    .phone-screen {
+      border-radius: 28px;
+      overflow: hidden;
+      background: #020814;
+      aspect-ratio: 9 / 16;
+      position: relative;
+    }
+    .phone-screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .phone-caption {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(3, 11, 26, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(186, 230, 253, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #f8fafc;
+    }
+
+    /* Section Headers */
+    .sec-head { text-align: center; max-width: 700px; margin: 0 auto 30px; }
+    .sec-head h2 {
+      font-size: clamp(1.75rem, 3.6vw, 2.55rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .sec-head p { color: var(--text-sec); font-size: 1rem; }
+
+    /* Video Theater */
+    .video-bezel {
+      border-radius: 28px;
+      padding: 14px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.56), 0 0 56px rgba(14, 165, 233, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.34);
+    }
+    .video-stage {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #020814;
+      aspect-ratio: 16 / 9;
+    }
+    .video-stage video, .video-stage .poster-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .video-fallback-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(3, 11, 26, 0.28), rgba(3, 11, 26, 0.78));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 12px;
+    }
+    .play-fab {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      background: linear-gradient(135deg, #7dd3fc, #0ea5e9);
+      color: #031926;
+      font-size: 1.8rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 14px 36px rgba(14, 165, 233, 0.65);
+      transition: transform 0.2s var(--ease-out);
+    }
+    .play-fab:hover { transform: scale(1.08); }
+    .video-controls {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: rgba(3, 11, 26, 0.68);
+      border: 1px solid rgba(125, 211, 252, 0.26);
+    }
+    .v-btn {
+      padding: 7px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(186, 230, 253, 0.28);
+      background: rgba(14, 165, 233, 0.16);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .v-btn:hover { background: rgba(56, 189, 248, 0.34); }
+    .v-seek { flex: 1; min-width: 140px; accent-color: #38bdf8; cursor: pointer; }
+    .chapters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      justify-content: center;
+    }
+
+    /* Filter Chips & Tabs */
+    .chip-row {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 12px;
-      margin-bottom: 42px;
+      gap: 8px;
+      margin-bottom: 22px;
     }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-      padding: 14px 26px;
+    .chip {
+      padding: 9px 16px;
       border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.98rem;
-      text-decoration: none;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--sky-3), var(--sky-1) 45%, var(--sky-2));
-      color: #031926;
-      box-shadow: 0 12px 34px rgba(14, 165, 233, 0.5), inset 0 1px 0 rgba(255,255,255,0.6);
-    }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 44px rgba(56, 189, 248, 0.65); }
-    .btn-glass {
-      background: var(--glass-bg);
-      color: var(--text);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(20px);
-      box-shadow: inset 0 1px 0 var(--glass-highlight);
-    }
-    .btn-glass:hover { transform: translateY(-2px); background: rgba(14, 165, 233, 0.18); }
-
-    /* Interactive Origin Island Preview */
-    .island-stage {
-      max-width: 460px;
-      margin: 0 auto 48px;
-      padding: 18px;
-      border-radius: 28px;
-      background: rgba(3, 12, 26, 0.62);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(26px);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 var(--glass-highlight);
-    }
-    .island-label {
-      font-size: 0.78rem;
-      color: var(--sky-3);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      font-weight: 700;
-      margin-bottom: 12px;
-    }
-    .island {
-      margin: 0 auto;
-      background: #030914;
-      border: 1.2px solid rgba(56, 189, 248, 0.55);
-      border-radius: 999px;
-      padding: 9px 14px;
+      border: 1px solid rgba(186, 230, 253, 0.3);
+      background: rgba(4, 15, 34, 0.56);
+      color: #e0f2fe;
+      font-size: 0.86rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-      box-shadow: 0 0 26px rgba(14, 165, 233, 0.25);
-      max-width: 280px;
+      transition: all 0.2s var(--ease-out);
     }
-    .island.expanded {
-      max-width: 100%;
-      border-radius: 24px;
-      padding: 16px;
-    }
-    .island-top {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-    }
-    .island-art {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      object-fit: cover;
-      transition: all 0.32s ease;
-    }
-    .island.expanded .island-art {
-      width: 50px;
-      height: 50px;
-      border-radius: 14px;
-    }
-    .island-meta { flex: 1; text-align: left; min-width: 0; }
-    .island-title { font-size: 0.9rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .island-sub { font-size: 0.76rem; color: var(--muted); display: none; }
-    .island.expanded .island-sub { display: block; }
-    .eq { display: flex; align-items: flex-end; gap: 3px; height: 16px; }
-    .eq span { width: 3px; border-radius: 99px; background: var(--sky-1); animation: bounce 0.9s infinite ease-in-out; }
-    .eq span:nth-child(2) { animation-delay: 0.18s; }
-    .eq span:nth-child(3) { animation-delay: 0.34s; }
-    .island.paused .eq span { animation-play-state: paused; height: 5px !important; }
-    @keyframes bounce {
-      0%, 100% { height: 5px; }
-      50% { height: 16px; }
-    }
-    .island-body {
-      max-height: 0;
-      opacity: 0;
-      overflow: hidden;
-      transition: all 0.32s ease;
-    }
-    .island.expanded .island-body { max-height: 120px; opacity: 1; margin-top: 14px; }
-    .progress { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; margin-bottom: 12px; }
-    .progress > div { width: 46%; height: 100%; background: linear-gradient(90deg, var(--sky-2), var(--sky-3)); }
-    .island-ctrl { display: flex; align-items: center; justify-content: center; gap: 20px; }
-    .ctrl-btn {
-      background: rgba(255,255,255,0.08);
-      border: none;
-      color: #fff;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      cursor: pointer;
-      font-size: 0.95rem;
-    }
-    .ctrl-play {
-      background: var(--sky-1);
+    .chip:hover { background: rgba(14, 165, 233, 0.22); color: #fff; }
+    .chip.active {
+      background: linear-gradient(135deg, #7dd3fc, #0ea5e9);
       color: #031926;
-      width: 40px;
-      height: 40px;
-      font-weight: 800;
+      border-color: transparent;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.45);
     }
 
-    /* Visual Showcase Frame */
-    .showcase {
-      border-radius: 28px;
-      padding: 12px;
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(22px);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--glass-highlight);
-      margin-bottom: 72px;
+    /* Gallery Grid */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
     }
-    .showcase img {
+    .gal-card {
+      border-radius: 22px;
+      padding: 10px;
+      cursor: pointer;
+      transition: transform 0.25s var(--ease-out);
+    }
+    .gal-card:hover { transform: translateY(-5px); }
+    .gal-card img {
       width: 100%;
-      display: block;
-      border-radius: 20px;
+      aspect-ratio: 16 / 10;
       object-fit: cover;
-      max-height: 460px;
+      border-radius: 14px;
+      display: block;
     }
+    .gal-meta { padding: 10px 6px 4px; }
+    .gal-meta h4 { color: #fff; font-size: 0.98rem; margin-bottom: 2px; }
+    .gal-meta p { color: var(--text-muted); font-size: 0.82rem; }
 
-    /* Sections */
-    section { margin-bottom: 76px; }
-    .sec-head { text-align: center; margin-bottom: 34px; }
-    .sec-head h2 {
-      font-size: clamp(1.75rem, 3.6vw, 2.5rem);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 10px;
-    }
-    .sec-head p { color: var(--muted); max-width: 620px; margin: 0 auto; }
-
+    /* Bento Grid */
     .bento {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 18px;
+      gap: 16px;
     }
     .card {
       border-radius: 24px;
-      padding: 24px;
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(22px) saturate(145%);
-      -webkit-backdrop-filter: blur(22px) saturate(145%);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32), inset 0 1px 0 var(--glass-highlight);
-      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      padding: 22px;
+      transition: transform 0.25s var(--ease-out);
     }
-    .card:hover {
-      transform: translateY(-4px);
-      border-color: rgba(56, 189, 248, 0.55);
-      box-shadow: 0 22px 54px rgba(14, 165, 233, 0.22), inset 0 1px 0 rgba(224, 242, 254, 0.26);
-    }
+    .card:hover { transform: translateY(-4px); }
     .icon-badge {
       width: 44px;
       height: 44px;
       border-radius: 14px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(14, 165, 233, 0.12));
-      border: 1px solid rgba(125, 211, 252, 0.35);
-      font-size: 1.3rem;
-      margin-bottom: 14px;
+      background: rgba(14, 165, 233, 0.22);
+      border: 1px solid rgba(125, 211, 252, 0.42);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      margin-bottom: 12px;
     }
-    .card h3 { font-size: 1.12rem; margin-bottom: 8px; color: var(--text); }
-    .card p { font-size: 0.94rem; color: #cbd5e1; }
+    .card h3 { color: #fff; font-size: 1.12rem; margin-bottom: 6px; }
+    .card p { color: var(--text-sec); font-size: 0.93rem; }
 
-    /* Stats / Release Box */
+    /* Feature Tab Panel */
+    .tab-panel {
+      border-radius: 24px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 22px;
+      align-items: center;
+    }
+    .tab-panel ul { list-style: none; display: grid; gap: 10px; margin-top: 12px; }
+    .tab-panel li { color: var(--text-sec); font-size: 0.94rem; }
+    .tab-panel img { width: 100%; border-radius: 18px; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+
+    /* Release Hub */
     .release-box {
       border-radius: 28px;
-      padding: 34px;
-      background: linear-gradient(145deg, rgba(14, 165, 233, 0.16), rgba(8, 24, 48, 0.68));
-      border: 1px solid rgba(56, 189, 248, 0.42);
-      backdrop-filter: blur(26px);
+      padding: 28px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 24px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(224, 242, 254, 0.2);
+      gap: 20px;
     }
-    .release-box h3 { font-size: 1.5rem; margin-bottom: 8px; }
-    .release-box p { color: #cbd5e1; max-width: 560px; font-size: 0.96rem; }
-    .release-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-    }
-    .tag {
-      padding: 5px 12px;
+    .stats-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .stat-pill {
+      padding: 7px 13px;
       border-radius: 999px;
-      font-size: 0.8rem;
-      background: rgba(2, 8, 20, 0.55);
-      border: 1px solid var(--glass-border);
-      color: var(--sky-3);
-      font-weight: 600;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #e0f2fe;
+      background: rgba(3, 11, 26, 0.6);
+      border: 1px solid rgba(125, 211, 252, 0.3);
     }
 
+    /* Install Steps */
+    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .step-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7dd3fc, #0ea5e9);
+      color: #031926;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      margin-bottom: 10px;
+    }
+
+    /* FAQ Accordion */
+    .faq-list { display: grid; gap: 10px; max-width: 820px; margin: 0 auto; }
+    .faq-item { border-radius: 18px; }
+    .faq-q {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      text-align: left;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .faq-a {
+      display: none;
+      padding: 0 20px 16px;
+      color: var(--text-sec);
+      font-size: 0.93rem;
+    }
+    .faq-item.open .faq-a { display: block; }
+    .faq-item.open .faq-plus { transform: rotate(45deg); }
+    .faq-plus { transition: transform 0.2s var(--ease-out); font-size: 1.25rem; color: var(--sky-300); }
+
+    /* Footer */
     footer {
-      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      border-top: 1px solid rgba(186, 230, 253, 0.2);
       padding: 28px 0 46px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
+      color: var(--text-muted);
       font-size: 0.88rem;
-      color: var(--muted);
     }
-    footer a { color: var(--sky-3); text-decoration: none; }
-    footer a:hover { text-decoration: underline; }
+    footer a, footer button.link-btn {
+      color: #e0f2fe;
+      text-decoration: none;
+      background: none;
+      border: 0;
+      font: inherit;
+      cursor: pointer;
+    }
+    footer a:hover, footer button.link-btn:hover { text-decoration: underline; }
 
-    @media (max-width: 720px) {
+    /* Liquid Glass Modal System */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(2, 8, 20, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-dialog {
+      width: min(680px, 96vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 26px;
+      padding: 24px;
+      background: rgba(5, 19, 42, 0.92);
+      border: 1px solid rgba(186, 230, 253, 0.45);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 48px rgba(14, 165, 233, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.32);
+      color: #f8fafc;
+      transform: scale(0.94);
+      opacity: 0;
+      animation: modalIn 0.24s var(--ease-out) forwards;
+    }
+    .modal-dialog.wide { width: min(920px, 96vw); }
+    @keyframes modalIn {
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .modal-head h3 { font-size: 1.25rem; color: #fff; }
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(186, 230, 253, 0.38);
+      background: rgba(14, 165, 233, 0.2);
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .modal-close:hover { background: rgba(56, 189, 248, 0.4); }
+
+    /* Mobile Drawer */
+    .mobile-drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(2, 8, 20, 0.72);
+      backdrop-filter: blur(14px);
+      display: none;
+      justify-content: flex-end;
+    }
+    .mobile-drawer.open { display: flex; }
+    .drawer-sheet {
+      width: min(300px, 84vw);
+      height: 100%;
+      padding: 24px;
+      background: rgba(5, 19, 42, 0.94);
+      border-left: 1px solid rgba(186, 230, 253, 0.36);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .drawer-sheet a {
+      color: #f8fafc;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.05rem;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(14, 165, 233, 0.12);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 24px);
+      z-index: 150;
+      padding: 11px 20px;
+      border-radius: 999px;
+      background: rgba(5, 22, 48, 0.92);
+      border: 1px solid rgba(125, 211, 252, 0.55);
+      box-shadow: 0 12px 32px rgba(14, 165, 233, 0.42);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s var(--ease-out);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Scroll Reveal */
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.55s var(--ease-out), transform 0.55s var(--ease-out); }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      .hero, .tab-panel { grid-template-columns: 1fr; text-align: center; }
+      .hero-sub { margin-left: auto; margin-right: auto; }
+      .cta-row, .meta-pills { justify-content: center; }
       .nav-links { display: none; }
-      .hero { padding-top: 42px; }
-      .release-box { padding: 24px; }
+      .hamburger { display: grid; place-items: center; }
+      .phone-frame { transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
     }
   </style>
 </head>
 <body>
-  <div class="ambient">
+  <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
+  <div class="ambient" aria-hidden="true">
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
     <div class="orb orb-3"></div>
   </div>
 
+  <!-- Sticky Navbar -->
   <div class="nav-wrap">
-    <nav>
+    <nav aria-label="Primary Navigation">
       <a class="brand" href="#top">
         <img src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png" alt="SkyWave Logo" />
         <span>SkyWave</span>
+        <span class="nav-ver" id="navVer">v1.7.7</span>
       </a>
       <div class="nav-links">
         <a href="#features">Features</a>
-        <a href="#origin-island">Origin Island</a>
-        <a href="#security">Security</a>
-        <a href="https://github.com/HariharasudhanRamesh/SkyWave">GitHub</a>
+        <a href="#demo-video">Demo Video</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#releases">What's New</a>
+        <a href="#install">Install Guide</a>
+        <a href="#faq">FAQ</a>
       </div>
-      <a class="nav-cta" id="nav-download-btn" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.7.7/SkyWave.apk">⬇ Download APK</a>
+      <div class="nav-right">
+        <a class="btn btn-primary btn-sm dl-trigger" id="navDownloadBtn" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk">⬇ Download APK</a>
+        <button class="hamburger" id="menuBtn" type="button" aria-label="Open menu">☰</button>
+      </div>
     </nav>
   </div>
 
+  <!-- Mobile Liquid Glass Drawer -->
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <div class="drawer-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:1.1rem;">SkyWave Menu</strong>
+        <button class="modal-close" id="closeDrawerBtn" type="button" aria-label="Close menu">✕</button>
+      </div>
+      <a href="#features" class="drawer-link">Features</a>
+      <a href="#demo-video" class="drawer-link">Demo Video</a>
+      <a href="#gallery" class="drawer-link">Gallery</a>
+      <a href="#releases" class="drawer-link">What's New</a>
+      <a href="#install" class="drawer-link">Install Guide</a>
+      <a href="#faq" class="drawer-link">FAQ</a>
+      <a class="btn btn-primary dl-trigger" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk" style="margin-top:auto;">⬇ Download APK</a>
+    </div>
+  </div>
+
   <main class="container" id="top">
+    <!-- Hero Section -->
     <header class="hero">
-      <div class="pill">
-        <span class="dot"></span>
-        <span id="live-version">v1.7.7 • Build 177 • In-Place Updates</span>
+      <div>
+        <div class="pill glass"><span class="dot"></span><span id="liveBadge">SkyWave v1.7.7 • Latest Verified Release</span></div>
+        <h1>Music &amp; Video,<br />Liquid Glass Pure.</h1>
+        <p class="hero-sub">Ad-free Android Music &amp; Video streaming with instant Song ↔ Video switching, Tamil &amp; Malayalam mixes, 40+ live backgrounds, Video PiP, Vivo Origin Island, and seamless in-app updates.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary dl-trigger" id="heroDownloadBtn" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk">⬇ Download Latest APK</a>
+          <a class="btn btn-glass" href="#demo-video">▶ Watch Feature Video</a>
+          <button class="btn btn-glass" type="button" id="openQrBtn">Scan QR</button>
+        </div>
+        <div class="meta-pills">
+          <span class="meta-pill" id="metaVersion">v1.7.7</span>
+          <span class="meta-pill" id="metaSize">19.3 MB APK</span>
+          <span class="meta-pill">Android 10–16 Compatible</span>
+          <span class="meta-pill">Free &amp; Open Source</span>
+        </div>
       </div>
-      <img class="hero-logo" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png" alt="SkyWave App Icon" />
-      <h1>Music &amp; Video,<br />Liquid Glass Pure.</h1>
-      <p>Free, open-source Android YouTube Music &amp; Video streaming player powered by Kotlin, Jetpack Compose, Media3 ExoPlayer, 13 Indian Languages, 40 Live Backgrounds, Vivo Origin Island, and Supabase Cloud Auto-Updater.</p>
 
-      <div class="cta-row">
-        <a class="btn btn-primary" id="hero-download-btn" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.7.7/SkyWave.apk">⬇ Download SkyWave.apk (v1.7.7)</a>
-        <a class="btn btn-glass" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest">Release Notes</a>
-        <a class="btn btn-glass" href="https://github.com/HariharasudhanRamesh/SkyWave">Source Code</a>
-      </div>
-
-      <div class="island-stage" id="origin-island">
-        <div class="island-label">Interactive Origin Island Preview — Tap Capsule</div>
-        <div class="island" id="capsule" role="button" tabindex="0" aria-label="Toggle Origin Island preview">
-          <div class="island-top">
-            <img class="island-art" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-artwork.jpg" alt="Artwork" />
-            <div class="island-meta">
-              <div class="island-title">SkyWave Midnight Flow</div>
-              <div class="island-sub">Live Capsule • 320 kbps AAC</div>
-            </div>
-            <div class="eq" aria-hidden="true"><span></span><span></span><span></span></div>
-          </div>
-          <div class="island-body">
-            <div class="progress"><div></div></div>
-            <div class="island-ctrl">
-              <button class="ctrl-btn" type="button" onclick="event.stopPropagation()">⏮</button>
-              <button class="ctrl-btn ctrl-play" id="playBtn" type="button" onclick="togglePlay(event)">⏸</button>
-              <button class="ctrl-btn" type="button" onclick="event.stopPropagation()">⏭</button>
+      <div class="phone-wrap">
+        <div class="phone-frame glass">
+          <div class="phone-screen">
+            <img class="media-cc" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-hero.jpg" alt="SkyWave Liquid Glass App Preview" />
+            <div class="phone-caption">
+              <span><strong>SkyWave Player</strong> • 320 kbps</span>
+              <span style="color:#7dd3fc;">● Live</span>
             </div>
           </div>
         </div>
       </div>
     </header>
 
-    <div class="showcase">
-      <img src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg" alt="SkyWave v1.3.0 Liquid Glass 3-Phone Showcase" />
-    </div>
-
-    <section id="features">
+    <!-- Feature Demo Video Theater -->
+    <section id="demo-video" class="reveal">
       <div class="sec-head">
-        <h2>Engineered for Smooth, Uninterrupted Listening</h2>
-        <p>Every feature is built natively on Media3 ExoPlayer and Jetpack Compose for buttery 120 Hz performance across Android 7.0 through Android 16.</p>
+        <h2>App Feature Walkthrough Video</h2>
+        <p>Preview SkyWave's Liquid Glass player, Song ↔ Video switching, Origin Island, and 40+ animated themes.</p>
       </div>
-      <div class="bento">
-        <article class="card">
+      <div class="video-bezel glass">
+        <div class="video-stage">
+          <video id="demoVideo" preload="metadata" poster="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg" playsinline>
+            <source src="./videos/skywave-demo.mp4" type="video/mp4" />
+          </video>
+          <div class="video-fallback-overlay" id="videoOverlay">
+            <button class="play-fab" type="button" id="overlayPlayBtn" aria-label="Play feature video">▶</button>
+            <strong style="font-size:1.05rem;">SkyWave Feature Walkthrough</strong>
+            <span id="videoStatusNote" style="color:#cfe8ff;font-size:0.86rem;max-width:460px;">Tap Play to launch the demo video (mount your file at <code>/videos/skywave-demo.mp4</code> anytime).</span>
+          </div>
+        </div>
+        <div class="video-controls">
+          <button class="v-btn" type="button" id="vPlayBtn">▶ Play</button>
+          <button class="v-btn" type="button" id="vMuteBtn">🔊 Mute</button>
+          <input class="v-seek" type="range" id="vSeek" min="0" max="100" value="0" aria-label="Seek video" />
+          <select class="v-btn" id="vSpeed" aria-label="Playback speed">
+            <option value="1">1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+          </select>
+          <button class="v-btn" type="button" id="vLightboxBtn">⛶ Theater Popup</button>
+        </div>
+        <div class="chapters">
+          <button class="chip" type="button" data-seek="0">Home Feed &amp; Mood Mixes</button>
+          <button class="chip" type="button" data-seek="15">Song ↔ Video Switch</button>
+          <button class="chip" type="button" data-seek="30">Liquid Glass Player</button>
+          <button class="chip" type="button" data-seek="45">OriginOS / Notch Island</button>
+          <button class="chip" type="button" data-seek="60">In-App Auto-Updater</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Screenshot Gallery -->
+    <section id="gallery" class="reveal">
+      <div class="sec-head">
+        <h2>Interactive App Screenshot Gallery</h2>
+        <p>Filter by feature and tap any image to inspect it inside the Glowing Liquid Glass Lightbox.</p>
+      </div>
+      <div class="chip-row" id="galleryFilters">
+        <button class="chip active" type="button" data-cat="all">All</button>
+        <button class="chip" type="button" data-cat="feed">Home Feed</button>
+        <button class="chip" type="button" data-cat="player">Music &amp; Video Player</button>
+        <button class="chip" type="button" data-cat="themes">Live Themes &amp; Artwork</button>
+        <button class="chip" type="button" data-cat="os">Notch Island &amp; Updates</button>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <!-- Interactive Features Explorer -->
+    <section id="features" class="reveal">
+      <div class="sec-head">
+        <h2>Engineered for Pure Listening</h2>
+        <p>Explore SkyWave's audio engine, Liquid Glass themes, Android OS media integration, and smart updates.</p>
+      </div>
+      <div class="chip-row" id="featureTabs">
+        <button class="chip active" type="button" data-tab="audio">Audio Engine</button>
+        <button class="chip" type="button" data-tab="ui">UI &amp; Themes</button>
+        <button class="chip" type="button" data-tab="os">Android OS Integration</button>
+        <button class="chip" type="button" data-tab="updates">Smart Updates</button>
+      </div>
+      <div class="tab-panel glass" id="featurePanel"></div>
+
+      <div class="bento" style="margin-top:20px;">
+        <article class="card glass">
           <div class="icon-badge">🎬</div>
-          <h3>Online Audio + Synced Video</h3>
-          <p>6-hour TTL stream caching with HTTP 403 auto-retry, multi-mirror fallback (InnerTube, Piped, Invidious, Saavn 320k), and HLS/Progressive <strong>MergingMediaSource</strong> for zero silent-video bugs.</p>
+          <h3>Seamless Audio &amp; Video</h3>
+          <p>Switch Song ↔ Video instantaneously at the exact timestamp with resilient multi-client extraction and HTTP 403/410 auto-retry.</p>
         </article>
-        <article class="card">
-          <div class="icon-badge">🔋</div>
-          <h3>Background &amp; Swipe-Away Survival</h3>
-          <p>Foreground <strong>MediaSessionService</strong> with 256 MB LRU <strong>SimpleCache</strong>, wake locks, headset-disconnect handling, and uninterrupted playback when swiped from Recent Apps.</p>
+        <article class="card glass">
+          <div class="icon-badge">🏠</div>
+          <h3>19 Languages &amp; Mood Mixes</h3>
+          <p>Tamil, Malayalam, Hindi, Telugu, Kannada, English, Positive Vibes, Feel Good, Chill, Melody, Workout &amp; Late Night Drive shelves.</p>
         </article>
-        <article class="card">
+        <article class="card glass">
+          <div class="icon-badge">📱</div>
+          <h3>Full Android OS Media</h3>
+          <p>Lock Screen MediaStyle, Bluetooth/TWS &amp; Car Stereo controls, Video PiP mode, and instant stop on swipe from Recent Apps.</p>
+        </article>
+        <article class="card glass">
           <div class="icon-badge">🏝️</div>
-          <h3>Vivo Origin &amp; Notch Island</h3>
-          <p>Safe Vivo/iQOO &amp; OriginOS detection with colorized (<code>#0EA5E9</code>) live capsule popup, waveform indicator, expanded media card, and Android 15/16 Live Updates extras.</p>
+          <h3>Origin Island &amp; Glass Widget</h3>
+          <p>Vivo OriginOS / Notch Island capsule extras plus a Liquid Glass Home Screen Music Widget with Prev / Play-Pause / Next controls.</p>
         </article>
-        <article class="card">
+        <article class="card glass">
+          <div class="icon-badge">🌌</div>
+          <h3>40+ Live Themes &amp; Lyrics</h3>
+          <p>Default, Classic, Naruto, Solo Leveling, JJK, Black Clover &amp; Death Note live backgrounds paired with real-time LRCLIB synced lyrics.</p>
+        </article>
+        <article class="card glass">
           <div class="icon-badge">🔄</div>
           <h3>In-App Auto-Updater</h3>
-          <p>Connected live to <strong>Supabase Cloud (HTTPS + RLS)</strong>. Existing users automatically get an in-app Liquid Glass update popup &amp; system notification whenever a new APK ships.</p>
-        </article>
-        <article class="card">
-          <div class="icon-badge">🔊</div>
-          <h3>+9 dB Amplifier &amp; 15-Band EQ</h3>
-          <p>Hardware <strong>LoudnessEnhancer (+0 to +9 dB)</strong> with anti-clipping BassBoost headroom, AutoEQ presets, spatial virtualizer, real-time LRCLIB synced lyrics, and English / Tamil UI.</p>
-        </article>
-        <article class="card" id="security">
-          <div class="icon-badge">🔒</div>
-          <h3>Hardened Security &amp; Privacy</h3>
-          <p>Strict HTTPS-only <code>network_security_config.xml</code>, backup/data-extraction exclusions, cookie-free JSON/M3U8 backups (16 MB cap), and zero-permission SAF local scanning.</p>
+          <p>True in-app APK downloading with archive version verification, permanent keystore signing, and conflict-free in-place updates.</p>
         </article>
       </div>
     </section>
 
-    <section>
-      <div class="release-box">
-        <div>
-          <h3 id="release-title">Ready to Download — SkyWave v1.7.7</h3>
-          <p id="release-notes" style="white-space: pre-line;">Fixed negative corner radius Compose crash permanently, upgraded InnerTube audio/video streaming with ANDROID_MUSIC + TV_EMBED + muxed MP4 priority + HTTP 403/410 auto-retry, expanded Home Feed with 19 language/mood chips &amp; Tamil/Malayalam mixes, and added stop-on-swipe, Video PiP, and Home Screen Music Widget.</p>
-          <div class="release-meta">
-            <span class="tag" id="release-tag">v1.7.7 • Build 177</span>
-            <span class="tag">Android 7.0+ (API 24)</span>
-            <span class="tag">~19.3 MB APK</span>
-            <span class="tag">Apache-2.0</span>
+    <!-- Download & Release Hub -->
+    <section id="releases" class="reveal">
+      <div class="release-box glass">
+        <div style="flex:1;min-width:260px;">
+          <h3 id="releaseTitle" style="font-size:1.55rem;color:#fff;margin-bottom:6px;">SkyWave v1.7.7 (Latest)</h3>
+          <p id="releaseSummary" style="color:#cfe8ff;max-width:600px;">Only the latest verified version is supported and available for download — signed permanently for safe in-place updates on Android 10–16.</p>
+          <div class="stats-row">
+            <span class="stat-pill" id="statStars">★ GitHub Repo</span>
+            <span class="stat-pill" id="statDate">Latest Release</span>
+            <span class="stat-pill" id="statDownloads">Direct APK</span>
+            <span class="stat-pill">✔ SHA-256 Verified</span>
           </div>
         </div>
-        <a class="btn btn-primary" id="download-btn" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.7.7/SkyWave.apk">⬇ Direct Download APK</a>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <a class="btn btn-primary dl-trigger" id="hubDownloadBtn" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk">⬇ Download SkyWave.apk</a>
+          <button class="btn btn-glass" type="button" id="openChangelogBtn">What's New</button>
+          <button class="btn btn-glass" type="button" id="openReqsBtn">Requirements</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install Guide -->
+    <section id="install" class="reveal">
+      <div class="sec-head">
+        <h2>3-Step Android Install Guide</h2>
+        <p>Install cleanly in under 30 seconds — future updates install directly inside the app.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="card glass">
+          <div class="step-num">1</div>
+          <h3>Download SkyWave.apk</h3>
+          <p>Tap <strong>Download Latest APK</strong> above (or scan the QR code from your phone camera).</p>
+        </div>
+        <div class="card glass">
+          <div class="step-num">2</div>
+          <h3>Allow Install Once</h3>
+          <p>Open the downloaded APK and enable <em>"Install unknown apps"</em> for your browser if Android asks.</p>
+        </div>
+        <div class="card glass">
+          <div class="step-num">3</div>
+          <h3>Open &amp; Enjoy</h3>
+          <p>Allow Notifications for Lock Screen / Origin Island controls, and start streaming instantly.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="reveal">
+      <div class="sec-head">
+        <h2>Frequently Asked Questions</h2>
+        <p>Everything you need to know about safety, updates, and playback.</p>
+      </div>
+      <div class="faq-list" id="faqList">
+        <div class="faq-item glass">
+          <button class="faq-q" type="button">Is SkyWave safe and free to use?<span class="faq-plus">+</span></button>
+          <div class="faq-a">Yes. SkyWave is open-source under Apache-2.0, signed with one permanent release keystore, uses HTTPS-only networking, and never bundles private keys or trackers.</div>
+        </div>
+        <div class="faq-item glass">
+          <button class="faq-q" type="button">Why are older versions removed from downloads?<span class="faq-plus">+</span></button>
+          <div class="faq-a">Only the latest verified release is supported so every user stays protected from past playback bugs, notification issues, or outdated update loops.</div>
+        </div>
+        <div class="faq-item glass">
+          <button class="faq-q" type="button">Which Android versions are supported?<span class="faq-plus">+</span></button>
+          <div class="faq-a">SkyWave runs smoothly on Android 7.0+ (API 24) and is specifically tuned for Android 10 through Android 16, including Vivo OriginOS and iQOO devices.</div>
+        </div>
+        <div class="faq-item glass">
+          <button class="faq-q" type="button">Do I need to uninstall before updating?<span class="faq-plus">+</span></button>
+          <div class="faq-a">No! All current releases share the exact same permanent signing key, so updates install directly in-place while preserving your playlists, likes, and settings.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Share Bar -->
+    <section style="padding-top:10px;text-align:center;">
+      <div class="glass" style="display:inline-flex;flex-wrap:wrap;gap:10px;padding:12px 18px;border-radius:999px;align-items:center;">
+        <span style="font-weight:700;font-size:0.9rem;color:#e0f2fe;">Share SkyWave:</span>
+        <button class="btn btn-glass btn-sm" type="button" id="copyLinkBtn">📋 Copy Website Link</button>
+        <button class="btn btn-glass btn-sm" type="button" id="copyApkBtn">🔗 Copy APK Link</button>
       </div>
     </section>
 
     <footer>
-      <span>© 2026 <strong>HariharasudhanRamesh</strong> • Open-Source under <a href="https://github.com/HariharasudhanRamesh/SkyWave/blob/main/LICENSE">Apache-2.0</a></span>
-      <span>
-        <a href="https://github.com/HariharasudhanRamesh/SkyWave">GitHub</a> ·
-        <a href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest">Releases</a> ·
-        <a href="https://github.com/HariharasudhanRamesh/SkyWave/blob/main/SECURITY.md">Security</a> ·
-        <a href="/sitemap.xml">Sitemap</a>
+      <span>© 2027 <strong>HariharasudhanRamesh</strong> • Open-Source under <a href="https://github.com/HariharasudhanRamesh/SkyWave/blob/main/LICENSE">Apache-2.0</a></span>
+      <span style="display:flex;flex-wrap:wrap;gap:14px;">
+        <a href="https://github.com/HariharasudhanRamesh/SkyWave">GitHub</a>
+        <a href="https://github.com/HariharasudhanRamesh/SkyWave/issues">Report Issue</a>
+        <button class="link-btn" type="button" id="footerChangelogBtn">Changelog</button>
+        <a href="https://github.com/HariharasudhanRamesh/SkyWave/blob/main/SECURITY.md">Security</a>
+        <a href="./sitemap.xml">Sitemap</a>
       </span>
     </footer>
   </main>
 
+  <!-- Unified Liquid Glass Modal Backdrop -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-dialog" id="modalDialog">
+      <div class="modal-head">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="modal-close" id="modalCloseBtn" type="button" aria-label="Close modal">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script>
-    const capsule = document.getElementById('capsule');
-    const playBtn = document.getElementById('playBtn');
-    capsule.addEventListener('click', () => capsule.classList.toggle('expanded'));
-    capsule.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); capsule.classList.toggle('expanded'); }
-    });
-    function togglePlay(e) {
-      e.stopPropagation();
-      const paused = capsule.classList.toggle('paused');
-      playBtn.textContent = paused ? '▶' : '⏸';
+    const APK_LATEST = 'https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk';
+    const REPO_API = 'https://api.github.com/repos/HariharasudhanRamesh/SkyWave';
+    let liveRelease = {
+      tag: 'v1.7.7',
+      sizeMb: '19.3 MB',
+      url: APK_LATEST,
+      notes: '- Fixed negative corner radius Compose crash (DampingRatioNoBouncy + >= 0.dp clamp)\n- Overhauled Audio & Video streaming (ANDROID_MUSIC + TV_EMBED + muxed MP4 priority + HTTP 403/410 retry)\n- Expanded Home Feed with 19 language/mood chips & Tamil/Malayalam/Positive Vibes mixes\n- Added stop playback on swipe from Recent Apps, Video PiP mode & Home Screen Glass Widget'
+    };
+
+    const GALLERY_ITEMS = [
+      { cat: 'player', title: '3-Phone Liquid Glass Showcase', desc: '15-Band EQ, Player Capsule & Synced Lyrics', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg' },
+      { cat: 'feed', title: 'SkyWave Hero & Home Experience', desc: 'Tamil, Malayalam, Moods & Positive Vibes shelves', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-hero.jpg' },
+      { cat: 'themes', title: 'Dynamic Artwork Tinting', desc: 'Adaptive glow blended from active album cover', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-artwork.jpg' },
+      { cat: 'os', title: 'SkyWave Official Banner', desc: 'Origin Island, +9 dB Amplifier & Auto-Updater', src: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-banner.svg' }
+    ];
+    let currentGallery = [...GALLERY_ITEMS];
+    let activeLightboxIdx = 0;
+
+    const FEATURE_TABS = {
+      audio: {
+        title: 'Resilient Audio & Video Streaming Engine',
+        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg',
+        bullets: [
+          'Multi-client YouTube InnerTube chain (VISIONOS, ANDROID_VR, ANDROID_MUSIC, TV_EMBED, IOS, MWEB)',
+          'Muxed MP4 priority for instant Video playback with automatic audio fallback',
+          '+9 dB LoudnessEnhancer amplifier, 15-Band EQ, Bass Boost & Spatial Virtualizer',
+          'Automatic HTTP 403 / 410 expiry detection, cache refresh & exact-position resume'
+        ]
+      },
+      ui: {
+        title: 'Sky Blue Liquid Glass UI & 40+ Live Themes',
+        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-hero.jpg',
+        bullets: [
+          '19 language & mood chips: Tamil, Malayalam, Hindi, Telugu, Kannada, English, Positive Vibes & more',
+          '40 curated Classic & Anime live backgrounds (Naruto, Solo Leveling, JJK, Black Clover, Death Note)',
+          '13 Indian languages instant switching with synced LRCLIB lyrics',
+          'High-contrast WCAG AA/AAA text legibility across Dark, OLED & Daylight glass modes'
+        ]
+      },
+      os: {
+        title: 'Native Android 10–16 OS Media Integration',
+        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-artwork.jpg',
+        bullets: [
+          'Immediate stop playback, abandon focus & dismiss notification on swipe from Recent Apps',
+          'Lock Screen MediaStyle controls, Bluetooth/TWS & Car Stereo AVRCP metadata',
+          'Video Picture-in-Picture (PiP) mode when navigating home',
+          'Liquid Glass Home Screen Music Widget with Prev / Play-Pause / Next buttons'
+        ]
+      },
+      updates: {
+        title: 'Permanent Signing & True In-App Auto-Updater',
+        img: 'https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-banner.svg',
+        bullets: [
+          'Downloads APKs directly inside the app with explicit HTTP 301/302 redirect handling',
+          'Archive version verification blocks stale builds and prevents update loops',
+          'Permanent release keystore (my-upload-key.jks) ensures conflict-free in-place updates',
+          'Only the latest verified release is supported and downloadable'
+        ]
+      }
+    };
+
+    // Toast
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
-    // Live release metadata from Supabase public.app_releases (public publishable key, RLS read-only)
-    fetch('https://ocksvrocgkmncsvfqgwg.supabase.co/rest/v1/app_releases?select=version_name,version_code,apk_url,download_url,release_notes&flavor=eq.vivoOrigin&is_latest=eq.true&order=version_code.desc&limit=1&_t=' + Date.now(), {
-      headers: { apikey: 'sb_publishable_vach6tYYjThyAfbvChskgg_wCF43hzR' },
-      cache: 'no-store'
-    })
-      .then((r) => r.ok ? r.json() : [])
-      .then((rows) => {
-        if (!rows || !rows.length) return;
-        const rel = rows[0];
-        const url = rel.apk_url || rel.download_url;
-        const verLabel = rel.version_name || 'SkyWave';
-        const codeLabel = rel.version_code ? ` • Build ${rel.version_code}` : '';
-        document.getElementById('live-version').textContent = `${verLabel}${codeLabel} • Android 7.0+ • In-Place Updates`;
-        document.getElementById('release-title').textContent = `Ready to Download — ${verLabel}`;
-        const tag = document.getElementById('release-tag');
-        if (tag && rel.version_code) tag.textContent = `${verLabel}${codeLabel}`;
-        if (rel.release_notes) {
-          document.getElementById('release-notes').textContent = rel.release_notes;
+    // Modal System
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalDialog = document.getElementById('modalDialog');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+
+    function openModal(title, html, wide = false) {
+      modalTitle.textContent = title;
+      modalBody.innerHTML = html;
+      modalDialog.classList.toggle('wide', wide);
+      modalBackdrop.classList.add('open');
+      modalBackdrop.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('modal-open');
+    }
+    function closeModal() {
+      modalBackdrop.classList.remove('open');
+      modalBackdrop.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('modal-open');
+      const lv = modalBody.querySelector('video');
+      if (lv) lv.pause();
+    }
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+    document.addEventListener('keydown', (e) => {
+      if (!modalBackdrop.classList.contains('open')) return;
+      if (e.key === 'Escape') closeModal();
+      if (modalBody.querySelector('#lbImg')) {
+        if (e.key === 'ArrowRight') showLightbox(activeLightboxIdx + 1);
+        if (e.key === 'ArrowLeft') showLightbox(activeLightboxIdx - 1);
+      }
+    });
+
+    // Cursor-tracking specular glow on glass cards
+    document.addEventListener('pointermove', (e) => {
+      document.querySelectorAll('.glass').forEach((card) => {
+        const r = card.getBoundingClientRect();
+        if (e.clientY >= r.top - 80 && e.clientY <= r.bottom + 80) {
+          card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          card.style.setProperty('--my', `${e.clientY - r.top}px`);
         }
-        if (url) {
-          ['download-btn', 'hero-download-btn', 'nav-download-btn'].forEach((id) => {
-            const el = document.getElementById(id);
-            if (el) el.href = url;
-          });
-          const heroBtn = document.getElementById('hero-download-btn');
-          if (heroBtn) heroBtn.textContent = `⬇ Download SkyWave.apk (${verLabel})`;
+      });
+    }, { passive: true });
+
+    // Scroll Progress Bar + Reveal
+    const scrollBar = document.getElementById('scrollBar');
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      scrollBar.style.width = h > 0 ? `${Math.min(100, (window.scrollY / h) * 100)}%` : '0%';
+    }, { passive: true });
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) en.target.classList.add('in'); });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+    // Mobile Drawer
+    const mobileDrawer = document.getElementById('mobileDrawer');
+    document.getElementById('menuBtn').addEventListener('click', () => mobileDrawer.classList.add('open'));
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => mobileDrawer.classList.remove('open'));
+    mobileDrawer.addEventListener('click', (e) => { if (e.target === mobileDrawer) mobileDrawer.classList.remove('open'); });
+    document.querySelectorAll('.drawer-link').forEach((a) => a.addEventListener('click', () => mobileDrawer.classList.remove('open')));
+
+    // Video Theater Controls
+    const demoVideo = document.getElementById('demoVideo');
+    const videoOverlay = document.getElementById('videoOverlay');
+    const vPlayBtn = document.getElementById('vPlayBtn');
+    const vMuteBtn = document.getElementById('vMuteBtn');
+    const vSeek = document.getElementById('vSeek');
+
+    function toggleDemoPlay() {
+      if (demoVideo.readyState === 0 && demoVideo.error) {
+        showToast('Add /videos/skywave-demo.mp4 to play the demo video.');
+        return;
+      }
+      if (demoVideo.paused) {
+        demoVideo.play().then(() => {
+          videoOverlay.style.display = 'none';
+          vPlayBtn.textContent = '⏸ Pause';
+        }).catch(() => {
+          showToast('Video file not mounted yet at /videos/skywave-demo.mp4');
+        });
+      } else {
+        demoVideo.pause();
+        vPlayBtn.textContent = '▶ Play';
+      }
+    }
+    document.getElementById('overlayPlayBtn').addEventListener('click', toggleDemoPlay);
+    vPlayBtn.addEventListener('click', toggleDemoPlay);
+    vMuteBtn.addEventListener('click', () => {
+      demoVideo.muted = !demoVideo.muted;
+      vMuteBtn.textContent = demoVideo.muted ? '🔇 Unmute' : '🔊 Mute';
+    });
+    document.getElementById('vSpeed').addEventListener('change', (e) => {
+      demoVideo.playbackRate = parseFloat(e.target.value) || 1;
+    });
+    demoVideo.addEventListener('timeupdate', () => {
+      if (demoVideo.duration) vSeek.value = String((demoVideo.currentTime / demoVideo.duration) * 100);
+    });
+    vSeek.addEventListener('input', () => {
+      if (demoVideo.duration) demoVideo.currentTime = (parseFloat(vSeek.value) / 100) * demoVideo.duration;
+    });
+    document.querySelectorAll('.chapters .chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const t = parseFloat(btn.dataset.seek) || 0;
+        if (demoVideo.duration) {
+          demoVideo.currentTime = Math.min(t, demoVideo.duration);
+          demoVideo.play().catch(() => {});
+          videoOverlay.style.display = 'none';
+        } else {
+          showToast(`Chapter: ${btn.textContent}`);
         }
-      })
-      .catch(() => {});
+      });
+    });
+    document.getElementById('vLightboxBtn').addEventListener('click', () => {
+      openModal('SkyWave Feature Demo Video', `
+        <div style="border-radius:16px;overflow:hidden;background:#020814;aspect-ratio:16/9;">
+          <video controls autoplay playsinline poster="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-showcase.jpg" style="width:100%;height:100%;object-fit:cover;">
+            <source src="./videos/skywave-demo.mp4" type="video/mp4" />
+          </video>
+        </div>
+        <p style="margin-top:10px;color:#cfe8ff;font-size:0.86rem;">Mount your demo video file at <code>/videos/skywave-demo.mp4</code> to stream here automatically.</p>
+      `, true);
+    });
+
+    // Gallery + Lightbox
+    function renderGallery(cat = 'all') {
+      currentGallery = cat === 'all' ? [...GALLERY_ITEMS] : GALLERY_ITEMS.filter((i) => i.cat === cat);
+      const grid = document.getElementById('galleryGrid');
+      grid.innerHTML = currentGallery.map((item, idx) => `
+        <div class="gal-card glass" data-idx="${idx}" tabindex="0" role="button" aria-label="View ${item.title}">
+          <img class="media-cc" loading="lazy" src="${item.src}" alt="${item.title}" />
+          <div class="gal-meta">
+            <h4>${item.title}</h4>
+            <p>${item.desc}</p>
+          </div>
+        </div>
+      `).join('');
+      grid.querySelectorAll('.gal-card').forEach((card) => {
+        card.addEventListener('click', () => showLightbox(parseInt(card.dataset.idx, 10)));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showLightbox(parseInt(card.dataset.idx, 10)); }
+        });
+      });
+    }
+    function showLightbox(idx) {
+      if (!currentGallery.length) return;
+      activeLightboxIdx = (idx + currentGallery.length) % currentGallery.length;
+      const item = currentGallery[activeLightboxIdx];
+      openModal(item.title, `
+        <img id="lbImg" class="media-cc" src="${item.src}" alt="${item.title}" style="width:100%;border-radius:16px;max-height:62vh;object-fit:contain;background:#020814;" />
+        <p style="margin-top:10px;color:#cfe8ff;font-size:0.9rem;">${item.desc}</p>
+        <div style="display:flex;justify-content:space-between;margin-top:12px;">
+          <button class="btn btn-glass btn-sm" type="button" id="lbPrev">← Previous</button>
+          <span style="color:#bae6fd;font-size:0.84rem;align-self:center;">${activeLightboxIdx + 1} / ${currentGallery.length}</span>
+          <button class="btn btn-glass btn-sm" type="button" id="lbNext">Next →</button>
+        </div>
+      `, true);
+      document.getElementById('lbPrev').addEventListener('click', () => showLightbox(activeLightboxIdx - 1));
+      document.getElementById('lbNext').addEventListener('click', () => showLightbox(activeLightboxIdx + 1));
+    }
+    document.querySelectorAll('#galleryFilters .chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#galleryFilters .chip').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderGallery(btn.dataset.cat);
+      });
+    });
+    renderGallery('all');
+
+    // Interactive Feature Tabs
+    function renderFeatureTab(key) {
+      const t = FEATURE_TABS[key];
+      document.getElementById('featurePanel').innerHTML = `
+        <div>
+          <h3 style="font-size:1.35rem;color:#fff;">${t.title}</h3>
+          <ul>${t.bullets.map((b) => `<li>✔ ${b}</li>`).join('')}</ul>
+        </div>
+        <img class="media-cc" loading="lazy" src="${t.img}" alt="${t.title}" />
+      `;
+    }
+    document.querySelectorAll('#featureTabs .chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#featureTabs .chip').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderFeatureTab(btn.dataset.tab);
+      });
+    });
+    renderFeatureTab('audio');
+
+    // FAQ Accordion
+    document.querySelectorAll('.faq-q').forEach((btn) => {
+      btn.addEventListener('click', () => btn.parentElement.classList.toggle('open'));
+    });
+
+    // Pop-ups: Download Started, QR, Changelog, Requirements
+    document.querySelectorAll('.dl-trigger').forEach((el) => {
+      el.addEventListener('click', () => {
+        showToast('Download starting...');
+        setTimeout(() => {
+          openModal('Download Started — SkyWave ' + liveRelease.tag, `
+            <p style="color:#cfe8ff;margin-bottom:12px;">Your APK download (<strong>${liveRelease.sizeMb}</strong>) has started. Follow these 3 quick steps:</p>
+            <ol style="margin-left:18px;display:grid;gap:8px;color:#f8fafc;font-size:0.94rem;">
+              <li>Open <strong>SkyWave.apk</strong> from your notification shade or Downloads folder.</li>
+              <li>Allow <em>"Install unknown apps"</em> for your browser if prompted.</li>
+              <li>Tap <strong>Update / Install</strong> — all existing data stays intact!</li>
+            </ol>
+            <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;">
+              <a class="btn btn-primary btn-sm" href="${liveRelease.url}">Direct Mirror Link</a>
+              <button class="btn btn-glass btn-sm" type="button" onclick="closeModal()">Done</button>
+            </div>
+          `);
+        }, 250);
+      });
+    });
+
+    document.getElementById('openQrBtn').addEventListener('click', () => {
+      const qr = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data=${encodeURIComponent(liveRelease.url)}`;
+      openModal('Scan QR to Download SkyWave', `
+        <div style="text-align:center;">
+          <img src="${qr}" alt="SkyWave APK QR Code" style="width:220px;height:220px;border-radius:18px;background:#fff;padding:8px;margin-bottom:12px;" />
+          <p style="color:#cfe8ff;font-size:0.9rem;">Point your Android phone camera at the QR code to download <strong>SkyWave ${liveRelease.tag}</strong> directly.</p>
+          <a class="btn btn-primary btn-sm" href="${liveRelease.url}" style="margin-top:12px;">Or Download Directly</a>
+        </div>
+      `);
+    });
+
+    function openChangelog() {
+      const lines = (liveRelease.notes || '').split('\n').filter(Boolean)
+        .map((l) => `<li>${l.replace(/^[-*]\s*/, '').replace(/</g, '&lt;')}</li>`).join('');
+      openModal(`What's New in SkyWave ${liveRelease.tag}`, `
+        <ul style="margin-left:18px;display:grid;gap:8px;color:#cfe8ff;font-size:0.94rem;">${lines}</ul>
+        <div style="margin-top:16px;"><a class="btn btn-primary btn-sm" href="${liveRelease.url}">⬇ Download ${liveRelease.tag}</a></div>
+      `);
+    }
+    document.getElementById('openChangelogBtn').addEventListener('click', openChangelog);
+    document.getElementById('footerChangelogBtn').addEventListener('click', openChangelog);
+
+    document.getElementById('openReqsBtn').addEventListener('click', () => {
+      openModal('System Requirements & Permissions', `
+        <ul style="margin-left:18px;display:grid;gap:8px;color:#cfe8ff;font-size:0.93rem;">
+          <li><strong>OS Support:</strong> Android 7.0+ (optimized for Android 10–16 &amp; Vivo OriginOS)</li>
+          <li><strong>Network:</strong> INTERNET &amp; ACCESS_NETWORK_STATE / ACCESS_WIFI_STATE (HTTPS only)</li>
+          <li><strong>Playback:</strong> FOREGROUND_SERVICE_MEDIA_PLAYBACK &amp; WAKE_LOCK</li>
+          <li><strong>Notifications:</strong> POST_NOTIFICATIONS (Lock Screen &amp; Origin Island controls)</li>
+          <li><strong>Updates:</strong> REQUEST_INSTALL_PACKAGES (in-app verified APK installer)</li>
+          <li><strong>Privacy:</strong> Zero broad storage permissions (uses SAF folder picker)</li>
+        </ul>
+      `);
+    });
+
+    // Share / Copy
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      navigator.clipboard?.writeText(window.location.href);
+      showToast('Link Copied!');
+    });
+    document.getElementById('copyApkBtn').addEventListener('click', () => {
+      navigator.clipboard?.writeText(liveRelease.url);
+      showToast('APK Link Copied!');
+    });
+
+    // Dynamic GitHub Releases & Repo Stats fetch (with graceful static fallback)
+    function applyRelease(tag, url, sizeBytes, notes, dateStr, downloads) {
+      if (tag) {
+        liveRelease.tag = tag.startsWith('v') ? tag : `v${tag}`;
+        document.getElementById('navVer').textContent = liveRelease.tag;
+        document.getElementById('metaVersion').textContent = liveRelease.tag;
+        document.getElementById('liveBadge').textContent = `SkyWave ${liveRelease.tag} • Latest Verified Release`;
+        document.getElementById('releaseTitle').textContent = `SkyWave ${liveRelease.tag} (Latest)`;
+      }
+      if (sizeBytes > 0) {
+        liveRelease.sizeMb = `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
+        document.getElementById('metaSize').textContent = `${liveRelease.sizeMb} APK`;
+      }
+      if (url) {
+        liveRelease.url = url;
+        ['navDownloadBtn', 'heroDownloadBtn', 'hubDownloadBtn'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.href = url;
+        });
+      }
+      if (notes) liveRelease.notes = notes;
+      if (dateStr) document.getElementById('statDate').textContent = `Released ${new Date(dateStr).toLocaleDateString()}`;
+      if (typeof downloads === 'number' && downloads > 0) {
+        document.getElementById('statDownloads').textContent = `${downloads.toLocaleString()} downloads`;
+      }
+    }
+
+    fetch(`${REPO_API}/releases/latest`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((rel) => {
+        if (!rel || !rel.tag_name) return;
+        const asset = rel.assets && rel.assets[0];
+        applyRelease(rel.tag_name, asset?.browser_download_url || APK_LATEST, asset?.size || 0, rel.body, rel.published_at, asset?.download_count);
+      }).catch(() => {});
+
+    fetch(REPO_API, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((repo) => {
+        if (!repo) return;
+        document.getElementById('statStars').textContent = `★ ${(repo.stargazers_count || 0).toLocaleString()} Stars`;
+      }).catch(() => {});
   </script>
 </body>
 </html>
