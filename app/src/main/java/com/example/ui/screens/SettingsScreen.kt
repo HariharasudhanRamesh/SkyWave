@@ -529,57 +529,172 @@ fun SettingsScreen(
         ) { uri ->
             if (uri != null) avatarUriInput = uri.toString()
         }
-        AlertDialog(
+        val dialogShape = RoundedCornerShape(30.dp)
+        val fieldShape = RoundedCornerShape(18.dp)
+        val glassFieldColors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Color(0xFF0A2440).copy(alpha = 0.78f),
+            unfocusedContainerColor = Color(0xFF071A30).copy(alpha = 0.65f),
+            focusedBorderColor = Color(0xFF7DD3FC),
+            unfocusedBorderColor = Color(0xFF7DD3FC).copy(alpha = 0.28f),
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color(0xFFF0F9FF),
+            cursorColor = Color(0xFF7DD3FC),
+            focusedLabelColor = Color(0xFF7DD3FC),
+            unfocusedLabelColor = Color(0xFFBAE6FD)
+        )
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = { showEditProfileDialog = false },
-            title = { Text("Edit Profile", fontWeight = FontWeight.ExtraBold) },
-            text = {
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .clip(dialogShape)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xFF102E4F).copy(alpha = 0.90f),
+                                Color(0xFF071729).copy(alpha = 0.94f)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.25.dp,
+                        brush = Brush.linearGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.50f),
+                                Color(0xFF7DD3FC).copy(alpha = 0.55f),
+                                Color(0xFFA78BFA).copy(alpha = 0.30f),
+                                Color(0xFF38BDF8).copy(alpha = 0.38f)
+                            )
+                        ),
+                        shape = dialogShape
+                    )
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.5.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.60f), Color(0xFF7DD3FC).copy(alpha = 0.45f), Color.Transparent)
+                            )
+                        )
+                )
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 22.dp, vertical = 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(84.dp)
-                            .clip(CircleShape)
-                            .background(glass.accent.copy(alpha = 0.22f))
-                            .border(2.dp, glass.accentBright, CircleShape)
-                            .clickable {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
-                            },
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (avatarUriInput.isNotBlank()) {
-                            AsyncImage(
-                                model = avatarUriInput,
-                                contentDescription = "Pick avatar",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Edit Profile",
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color(0xFFF8FAFC)
                             )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.Person,
-                                contentDescription = null,
-                                tint = glass.accentBright,
-                                modifier = Modifier.size(40.dp)
+                            Text(
+                                text = "Personalize your SkyWave identity",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFBAE6FD)
                             )
                         }
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.10f))
+                                .border(1.dp, Color(0xFFBAE6FD).copy(alpha = 0.28f), CircleShape)
+                                .clickable { showEditProfileDialog = false },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color(0xFFE0F2FE), modifier = Modifier.size(18.dp))
+                        }
                     }
-                    TextButton(
+
+                    // Glowing Avatar Ring + Camera Badge
+                    Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .size(92.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(Color(0xFF38BDF8).copy(alpha = 0.36f), Color(0xFF0A2440).copy(alpha = 0.85f))
+                                    )
+                                )
+                                .border(
+                                    2.dp,
+                                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.72f), Color(0xFF7DD3FC), Color(0xFF0EA5E9))),
+                                    CircleShape
+                                )
+                                .clickable {
+                                    photoPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (avatarUriInput.isNotBlank()) {
+                                AsyncImage(
+                                    model = avatarUriInput,
+                                    contentDescription = "Pick avatar",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Person,
+                                    contentDescription = null,
+                                    tint = Color(0xFFBAE6FD),
+                                    modifier = Modifier.size(44.dp)
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(Brush.linearGradient(listOf(Color(0xFF7DD3FC), Color(0xFF0EA5E9))))
+                                .border(1.5.dp, Color(0xFF071729), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Filled.Edit, contentDescription = null, tint = Color(0xFF021626), modifier = Modifier.size(15.dp))
+                        }
+                    }
+
+                    androidx.compose.material3.Surface(
                         onClick = {
                             photoPicker.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
-                        }
+                        },
+                        color = Color(0xFF38BDF8).copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(50),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.42f))
                     ) {
-                        Text("Change Photo", color = glass.accentBright)
+                        Text(
+                            text = "Change Photo",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color(0xFF7DD3FC),
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp)
+                        )
                     }
+
                     OutlinedTextField(
                         value = nameInput,
                         onValueChange = { nameInput = it },
                         label = { Text("Display Name") },
                         singleLine = true,
+                        shape = fieldShape,
+                        colors = glassFieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
@@ -587,6 +702,8 @@ fun SettingsScreen(
                         onValueChange = { handleInput = it },
                         label = { Text("Handle (@name)") },
                         singleLine = true,
+                        shape = fieldShape,
+                        colors = glassFieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
@@ -594,27 +711,48 @@ fun SettingsScreen(
                         onValueChange = { badgeInput = it },
                         label = { Text("Status Badge") },
                         singleLine = true,
+                        shape = fieldShape,
+                        colors = glassFieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        callbacks.onUpdateProfile(nameInput, handleInput, badgeInput, avatarUriInput)
-                        showEditProfileDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = glass.accent)
-                ) {
-                    Text("Save", color = Color(0xFF031926), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEditProfileDialog = false }) {
-                    Text("Cancel")
+
+                    Spacer(Modifier.height(4.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.Surface(
+                            onClick = { showEditProfileDialog = false },
+                            color = Color.White.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(50),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBAE6FD).copy(alpha = 0.28f)),
+                            modifier = Modifier.weight(1f).height(46.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("Cancel", color = Color(0xFFE0F2FE), fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1.3f)
+                                .height(46.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFF0EA5E9), Color(0xFF38BDF8), Color(0xFF7DD3FC))))
+                                .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(50))
+                                .clickable {
+                                    callbacks.onUpdateProfile(nameInput, handleInput, badgeInput, avatarUriInput)
+                                    showEditProfileDialog = false
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Save Profile", color = Color(0xFF021626), fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
                 }
             }
-        )
+        }
     }
 }
 
