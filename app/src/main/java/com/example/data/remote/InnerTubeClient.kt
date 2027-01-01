@@ -159,9 +159,105 @@ class InnerTubeClient(
         }
     }
 
-    suspend fun fetchHomeSections(): Result<List<HomeSection>> = withContext(Dispatchers.IO) {
-        runCatching {
-            ensureVisitorData()
+    suspend fun fetchHomeSections(): Result<List<HomeSection>> = fetchHomePrioritySections()
+
+    /**
+     * Phase 1 (FAST < 1s): Loads YouTube Music Home + Remote New Releases + India's Biggest Hits
+     * + Tamil/Telugu/Hindi core rows so the Feed renders instantaneously with zero lag.
+     */
+    suspend fun fetchHomePrioritySections(topArtistHint: String = ""): Result<List<HomeSection>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                ensureVisitorData()
+                val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+                coroutineScope {
+                    suspend fun safeSongs(q: String, fallbackQ: String? = null): List<TrackItem> {
+                        val primary = runCatching { search(q, SearchFilter.SONGS).getOrDefault(emptyList()) }.getOrDefault(emptyList())
+                        if (primary.isNotEmpty()) return primary
+                        return if (fallbackQ != null) {
+                            runCatching { searchSaavnTracks(fallbackQ) }.getOrDefault(emptyList())
+                        } else emptyList()
+                    }
+
+                    val browseJob = async {
+                        val payload = webRemixContext().apply { put("browseId", "FEmusic_home") }
+                        val json = postJson("$baseMusicUrl/browse?prettyPrint=false", payload)
+                        if (json != null) parseBrowseSections(json) else emptyList()
+                    }
+                    val newReleasesJob = async {
+                        val nrPayload = webRemixContext().apply { put("browseId", "FEmusic_new_releases") }
+                        val nrJson = postJson("$baseMusicUrl/browse?prettyPrint=false", nrPayload)
+                        val remote = if (nrJson != null) parseBrowseSections(nrJson).flatMap { it.items } else emptyList()
+                        if (remote.size >= 6) remote.distinctBy { it.id }.take(18)
+                        else safeSongs("brand new release songs $year india latest", "new releases $year")
+                    }
+                    val recQuery = if (topArtistHint.isNotBlank()) {
+                        "$topArtistHint latest similar hit songs"
+                    } else {
+                        "recommended trending songs india $year"
+                    }
+                    val recommendedJob = async { safeSongs(recQuery, "recommended india hits") }
+                    val indiaHitsJob = async { safeSongs("india top trending songs $year", "india trending hits") }
+                    val tamilJob = async { safeSongs("latest tamil hit songs $year anirudh ar rahman", "latest tamil hits") }
+
+                    val baseSections = browseJob.await()
+                    val newReleases = newReleasesJob.await()
+                    val recommended = recommendedJob.await()
+                    val indiaHits = indiaHitsJob.await()
+                    val tamil = tamilJob.await()
+
+                    buildList {
+                        if (recommended.isNotEmpty()) {
+                            add(
+                                HomeSection(
+                                    id = "recommended_for_you",
+                                    title = "Recommended For You",
+                                    subtitle = if (topArtistHint.isNotBlank()) "Inspired by $topArtistHint" else "Tailored to your taste",
+                                    items = recommended
+                                )
+                            )
+                        }
+                        if (newReleases.isNotEmpty()) {
+                            add(
+                                HomeSection(
+                                    id = "new_releases",
+                                    title = "New Releases",
+                                    subtitle = "Live from YouTube Music • $year",
+                                    items = newReleases
+                                )
+                            )
+                        }
+                        if (indiaHits.isNotEmpty()) {
+                            add(HomeSection("indias_biggest_hits", "India's Biggest Hits", "Trending right now", indiaHits))
+                        }
+                        if (tamil.isNotEmpty()) {
+                            add(HomeSection("tamil_mix", "Tamil Songs Mix", "Kollywood hits, Anirudh & AR Rahman", tamil))
+                        }
+                        if (baseSections.isNotEmpty()) {
+                            addAll(baseSections.take(3))
+                        }
+                    }.also { if (it.isEmpty()) error("Unable to reach music catalog. Check your internet.") }
+                }
+            }
+        }
+
+    /**
+     * Phase 2 (SILENT BACKGROUND APPEND): Loads all requested discovery, community, mood,
+     * and regional shelves without flickering or blocking the initial Feed render.
+     */
+    suspend fun fetchHomeExtendedSections(topArtistHint: String = ""): List<HomeSection> =
+        withContext(Dispatchers.IO) {
+            val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+            val dayOfYear = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
+            val dailyMoodPool = listOf(
+                "fresh acoustic indie hits",
+                "feel good sunrise songs",
+                "melodic travel roadtrip hits",
+                "uplifting pop anthems",
+                "soulful evening melodies"
+            )
+            val dailyQuery = "${dailyMoodPool[dayOfYear % dailyMoodPool.size]} $year"
+
             coroutineScope {
                 suspend fun safeSongs(q: String, fallbackQ: String? = null): List<TrackItem> {
                     val primary = runCatching { search(q, SearchFilter.SONGS).getOrDefault(emptyList()) }.getOrDefault(emptyList())
@@ -171,128 +267,102 @@ class InnerTubeClient(
                     } else emptyList()
                 }
 
-                val browseJob = async {
-                    val payload = webRemixContext().apply { put("browseId", "FEmusic_home") }
-                    val json = postJson("$baseMusicUrl/browse?prettyPrint=false", payload)
-                    if (json != null) parseBrowseSections(json) else emptyList()
+                val mixForYouJob = async {
+                    val q = if (topArtistHint.isNotBlank()) "$topArtistHint mix radio playlist songs" else "best mixed songs india tamil hindi"
+                    safeSongs(q, "top india mix songs")
                 }
-                val indiaHitsJob = async { safeSongs("india top trending songs 2026", "india trending hits") }
-                val tamilJob = async { safeSongs("latest tamil hit songs anirudh ar rahman", "latest tamil hits") }
+                val dailyDiscoverJob = async { safeSongs(dailyQuery, "daily discover fresh songs") }
+                val mixToExploreJob = async { safeSongs("global cross genre viral music mix $year", "trending global hits") }
+                val underratedJob = async { safeSongs("underrated indie soulful gems tamil hindi english", "underrated indie songs") }
+                val communityPlaylistsJob = async {
+                    runCatching {
+                        search("trending india tamil hindi playlists", SearchFilter.PLAYLISTS).getOrDefault(emptyList())
+                    }.getOrDefault(emptyList())
+                }
+                val listenTogetherJob = async { safeSongs("party sing along crowd favorite hit songs", "party sing along hits") }
+                val driveJob = async { safeSongs("highway long drive midnight road trip songs", "long drive chill songs") }
                 val teluguJob = async { safeSongs("latest telugu hit songs tollywood trending", "latest telugu hits") }
                 val hindiJob = async { safeSongs("latest hindi bollywood hit songs arijit singh", "latest hindi bollywood hits") }
                 val malayalamJob = async { safeSongs("latest malayalam hit songs feel good", "latest malayalam hits") }
                 val kannadaJob = async { safeSongs("latest kannada hit songs sandalwood", "latest kannada hits") }
                 val punjabiJob = async { safeSongs("latest punjabi hit songs trending", "latest punjabi hits") }
-                val englishJob = async { safeSongs("top english pop hit songs 2026", "english pop hits") }
-                val positiveJob = async { safeSongs("positive vibes feel good songs", "feel good uplifting hits") }
+                val englishJob = async { safeSongs("top english pop hit songs $year", "english pop hits") }
                 val romanticJob = async { safeSongs("romantic melody love songs tamil hindi telugu", "romantic love melodies") }
                 val classics90sJob = async { safeSongs("90s 2000s evergreen tamil hindi classic songs", "90s evergreen hits") }
-                val ilaiyaraajaJob = async { safeSongs("ilaiyaraaja ar rahman evergreen melody hits", "ar rahman ilaiyaraaja hits") }
+                val legendsJob = async { safeSongs("ilaiyaraaja ar rahman evergreen melody hits", "ar rahman ilaiyaraaja hits") }
                 val workoutJob = async { safeSongs("workout gym pump high energy songs", "workout energy hits") }
-                val partyJob = async { safeSongs("party dance dj hit songs india", "party dance anthems") }
-                val lateNightJob = async { safeSongs("late night drive chill vibe songs", "late night drive vibes") }
                 val lofiJob = async { safeSongs("chill lofi beats relaxing study music", "chill lofi beats") }
-                val acousticJob = async { safeSongs("acoustic unplugged live cover songs", "acoustic unplugged songs") }
                 val devotionalJob = async { safeSongs("devotional peaceful morning bhajan mantra", "peaceful devotional songs") }
-                val indieJob = async { safeSongs("indian indie fresh releases songs", "indian indie hits") }
                 val videosJob = async {
                     runCatching {
-                        search("official music video tamil telugu hindi malayalam", SearchFilter.VIDEOS).getOrDefault(emptyList())
+                        search("official music video tamil telugu hindi malayalam $year", SearchFilter.VIDEOS).getOrDefault(emptyList())
                     }.getOrDefault(emptyList())
                 }
 
-                val baseSections = browseJob.await()
-                val indiaHits = indiaHitsJob.await()
-                val tamil = tamilJob.await()
-                val telugu = teluguJob.await()
-                val hindi = hindiJob.await()
-                val malayalam = malayalamJob.await()
-                val kannada = kannadaJob.await()
-                val punjabi = punjabiJob.await()
-                val english = englishJob.await()
-                val positive = positiveJob.await()
-                val romantic = romanticJob.await()
-                val classics90s = classics90sJob.await()
-                val ilaiyaraaja = ilaiyaraajaJob.await()
-                val workout = workoutJob.await()
-                val party = partyJob.await()
-                val lateNight = lateNightJob.await()
-                val lofi = lofiJob.await()
-                val acoustic = acousticJob.await()
-                val devotional = devotionalJob.await()
-                val indie = indieJob.await()
-                val videos = videosJob.await()
-
                 buildList {
-                    if (baseSections.isNotEmpty()) {
-                        addAll(baseSections.take(3))
-                    } else if (indiaHits.isNotEmpty()) {
-                        add(HomeSection("quick_picks", "India's Biggest Hits", "Trending right now", indiaHits))
+                    mixForYouJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("mix_for_you", "Mixes For You", "Personalized blends & radio", it))
                     }
-                    if (tamil.isNotEmpty()) {
-                        add(HomeSection("tamil_mix", "Tamil Songs Mix", "Kollywood hits, Anirudh & AR Rahman", tamil))
+                    dailyDiscoverJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("daily_discover", "Your Daily Discover", "Fresh picks refreshed daily", it))
                     }
-                    if (telugu.isNotEmpty()) {
-                        add(HomeSection("telugu_mix", "Telugu Songs Mix", "Tollywood trending & chartbusters", telugu))
+                    mixToExploreJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("mix_to_explore", "Mix to Explore", "New sounds across genres", it))
                     }
-                    if (hindi.isNotEmpty()) {
-                        add(HomeSection("hindi_mix", "Hindi Songs Mix", "Bollywood top hits & Arijit Singh", hindi))
+                    underratedJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("underrated_gems", "Underrated Gems", "Hidden soulful & indie treasures", it))
                     }
-                    if (malayalam.isNotEmpty()) {
-                        add(HomeSection("malayalam_mix", "Malayalam Songs Mix", "Mollywood feel-good & melody", malayalam))
+                    communityPlaylistsJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("community_playlists", "Trending Community Playlists", "Hot listener-curated playlists", it))
                     }
-                    if (kannada.isNotEmpty()) {
-                        add(HomeSection("kannada_mix", "Kannada Songs Mix", "Sandalwood picks & melodies", kannada))
+                    listenTogetherJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("listen_together", "Listen Together", "Sing-along & group favorites", it))
                     }
-                    if (punjabi.isNotEmpty()) {
-                        add(HomeSection("punjabi_mix", "Punjabi Chartbusters", "High-energy beats & top hits", punjabi))
+                    driveJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("drive_mix", "Drive", "Highway & midnight cruising", it))
                     }
-                    if (english.isNotEmpty()) {
-                        add(HomeSection("english_pop", "English Pop Hits", "Global viral favorites", english))
+                    teluguJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("telugu_mix", "Telugu Songs Mix", "Tollywood trending & chartbusters", it))
                     }
-                    if (positive.isNotEmpty()) {
-                        add(HomeSection("positive_vibes", "Positive Vibes & Good Mood", "Uplifting energy picks", positive))
+                    hindiJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("hindi_mix", "Hindi Songs Mix", "Bollywood top hits & Arijit Singh", it))
                     }
-                    if (romantic.isNotEmpty()) {
-                        add(HomeSection("romantic_mix", "Romantic Melodies", "Heartfelt love songs across languages", romantic))
+                    malayalamJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("malayalam_mix", "Malayalam Songs Mix", "Mollywood feel-good & melody", it))
                     }
-                    if (classics90s.isNotEmpty()) {
-                        add(HomeSection("classics_90s", "90s & 2000s Evergreen", "Timeless nostalgic favorites", classics90s))
+                    kannadaJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("kannada_mix", "Kannada Songs Mix", "Sandalwood picks & melodies", it))
                     }
-                    if (ilaiyaraaja.isNotEmpty()) {
-                        add(HomeSection("legends_south", "AR Rahman & Ilaiyaraaja", "Legendary South Indian soundtracks", ilaiyaraaja))
+                    punjabiJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("punjabi_mix", "Punjabi Chartbusters", "High-energy beats & top hits", it))
                     }
-                    if (party.isNotEmpty()) {
-                        add(HomeSection("party_mix", "Party & Dance Anthems", "Turn up the weekend energy", party))
+                    englishJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("english_pop", "English Pop Hits", "Global viral favorites", it))
                     }
-                    if (workout.isNotEmpty()) {
-                        add(HomeSection("workout_mix", "Workout & Gym Pump", "High BPM power tracks", workout))
+                    romanticJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("romantic_mix", "Romantic Melodies", "Heartfelt love songs across languages", it))
                     }
-                    if (lateNight.isNotEmpty()) {
-                        add(HomeSection("late_night", "Late Night Drive", "Atmospheric midnight cruising", lateNight))
+                    classics90sJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("classics_90s", "90s & 2000s Evergreen", "Timeless nostalgic favorites", it))
                     }
-                    if (lofi.isNotEmpty()) {
-                        add(HomeSection("lofi_chill", "Lo-Fi & Chill Beats", "Calm focus & wind-down vibes", lofi))
+                    legendsJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("legends_south", "AR Rahman & Ilaiyaraaja", "Legendary South Indian soundtracks", it))
                     }
-                    if (acoustic.isNotEmpty()) {
-                        add(HomeSection("acoustic_mix", "Acoustic & Unplugged", "Warm live sessions & covers", acoustic))
+                    workoutJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("workout_mix", "Workout & Gym Pump", "High BPM power tracks", it))
                     }
-                    if (indie.isNotEmpty()) {
-                        add(HomeSection("indie_fresh", "Fresh Indie Releases", "Rising independent voices", indie))
+                    lofiJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("lofi_chill", "Lo-Fi & Chill Beats", "Calm focus & wind-down vibes", it))
                     }
-                    if (devotional.isNotEmpty()) {
-                        add(HomeSection("devotional_mix", "Devotional & Peaceful", "Serene morning bhajans & calm tunes", devotional))
+                    devotionalJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("devotional_mix", "Devotional & Peaceful", "Serene morning bhajans & calm tunes", it))
                     }
-                    if (videos.isNotEmpty()) {
-                        add(HomeSection("music_videos", "Fresh Music Videos", "Official HD streams", videos, isVideoRow = true))
+                    videosJob.await().takeIf { it.isNotEmpty() }?.let {
+                        add(HomeSection("music_videos", "Fresh Music Videos", "Official HD streams", it, isVideoRow = true))
                     }
-                    if (baseSections.size > 3) {
-                        addAll(baseSections.drop(3).take(5))
-                    }
-                }.also { if (it.isEmpty()) error("Unable to reach music catalog. Check your internet.") }
+                }
             }
         }
-    }
 
     suspend fun fetchExploreSections(): Result<List<HomeSection>> = withContext(Dispatchers.IO) {
         runCatching {
