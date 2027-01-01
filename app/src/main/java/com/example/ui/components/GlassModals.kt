@@ -180,6 +180,7 @@ fun ProfileModalSheet(
     onToggleLanguage: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val context = LocalContext.current
     val glass = LocalSkyWaveGlass.current
     val strings = LocalSkyWaveStrings.current
     val photoPicker = rememberLauncherForActivityResult(
@@ -353,6 +354,14 @@ fun ProfileModalSheet(
                 SheetActionRow(Icons.Filled.DownloadDone, "Downloads & Local Library", "$downloadsCount offline • $localCount local files") {
                     onDismiss()
                     onOpenLibrary()
+                }
+                HorizontalDivider(color = glass.glassBorder.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 16.dp))
+                SheetActionRow(
+                    Icons.Filled.Share,
+                    "Share SkyWave App",
+                    "Send website & direct signed APK link"
+                ) {
+                    ShareCardGenerator.launchShareApp(context)
                 }
                 HorizontalDivider(color = glass.glassBorder.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 16.dp))
                 SheetActionRow(

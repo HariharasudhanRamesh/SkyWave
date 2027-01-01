@@ -619,31 +619,51 @@ fun LibraryScreen(
     }
 
     if (showUrlImportDialog) {
-        AlertDialog(
-            onDismissRequest = { if (!isImportingUrl) showUrlImportDialog = false },
-            title = { Text("Import Spotify / YouTube Playlist", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Paste any public Spotify or YouTube / YouTube Music playlist URL to import tracks with cover artwork directly into your Library.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedTextField(
-                        value = importUrlInput,
-                        onValueChange = { importUrlInput = it; importError = null },
-                        label = { Text("Playlist URL") },
-                        placeholder = { Text("https://open.spotify.com/playlist/...") },
-                        singleLine = true,
-                        enabled = !isImportingUrl,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (isImportingUrl) {
-                        LinearProgressIndicator(progress = { importProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = glass.accentBright)
-                    }
-                    if (importStatus.isNotBlank()) Text(importStatus, style = MaterialTheme.typography.bodySmall, color = glass.accentBright)
-                    importError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        com.example.ui.components.LiquidGlassDialog(
+            onDismiss = { if (!isImportingUrl) showUrlImportDialog = false },
+            dismissOnBackPress = !isImportingUrl,
+            dismissOnClickOutside = !isImportingUrl
+        ) {
+            Text(
+                "Import Spotify / YouTube Playlist",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = Color.White
+            )
+            Text(
+                "Paste any public Spotify or YouTube / YouTube Music playlist URL to import tracks with cover artwork directly into your Library.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFCFE8FF)
+            )
+            OutlinedTextField(
+                value = importUrlInput,
+                onValueChange = { importUrlInput = it; importError = null },
+                label = { Text("Playlist URL") },
+                placeholder = { Text("https://open.spotify.com/playlist/...") },
+                singleLine = true,
+                enabled = !isImportingUrl,
+                shape = RoundedCornerShape(18.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color(0xFF0A2440).copy(alpha = 0.72f),
+                    unfocusedContainerColor = Color(0xFF06182C).copy(alpha = 0.62f),
+                    focusedBorderColor = glass.accentBright,
+                    unfocusedBorderColor = glass.accentBright.copy(alpha = 0.30f),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (isImportingUrl) {
+                LinearProgressIndicator(progress = { importProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = glass.accentBright)
+            }
+            if (importStatus.isNotBlank()) Text(importStatus, style = MaterialTheme.typography.bodySmall, color = glass.accentBright)
+            importError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFB7185)) }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                TextButton(enabled = !isImportingUrl, onClick = { showUrlImportDialog = false }) {
+                    Text("Close", color = Color(0xFFBAE6FD), fontWeight = FontWeight.Bold)
                 }
-            },
-            confirmButton = {
                 Button(
                     enabled = !isImportingUrl && importUrlInput.isNotBlank(),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright),
                     onClick = {
                         isImportingUrl = true
@@ -670,13 +690,10 @@ fun LibraryScreen(
                         )
                     }
                 ) {
-                    Text(if (isImportingUrl) "Importing…" else "Import", color = Color(0xFF031926), fontWeight = FontWeight.Bold)
+                    Text(if (isImportingUrl) "Importing…" else "Import", color = Color(0xFF031926), fontWeight = FontWeight.ExtraBold)
                 }
-            },
-            dismissButton = {
-                TextButton(enabled = !isImportingUrl, onClick = { showUrlImportDialog = false }) { Text("Close") }
             }
-        )
+        }
     }
 }
 

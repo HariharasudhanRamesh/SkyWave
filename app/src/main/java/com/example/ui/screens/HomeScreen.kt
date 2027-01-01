@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,6 +38,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.ui.platform.LocalContext
+import com.example.ui.components.ShareCardGenerator
+import com.example.ui.components.SkyWaveRefreshIndicator
+import com.example.ui.components.springClickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,12 +121,22 @@ fun HomeScreen(
     onStartMix: ((TrackItem) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val glass = LocalSkyWaveGlass.current
     val strings = LocalSkyWaveStrings.current
+    val refreshState = rememberPullToRefreshState()
 
     PullToRefreshBox(
         isRefreshing = isLoading && sections.isNotEmpty(),
         onRefresh = { if (selectedMood == "All") onRetry() else onMoodSelected(selectedMood) },
+        state = refreshState,
+        indicator = {
+            SkyWaveRefreshIndicator(
+                isRefreshing = isLoading && sections.isNotEmpty(),
+                state = refreshState,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        },
         modifier = modifier.fillMaxSize()
     ) {
         LazyColumn(
@@ -164,6 +180,26 @@ fun HomeScreen(
                         color = glass.accent
                     )
                 }
+                // Quick Share SkyWave App button (Liquid Glass circle)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(glass.glassSurfaceStrong)
+                        .border(1.dp, glass.accentBright.copy(alpha = 0.45f), CircleShape)
+                        .springClickable(pressedScale = 0.88f) {
+                            ShareCardGenerator.launchShareApp(context)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Share,
+                        contentDescription = "Share SkyWave",
+                        tint = glass.accentBright,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
                 // Top-Right Profile Avatar (opens Stats, Wrapped, EQ & Settings modal sheet)
                 Box(
                     modifier = Modifier

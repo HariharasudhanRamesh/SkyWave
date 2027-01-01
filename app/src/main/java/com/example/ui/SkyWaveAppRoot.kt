@@ -913,39 +913,48 @@ fun SkyWaveAppRoot(
     }
     lastCrashReport?.let { report ->
         val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = {
+        com.example.ui.components.LiquidGlassDialog(
+            onDismiss = {
                 runCatching { java.io.File(updateContext.filesDir, "last_crash.txt").delete() }
                 lastCrashReport = null
-            },
-            title = { Text("Previous Crash Details") },
-            text = {
-                androidx.compose.foundation.layout.Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState())
-                ) {
-                    Text(
-                        text = report,
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall
-                    )
-                }
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(
-                    onClick = {
-                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(report))
-                        android.widget.Toast.makeText(updateContext, "Crash log copied", android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                ) { Text("Copy") }
-            },
-            dismissButton = {
+            }
+        ) {
+            Text(
+                "Previous Crash Details",
+                style = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
+                ),
+                color = Color.White
+            )
+            androidx.compose.foundation.layout.Column(
+                modifier = Modifier
+                    .height(220.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = report,
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFCFE8FF)
+                )
+            }
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End
+            ) {
                 androidx.compose.material3.TextButton(
                     onClick = {
                         runCatching { java.io.File(updateContext.filesDir, "last_crash.txt").delete() }
                         lastCrashReport = null
                     }
-                ) { Text("Dismiss") }
+                ) { Text("Dismiss", color = Color(0xFFBAE6FD)) }
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(report))
+                        android.widget.Toast.makeText(updateContext, "Crash log copied", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                ) { Text("Copy", color = Color(0xFF7DD3FC), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
             }
-        )
+        }
     }
     availableUpdate?.let { release ->
         AppUpdateAvailableSheet(

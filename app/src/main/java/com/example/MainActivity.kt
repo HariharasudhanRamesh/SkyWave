@@ -2,10 +2,25 @@ package com.example
 
 import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.annotation.OptIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import com.example.model.PlaybackMode
+import com.example.ui.components.LocalIsInPip
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -31,7 +46,9 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val openNowPlayingTrigger = MutableStateFlow(0)
+    private val isInPipMode = MutableStateFlow(false)
 
+    @OptIn(UnstableApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -45,56 +62,105 @@ class MainActivity : ComponentActivity() {
             val playerState by viewModel.playerState.collectAsStateWithLifecycle()
             val authState by app.authRepository.authState.collectAsStateWithLifecycle(initialValue = AuthState())
             val deepLinkCount by openNowPlayingTrigger.collectAsStateWithLifecycle()
+            val inPip by isInPipMode.collectAsStateWithLifecycle()
             val scope = rememberCoroutineScope()
             var showSplash by rememberSaveable { mutableStateOf(true) }
+
+            // Auto-update Android 12+ PiP params so swiping home shrinks straight into full-bleed 16:9 video!
+            androidx.compose.runtime.LaunchedEffect(playerState.playbackMode, playerState.isPlaying, playerState.hasVideoStream) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    runCatching {
+                        val canAutoPip = playerState.playbackMode == PlaybackMode.VIDEO && playerState.isPlaying
+                        val params = PictureInPictureParams.Builder()
+                            .setAspectRatio(Rational(16, 9))
+                            .setSeamlessResizeEnabled(true)
+                            .setAutoEnterEnabled(canAutoPip)
+                            .build()
+                        setPictureInPictureParams(params)
+                    }
+                }
+            }
+
+            // YouTube Premium-style PiP: Render ONLY full-bleed edge-to-edge Video with zero UI chrome!
+            if (inPip && (playerState.playbackMode == PlaybackMode.VIDEO || playerState.hasVideoStream)) {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                    AndroidView(
+                        factory = { ctx ->
+                            PlayerView(ctx).apply {
+                                player = app.playerController.exoPlayer
+                                useController = false
+                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                layoutParams = FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT
+                                )
+                            }
+                        },
+                        update = { pv ->
+                            if (pv.player !== app.playerController.exoPlayer) {
+                                pv.player = app.playerController.exoPlayer
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                return@setContent
+            }
 
             val dynamicArtColor = rememberArtworkDominantColor(
                 imageUrl = playerState.currentTrack?.highResThumbnail,
                 enabled = prefs.dynamicArtTint
             )
-            SkyWaveTheme(
-                themeMode = prefs.themeMode,
-                accentPreset = prefs.accentPreset,
-                fontOption = prefs.fontOption,
-                glassIntensity = prefs.glassIntensity,
-                dynamicArtColor = dynamicArtColor,
-                gpuBlurEnabled = prefs.gpuBlurEnabled,
-                appLanguage = prefs.appLanguage
-            ) {
-                val stage = when {
-                    showSplash -> "splash"
-                    !authState.isSignedIn && !authState.guestSkipped -> "auth"
-                    else -> "home"
-                }
-                Crossfade(
-                    targetState = stage,
-                    animationSpec = tween(durationMillis = 360),
-                    label = "root_stage"
-                ) { active ->
-                    when (active) {
-                        "splash" -> SplashIntroScreen(onFinished = { showSplash = false })
-                        "auth" -> AuthScreen(
-                            supabaseClient = app.supabaseClient,
-                            onAuthenticated = { session ->
-                                scope.launch { app.authRepository.saveSession(session) }
-                            },
-                            onContinueAsGuest = {
-                                scope.launch { app.authRepository.markGuestSkipped() }
-                            }
-                        )
-                        else -> SkyWaveAppRoot(
-                            viewModel = viewModel,
-                            openNowPlayingTrigger = deepLinkCount
-                        )
+            CompositionLocalProvider(LocalIsInPip provides inPip) {
+                SkyWaveTheme(
+                    themeMode = prefs.themeMode,
+                    accentPreset = prefs.accentPreset,
+                    fontOption = prefs.fontOption,
+                    glassIntensity = prefs.glassIntensity,
+                    dynamicArtColor = dynamicArtColor,
+                    gpuBlurEnabled = prefs.gpuBlurEnabled,
+                    appLanguage = prefs.appLanguage
+                ) {
+                    val stage = when {
+                        showSplash -> "splash"
+                        !authState.isSignedIn && !authState.guestSkipped -> "auth"
+                        else -> "home"
+                    }
+                    Crossfade(
+                        targetState = stage,
+                        animationSpec = tween(durationMillis = 360),
+                        label = "root_stage"
+                    ) { active ->
+                        when (active) {
+                            "splash" -> SplashIntroScreen(onFinished = { showSplash = false })
+                            "auth" -> AuthScreen(
+                                supabaseClient = app.supabaseClient,
+                                onAuthenticated = { session ->
+                                    scope.launch { app.authRepository.saveSession(session) }
+                                },
+                                onContinueAsGuest = {
+                                    scope.launch { app.authRepository.markGuestSkipped() }
+                                }
+                            )
+                            else -> SkyWaveAppRoot(
+                                viewModel = viewModel,
+                                openNowPlayingTrigger = deepLinkCount
+                            )
+                        }
                     }
                 }
             }
         }
     }
 
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        isInPipMode.value = isInPictureInPictureMode
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             val app = application as? SkyWaveApp ?: return
             val st = app.playerController.state.value
             if (st.playbackMode == PlaybackMode.VIDEO && st.isPlaying && st.currentTrack != null) {

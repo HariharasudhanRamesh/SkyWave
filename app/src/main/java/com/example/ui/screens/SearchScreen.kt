@@ -54,6 +54,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NorthWest
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -102,7 +103,10 @@ import com.example.model.formatDuration
 import com.example.ui.components.ArtworkImage
 import com.example.ui.components.GlassFilterChip
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassDialog
+import com.example.ui.components.ShareCardGenerator
 import com.example.ui.components.TrackRowItem
+import com.example.ui.components.springClickable
 import com.example.ui.theme.LocalSkyWaveGlass
 import com.example.ui.theme.LocalSkyWaveStrings
 
@@ -158,6 +162,9 @@ fun SearchScreen(
     var selectedVoiceLang by remember { mutableStateOf(VOICE_LANGUAGES.first()) }
     var showVoiceDialog by remember { mutableStateOf(false) }
     var showIdentifyDialog by remember { mutableStateOf(false) }
+    var voiceTranscript by remember { mutableStateOf("") }
+    var voiceStatus by remember { mutableStateOf("Listening… speak any song, artist or lyric") }
+    var isListeningVoice by remember { mutableStateOf(false) }
     var identifyTranscript by remember { mutableStateOf("") }
     var identifyStatus by remember { mutableStateOf("Tap Start to listen to a playing song or sing lyrics") }
     var isListeningIdentify by remember { mutableStateOf(false) }
@@ -189,7 +196,71 @@ fun SearchScreen(
         }
     }
 
-    val launchVoiceIntent: (VoiceLangOption) -> Unit = { langOpt ->
+    // Pure in-app Liquid Glass Voice Search (NO dark Google dialog popup!)
+    val startInAppVoiceSearch: (VoiceLangOption) -> Unit = { langOpt ->
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            voiceStatus = "Built-in speech recognizer unavailable. Try Google Voice fallback below."
+            isListeningVoice = false
+        } else {
+            runCatching { speechRecognizer?.destroy() }
+            val sr = SpeechRecognizer.createSpeechRecognizer(context)
+            speechRecognizer = sr
+            sr.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    isListeningVoice = true
+                    voiceStatus = "Listening (${langOpt.label})… speak a song, artist or lyric"
+                }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    isListeningVoice = false
+                    voiceStatus = "Searching YouTube Music…"
+                }
+                override fun onError(error: Int) {
+                    isListeningVoice = false
+                    voiceStatus = "Didn't catch that. Tap the mic to try again."
+                }
+                override fun onResults(results: Bundle?) {
+                    isListeningVoice = false
+                    val hit = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+                    if (hit.isNotEmpty()) {
+                        voiceTranscript = hit
+                        showVoiceDialog = false
+                        onQueryChange(hit)
+                        onSearchSubmit(hit)
+                    } else {
+                        voiceStatus = "No speech detected. Tap the mic to speak again."
+                    }
+                }
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val part = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+                    if (part.isNotEmpty()) voiceTranscript = part
+                }
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+            val recIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                langOpt.tag?.let { tag ->
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, tag)
+                }
+            }
+            voiceTranscript = ""
+            sr.startListening(recIntent)
+        }
+    }
+
+    val voicePermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startInAppVoiceSearch(selectedVoiceLang)
+        else voiceStatus = "Microphone permission is required for voice search."
+    }
+
+    val launchVoiceFallback: (VoiceLangOption) -> Unit = { langOpt ->
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak a song, artist or lyric (${langOpt.label})…")
@@ -322,7 +393,15 @@ fun SearchScreen(
                             }
                         }
                         IconButton(
-                            onClick = { showVoiceDialog = true },
+                            onClick = {
+                                showVoiceDialog = true
+                                val hasPerm = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.RECORD_AUDIO
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (hasPerm) startInAppVoiceSearch(selectedVoiceLang)
+                                else voicePermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            },
                             modifier = Modifier.testTag("voice_search_button")
                         ) {
                             Icon(
@@ -687,57 +766,122 @@ fun SearchScreen(
     }
 
     if (showVoiceDialog) {
-        AlertDialog(
-            onDismissRequest = { showVoiceDialog = false },
-            containerColor = if (glass.isDark) Color(0xFF0A1F38) else Color(0xFFF0F9FF),
-            shape = RoundedCornerShape(26.dp),
-            title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(Icons.Filled.Mic, contentDescription = null, tint = glass.accentBright)
-                    Text("Voice Search", fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "Pick a language (or Auto) and speak any song title, artist, or lyric:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+        val voicePulse = rememberInfiniteTransition(label = "voice_glass_pulse")
+        val ringScale by voicePulse.animateFloat(
+            initialValue = 0.88f,
+            targetValue = 1.24f,
+            animationSpec = infiniteRepeatable(tween(980, easing = LinearEasing), RepeatMode.Reverse),
+            label = "voice_ring_scale"
+        )
+        LiquidGlassDialog(
+            onDismiss = {
+                runCatching { speechRecognizer?.stopListening(); speechRecognizer?.cancel() }
+                isListeningVoice = false
+                showVoiceDialog = false
+            }
+        ) {
+            Text(
+                "Voice Search",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(modifier = Modifier.size(116.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(98.dp)
+                            .scale(if (isListeningVoice) ringScale else 1f)
+                            .clip(CircleShape)
+                            .background(glass.accentBright.copy(alpha = if (isListeningVoice) 0.28f else 0.12f))
+                            .border(1.5.dp, glass.accentBright.copy(alpha = 0.55f), CircleShape)
                     )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(VOICE_LANGUAGES) { opt ->
-                            GlassFilterChip(
-                                label = opt.label,
-                                selected = opt == selectedVoiceLang,
-                                onClick = { selectedVoiceLang = opt }
-                            )
-                        }
+                    Box(
+                        modifier = Modifier
+                            .size(68.dp)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(Color(0xFFBAE6FD), glass.accentBright, glass.accent)))
+                            .border(1.5.dp, Color.White.copy(alpha = 0.72f), CircleShape)
+                            .springClickable(pressedScale = 0.88f) {
+                                val hasPerm = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.RECORD_AUDIO
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (hasPerm) startInAppVoiceSearch(selectedVoiceLang)
+                                else voicePermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Mic, contentDescription = "Speak", tint = Color(0xFF021626), modifier = Modifier.size(32.dp))
                     }
                 }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showVoiceDialog = false
-                        launchVoiceIntent(selectedVoiceLang)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright),
-                    shape = RoundedCornerShape(50)
-                ) {
-                    Icon(Icons.Filled.Mic, contentDescription = null, tint = Color(0xFF021626), modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Speak Now", color = Color(0xFF021626), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showVoiceDialog = false }) {
-                    Text("Cancel", color = glass.accentBright)
+            }
+            Text(
+                text = if (voiceTranscript.isNotBlank()) "\"$voiceTranscript\"" else voiceStatus,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = if (voiceTranscript.isNotBlank()) FontWeight.Bold else FontWeight.Medium
+                ),
+                color = if (voiceTranscript.isNotBlank()) Color.White else Color(0xFFCFE8FF),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(VOICE_LANGUAGES) { opt ->
+                    GlassFilterChip(
+                        label = opt.label,
+                        selected = opt == selectedVoiceLang,
+                        onClick = {
+                            selectedVoiceLang = opt
+                            val hasPerm = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.RECORD_AUDIO
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (hasPerm) startInAppVoiceSearch(opt)
+                        }
+                    )
                 }
             }
-        )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = {
+                    runCatching { speechRecognizer?.stopListening(); speechRecognizer?.cancel() }
+                    isListeningVoice = false
+                    showVoiceDialog = false
+                }) {
+                    Text("Close", color = Color(0xFFBAE6FD), fontWeight = FontWeight.Bold)
+                }
+                if (voiceTranscript.isNotBlank()) {
+                    Button(
+                        onClick = {
+                            val q = voiceTranscript
+                            runCatching { speechRecognizer?.stopListening() }
+                            isListeningVoice = false
+                            showVoiceDialog = false
+                            onQueryChange(q)
+                            onSearchSubmit(q)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text("Search", color = Color(0xFF021626), fontWeight = FontWeight.ExtraBold)
+                    }
+                } else {
+                    TextButton(onClick = {
+                        showVoiceDialog = false
+                        launchVoiceFallback(selectedVoiceLang)
+                    }) {
+                        Text("System Mic", color = glass.accentBright, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
     }
 
     if (showIdentifyDialog) {
@@ -748,88 +892,93 @@ fun SearchScreen(
             animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Reverse),
             label = "sonar_scale"
         )
-        AlertDialog(
-            onDismissRequest = {
+        LiquidGlassDialog(
+            onDismiss = {
                 runCatching { speechRecognizer?.stopListening(); speechRecognizer?.cancel() }
                 isListeningIdentify = false
                 showIdentifyDialog = false
-            },
-            containerColor = if (glass.isDark) Color(0xFF0A1F38) else Color(0xFFF0F9FF),
-            shape = RoundedCornerShape(28.dp),
-            title = {
-                Text(
-                    "Identify Song",
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(modifier = Modifier.size(116.dp), contentAlignment = Alignment.Center) {
-                        Box(
-                            modifier = Modifier
-                                .size(96.dp)
-                                .scale(if (isListeningIdentify) ringScale else 1f)
-                                .clip(CircleShape)
-                                .background(Color(0xFF34D399).copy(alpha = if (isListeningIdentify) 0.24f else 0.12f))
-                                .border(1.5.dp, Color(0xFF34D399).copy(alpha = 0.5f), CircleShape)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(66.dp)
-                                .clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(Color(0xFF0EA5E9), Color(0xFF34D399))))
-                                .clickable {
-                                    val hasPerm = ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.RECORD_AUDIO
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                    if (hasPerm) startIdentifyListening()
-                                    else recordAudioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Filled.GraphicEq, contentDescription = "Listen", tint = Color(0xFF021626), modifier = Modifier.size(32.dp))
-                        }
-                    }
-                    Text(
-                        text = if (identifyTranscript.isNotBlank()) "\"$identifyTranscript\"" else identifyStatus,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = if (identifyTranscript.isNotBlank()) FontWeight.Bold else FontWeight.Normal
-                        ),
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface
+            }
+        ) {
+            Text(
+                "Identify Song",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(116.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(96.dp)
+                            .scale(if (isListeningIdentify) ringScale else 1f)
+                            .clip(CircleShape)
+                            .background(Color(0xFF34D399).copy(alpha = if (isListeningIdentify) 0.28f else 0.12f))
+                            .border(1.5.dp, Color(0xFF34D399).copy(alpha = 0.55f), CircleShape)
                     )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(VOICE_LANGUAGES.take(7)) { opt ->
-                            GlassFilterChip(
-                                label = opt.label,
-                                selected = opt == selectedVoiceLang,
-                                onClick = { selectedVoiceLang = opt }
-                            )
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            runCatching {
-                                val fallback = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=what+song+is+this"))
-                                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                context.startActivity(fallback)
-                            }
-                        },
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier.fillMaxWidth()
+                    Box(
+                        modifier = Modifier
+                            .size(66.dp)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(Color(0xFF0EA5E9), Color(0xFF34D399))))
+                            .border(1.5.dp, Color.White.copy(alpha = 0.72f), CircleShape)
+                            .springClickable(pressedScale = 0.88f) {
+                                val hasPerm = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.RECORD_AUDIO
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (hasPerm) startIdentifyListening()
+                                else recordAudioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("Instrumental? Open Google Sound Search", style = MaterialTheme.typography.labelSmall, color = glass.accentBright)
+                        Icon(Icons.Filled.GraphicEq, contentDescription = "Listen", tint = Color(0xFF021626), modifier = Modifier.size(32.dp))
                     }
                 }
-            },
-            confirmButton = {
+            }
+            Text(
+                text = if (identifyTranscript.isNotBlank()) "\"$identifyTranscript\"" else identifyStatus,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = if (identifyTranscript.isNotBlank()) FontWeight.Bold else FontWeight.Normal
+                ),
+                textAlign = TextAlign.Center,
+                color = Color.White,
+                modifier = Modifier.fillMaxWidth()
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(VOICE_LANGUAGES.take(7)) { opt ->
+                    GlassFilterChip(
+                        label = opt.label,
+                        selected = opt == selectedVoiceLang,
+                        onClick = { selectedVoiceLang = opt }
+                    )
+                }
+            }
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        val fallback = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=what+song+is+this"))
+                        fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(fallback)
+                    }
+                },
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Instrumental? Open Google Sound Search", style = MaterialTheme.typography.labelSmall, color = glass.accentBright)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = {
+                    runCatching { speechRecognizer?.stopListening(); speechRecognizer?.cancel() }
+                    isListeningIdentify = false
+                    showIdentifyDialog = false
+                }) {
+                    Text("Close", color = Color(0xFFBAE6FD), fontWeight = FontWeight.Bold)
+                }
                 if (identifyTranscript.isNotBlank()) {
                     Button(
                         onClick = {
@@ -843,7 +992,7 @@ fun SearchScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright),
                         shape = RoundedCornerShape(50)
                     ) {
-                        Text("Find Song", color = Color(0xFF021626), fontWeight = FontWeight.Bold)
+                        Text("Find Song", color = Color(0xFF021626), fontWeight = FontWeight.ExtraBold)
                     }
                 } else {
                     Button(
@@ -858,20 +1007,11 @@ fun SearchScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF34D399)),
                         shape = RoundedCornerShape(50)
                     ) {
-                        Text(if (isListeningIdentify) "Listening…" else "Listen Again", color = Color(0xFF02200D), fontWeight = FontWeight.Bold)
+                        Text(if (isListeningIdentify) "Listening…" else "Listen Again", color = Color(0xFF02200D), fontWeight = FontWeight.ExtraBold)
                     }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    runCatching { speechRecognizer?.stopListening(); speechRecognizer?.cancel() }
-                    isListeningIdentify = false
-                    showIdentifyDialog = false
-                }) {
-                    Text("Close", color = glass.accentBright)
-                }
             }
-        )
+        }
     }
 }
 
@@ -915,8 +1055,24 @@ private fun TopResultHeroCard(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
-                IconButton(onClick = onMoreClick, modifier = Modifier.size(30.dp)) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val ctx = LocalContext.current
+                    IconButton(
+                        onClick = {
+                            if (isPlayable) ShareCardGenerator.launchShareTrackCard(ctx, item, preferWhatsApp = true)
+                            else ShareCardGenerator.launchShareText(
+                                ctx,
+                                "Share ${item.title}",
+                                "Check out ${item.title} (${item.subtitle}) on SkyWave!\nhttps://skywave-app.vercel.app"
+                            )
+                        },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(Icons.Filled.Share, contentDescription = "Share", tint = Color(0xFF34D399), modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = onMoreClick, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
 

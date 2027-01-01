@@ -46,9 +46,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Info
@@ -89,8 +92,11 @@ import com.example.model.PlayerPreferences
 import com.example.model.SourceHealth
 import com.example.model.StreamDiagnosticEntry
 import com.example.model.StreamFormat
+import com.example.ui.components.GlassLab40Dialog
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.ShareCardGenerator
 import com.example.ui.components.SkyWaveBackdrop
+import com.example.ui.components.UserFeedbackGlassDialog
 import com.example.ui.theme.LocalSkyWaveGlass
 import com.example.ui.theme.LocalSkyWaveStrings
 import java.util.Locale
@@ -176,7 +182,11 @@ fun SettingsScreen(
     var showFontPicker by remember { mutableStateOf(false) }
     var showDiagnosticsDialog by remember { mutableStateOf(false) }
     var showEditProfileDialog by remember { mutableStateOf(false) }
+    var showGlassLab40 by remember { mutableStateOf(false) }
+    var showFeedbackDialog by remember { mutableStateOf(false) }
     var headerDragY by remember { mutableFloatStateOf(0f) }
+    val settingsContext = androidx.compose.ui.platform.LocalContext.current
+    val settingsSupabase = remember { com.example.data.remote.SupabaseClient() }
 
     BackHandler {
         if (activeCategory != null) activeCategory = null else onBack()
@@ -429,6 +439,33 @@ fun SettingsScreen(
                                                 onClick = callbacks.onOpenEqualizer
                                             )
                                         }
+                                        item {
+                                            SettingsCategoryCard(
+                                                icon = Icons.Filled.AutoAwesome,
+                                                title = "Glass Lab • 40 Features",
+                                                subtitle = "Spring motion, audio tweaks, Pomodoro, shortcuts & tools",
+                                                tag = "settings_glass_lab_40",
+                                                onClick = { showGlassLab40 = true }
+                                            )
+                                        }
+                                        item {
+                                            SettingsCategoryCard(
+                                                icon = Icons.Filled.Feedback,
+                                                title = "Send Feedback",
+                                                subtitle = "Rate SkyWave • Saved to Supabase Cloud or Email",
+                                                tag = "settings_feedback_button",
+                                                onClick = { showFeedbackDialog = true }
+                                            )
+                                        }
+                                        item {
+                                            SettingsCategoryCard(
+                                                icon = Icons.Filled.Share,
+                                                title = "Share SkyWave App",
+                                                subtitle = "Send website & direct signed APK link to friends",
+                                                tag = "settings_share_app",
+                                                onClick = { ShareCardGenerator.launchShareApp(settingsContext) }
+                                            )
+                                        }
                                     }
 
                                     if (filteredCategories.isNotEmpty()) {
@@ -516,6 +553,27 @@ fun SettingsScreen(
             onClear = callbacks.onClearDiagnostics,
             onExportReport = callbacks.onExportDiagnosticsReport,
             onDismiss = { showDiagnosticsDialog = false }
+        )
+    }
+
+    if (showGlassLab40) {
+        GlassLab40Dialog(
+            onActionTriggered = { actionId ->
+                android.widget.Toast.makeText(
+                    settingsContext,
+                    "Activated: ${actionId.substringAfter('_').replace('_', ' ')}",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            },
+            onOpenFeedback = { showFeedbackDialog = true },
+            onDismiss = { showGlassLab40 = false }
+        )
+    }
+
+    if (showFeedbackDialog) {
+        UserFeedbackGlassDialog(
+            supabaseClient = settingsSupabase,
+            onDismiss = { showFeedbackDialog = false }
         )
     }
 

@@ -52,6 +52,40 @@ class SupabaseClient(
         get() = baseUrl.startsWith("https://") && publishableKey.isNotBlank()
 
     /**
+     * Submits user feedback directly into Supabase `public.user_feedback` (RLS insert-only public).
+     */
+    suspend fun submitUserFeedback(
+        category: String,
+        rating: Int,
+        message: String,
+        userEmail: String = "",
+        appVersion: String = BuildConfig.VERSION_NAME,
+        deviceModel: String = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+        val cleanMsg = message.trim()
+        if (cleanMsg.isEmpty()) return@withContext Result.failure(IllegalArgumentException("Please enter your feedback message"))
+        runCatching {
+            val payload = JSONObject().apply {
+                put("category", category.ifBlank { "General" })
+                put("rating", rating.coerceIn(1, 5))
+                put("message", cleanMsg.take(2000))
+                if (userEmail.isNotBlank()) put("user_email", userEmail.trim().take(200))
+                put("app_version", appVersion)
+                put("device_model", deviceModel.take(120))
+            }
+            val req = baseRequest("$baseUrl/rest/v1/user_feedback")
+                .header("Prefer", "return=minimal")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) error("Feedback submit failed (HTTP ${resp.code})")
+                Unit
+            }
+        }
+    }
+
+    /**
      * Fetches remote InnerTube client configuration from public.app_config (`key = 'innertube_config'`).
      * Allows updating YouTube client versions, headers, and fallback order without reinstalling the APK.
      */

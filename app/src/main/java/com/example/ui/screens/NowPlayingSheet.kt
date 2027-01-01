@@ -74,6 +74,7 @@ import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -132,8 +133,12 @@ import com.example.playback.PlayerUiState
 import com.example.ui.components.AmbientArtworkGlow
 import com.example.ui.components.ArtworkImage
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassDialog
+import com.example.ui.components.LocalIsInPip
 import com.example.ui.components.MorphingPlayPauseButton
+import com.example.ui.components.ShareCardGenerator
 import com.example.ui.components.SignalPathModalSheet
+import com.example.ui.components.springClickable
 import com.example.ui.components.SkyWaveBackdrop
 import com.example.ui.components.SleepSpeedModalSheet
 import com.example.ui.components.SlidingModeToggle
@@ -233,6 +238,29 @@ fun NowPlayingSheet(
     }
 
     val track = playerState.currentTrack ?: return
+    val isInPip = LocalIsInPip.current
+
+    // Pure edge-to-edge Video-Only PiP (YouTube Premium style — zero overlays or pills!)
+    if (isInPip && (playerState.playbackMode == PlaybackMode.VIDEO || playerState.hasVideoStream)) {
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        player = exoPlayer
+                        useController = false
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        layoutParams = FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    }
+                },
+                update = { pv -> if (pv.player !== exoPlayer) pv.player = exoPlayer },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        return
+    }
 
     val spinTransition = rememberInfiniteTransition(label = "canvas_spin")
     val vinylAngle by spinTransition.animateFloat(
@@ -824,6 +852,19 @@ fun NowPlayingSheet(
                 IconButton(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        ShareCardGenerator.launchShareTrackCard(context, track, preferWhatsApp = true)
+                    },
+                    modifier = Modifier.testTag("player_share_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Share,
+                        contentDescription = "Share Story Card",
+                        tint = Color(0xFF34D399)
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onToggleLike(track)
                     },
                     modifier = Modifier.testTag("player_like_button")
@@ -1028,172 +1069,191 @@ fun NowPlayingSheet(
 
     if (showVolumeSheet) {
         val volPercent = ((currentVol.toFloat() / maxMusicVol.toFloat()) * 100f).toInt().coerceIn(0, 100)
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showVolumeSheet = false },
-            containerColor = if (glass.isDark) Color(0xFF0A1F38) else Color(0xFFF0F9FF),
-            shape = RoundedCornerShape(26.dp),
-            title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+        LiquidGlassDialog(onDismiss = { showVolumeSheet = false }) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(if (currentVol == 0) Color(0xFFFB7185).copy(alpha = 0.22f) else glass.accent.copy(alpha = 0.22f)),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (currentVol == 0) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                         contentDescription = null,
-                        tint = if (currentVol == 0) Color(0xFFFB7185) else glass.accentBright
+                        tint = if (currentVol == 0) Color(0xFFFB7185) else glass.accentBright,
+                        modifier = Modifier.size(20.dp)
                     )
-                    Text("Media Volume • $volPercent%", fontWeight = FontWeight.ExtraBold)
                 }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Slider(
-                        value = currentVol.toFloat(),
-                        onValueChange = { raw ->
-                            val target = raw.toInt().coerceIn(0, maxMusicVol)
-                            currentVol = target
-                            if (target > 0) lastNonZeroVol = target
-                            audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
-                        },
-                        valueRange = 0f..maxMusicVol.toFloat(),
-                        colors = SliderDefaults.colors(
-                            thumbColor = glass.accentBright,
-                            activeTrackColor = glass.accentBright,
-                            inactiveTrackColor = glass.glassBorder
-                        )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Media Volume • $volPercent%",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        color = Color.White
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = {
-                                val next = if (currentVol > 0) {
-                                    lastNonZeroVol = currentVol
-                                    0
-                                } else {
-                                    lastNonZeroVol.coerceIn(1, maxMusicVol)
-                                }
-                                currentVol = next
-                                audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
-                            },
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(if (currentVol == 0) "Unmute" else "Mute", color = glass.accentBright)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Surface(
-                                onClick = {
-                                    val next = (currentVol - 1).coerceAtLeast(0)
-                                    currentVol = next
-                                    audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
-                                },
-                                shape = CircleShape,
-                                color = glass.glassSurfaceStrong,
-                                border = BorderStroke(1.dp, glass.glassBorder)
-                            ) {
-                                Text("−", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
-                            }
-                            Surface(
-                                onClick = {
-                                    val next = (currentVol + 1).coerceAtMost(maxMusicVol)
-                                    currentVol = next
-                                    if (next > 0) lastNonZeroVol = next
-                                    audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
-                                },
-                                shape = CircleShape,
-                                color = glass.glassSurfaceStrong,
-                                border = BorderStroke(1.dp, glass.glassBorder)
-                            ) {
-                                Text("+", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { showVolumeSheet = false }) {
-                    Text("Done", color = glass.accentBright, fontWeight = FontWeight.Bold)
+                    Text("Live device audio output", style = MaterialTheme.typography.labelSmall, color = Color(0xFFBAE6FD))
                 }
             }
-        )
+            Slider(
+                value = currentVol.toFloat(),
+                onValueChange = { raw ->
+                    val target = raw.toInt().coerceIn(0, maxMusicVol)
+                    currentVol = target
+                    if (target > 0) lastNonZeroVol = target
+                    audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                },
+                valueRange = 0f..maxMusicVol.toFloat(),
+                colors = SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = glass.accentBright,
+                    inactiveTrackColor = Color.White.copy(alpha = 0.16f)
+                )
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.White.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, glass.accentBright.copy(alpha = 0.42f)),
+                    modifier = Modifier.springClickable {
+                        val next = if (currentVol > 0) {
+                            lastNonZeroVol = currentVol
+                            0
+                        } else {
+                            lastNonZeroVol.coerceIn(1, maxMusicVol)
+                        }
+                        currentVol = next
+                        audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
+                    }
+                ) {
+                    Text(
+                        if (currentVol == 0) "Unmute" else "Mute",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = if (currentVol == 0) Color(0xFFFB7185) else glass.accentBright,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, glass.accentBright.copy(alpha = 0.40f)),
+                        modifier = Modifier.springClickable {
+                            val next = (currentVol - 1).coerceAtLeast(0)
+                            currentVol = next
+                            audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
+                        }
+                    ) {
+                        Text("−", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, glass.accentBright.copy(alpha = 0.40f)),
+                        modifier = Modifier.springClickable {
+                            val next = (currentVol + 1).coerceAtMost(maxMusicVol)
+                            currentVol = next
+                            if (next > 0) lastNonZeroVol = next
+                            audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
+                        }
+                    ) {
+                        Text("+", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
+                    }
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = glass.accentBright,
+                    modifier = Modifier.springClickable { showVolumeSheet = false }
+                ) {
+                    Text("Done", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold), color = Color(0xFF021626), modifier = Modifier.padding(horizontal = 24.dp, vertical = 9.dp))
+                }
+            }
+        }
     }
 
     if (showVideoQualitySheet) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showVideoQualitySheet = false },
-            containerColor = if (glass.isDark) Color(0xFF0A1F38) else Color(0xFFF0F9FF),
-            shape = RoundedCornerShape(26.dp),
-            title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+        LiquidGlassDialog(onDismiss = { showVideoQualitySheet = false }) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier.size(38.dp).clip(CircleShape).background(glass.accent.copy(alpha = 0.22f)),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Filled.HighQuality, contentDescription = null, tint = glass.accentBright)
-                    Text("Video Quality", fontWeight = FontWeight.ExtraBold)
                 }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    VideoQuality.entries.forEach { q ->
-                        val selected = q == prefs.videoQuality
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (selected) glass.accent.copy(alpha = 0.22f) else Color.Transparent)
-                                .clickable {
-                                    showVideoQualitySheet = false
-                                    onVideoQualityChange(q)
-                                    Toast.makeText(context, "Switching video quality to ${q.label}…", Toast.LENGTH_SHORT).show()
-                                }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = q.label,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
-                                color = if (selected) glass.accentBright else MaterialTheme.colorScheme.onSurface
-                            )
-                            if (selected) {
-                                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = glass.accentBright, modifier = Modifier.size(18.dp))
+                Column {
+                    Text("Video Quality", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
+                    Text("Switches seamlessly at current timestamp", style = MaterialTheme.typography.labelSmall, color = Color(0xFFBAE6FD))
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                VideoQuality.entries.forEach { q ->
+                    val selected = q == prefs.videoQuality
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (selected) glass.accent.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, if (selected) glass.accentBright.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+                            .springClickable {
+                                showVideoQualitySheet = false
+                                onVideoQualityChange(q)
+                                Toast.makeText(context, "Switching video quality to ${q.label}…", Toast.LENGTH_SHORT).show()
                             }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = q.label,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+                            color = if (selected) Color.White else Color(0xFFE0F2FE)
+                        )
+                        if (selected) {
+                            Icon(Icons.Filled.Check, contentDescription = "Selected", tint = glass.accentBright, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
-            },
-            confirmButton = {
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 androidx.compose.material3.TextButton(onClick = { showVideoQualitySheet = false }) {
-                    Text("Close", color = glass.accentBright)
+                    Text("Close", color = glass.accentBright, fontWeight = FontWeight.Bold)
                 }
             }
-        )
+        }
     }
 
     if (showDownloadMenu) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showDownloadMenu = false },
-            containerColor = if (glass.isDark) Color(0xFF0A1F38) else Color(0xFFF0F9FF),
-            title = { Text("Manage Offline Copy", fontWeight = FontWeight.ExtraBold) },
-            text = { Text("\"${track.title}\" is saved offline on your device. Remove it to free space?") },
-            confirmButton = {
+        LiquidGlassDialog(onDismiss = { showDownloadMenu = false }) {
+            Text("Manage Offline Copy", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
+            Text("\"${track.title}\" is saved offline on your device. Remove it to free space?", color = Color(0xFFCFE8FF))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                androidx.compose.material3.TextButton(onClick = { showDownloadMenu = false }) {
+                    Text("Keep", color = glass.accentBright, fontWeight = FontWeight.Bold)
+                }
                 androidx.compose.material3.Button(
                     onClick = {
                         onDeleteDownloadClick?.invoke(track)
                         showDownloadMenu = false
                     },
+                    shape = RoundedCornerShape(50),
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFFB7185))
                 ) {
-                    Text("Delete Download", color = Color(0xFF28060D), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showDownloadMenu = false }) {
-                    Text("Keep", color = glass.accentBright)
+                    Text("Delete", color = Color(0xFF28060D), fontWeight = FontWeight.ExtraBold)
                 }
             }
-        )
+        }
     }
 }
 

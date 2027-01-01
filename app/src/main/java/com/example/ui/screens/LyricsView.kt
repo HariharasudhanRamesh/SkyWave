@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -362,46 +363,50 @@ fun LyricsView(
     }
 
     quoteToShare?.let { quote ->
-        AlertDialog(
-            onDismissRequest = { quoteToShare = null },
-            containerColor = Color(0xFF081424),
-            title = { Text("Share Lyric Card", color = Color.White) },
-            text = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF0B2E4E), Color(0xFF061629))))
-                        .padding(20.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text(
-                            text = "“$quote”",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+        com.example.ui.components.LiquidGlassDialog(onDismiss = { quoteToShare = null }) {
+            Text(
+                "Share Lyric Card",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = Color.White
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF0B2E4E), Color(0xFF061629))))
+                    .border(1.dp, glass.accentBright.copy(alpha = 0.42f), RoundedCornerShape(22.dp))
+                    .padding(20.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(
+                        text = "“$quote”",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ArtworkImage(
+                            url = track.thumbnailUrl,
+                            contentDescription = track.title,
+                            modifier = Modifier.size(38.dp),
+                            shape = RoundedCornerShape(10.dp)
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            ArtworkImage(
-                                url = track.thumbnailUrl,
-                                contentDescription = track.title,
-                                modifier = Modifier.size(38.dp),
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(track.title, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
-                                Text(track.artist, style = MaterialTheme.typography.labelSmall, color = Color(0xFF7DD3FC), maxLines = 1)
-                            }
-                            Text(
-                                "SkyWave",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = Color(0xFF38BDF8)
-                            )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(track.title, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+                            Text(track.artist, style = MaterialTheme.typography.labelSmall, color = Color(0xFF7DD3FC), maxLines = 1)
                         }
+                        Text(
+                            "SkyWave",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = Color(0xFF38BDF8)
+                        )
                     }
                 }
-            },
-            confirmButton = {
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                TextButton(onClick = { quoteToShare = null }) {
+                    Text("Close", color = Color(0xFFBAE6FD), fontWeight = FontWeight.Bold)
+                }
                 Button(
                     onClick = {
                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -414,19 +419,15 @@ fun LyricsView(
                         context.startActivity(Intent.createChooser(shareIntent, "Share Lyric Quote"))
                         quoteToShare = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = glass.accent)
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright)
                 ) {
                     Icon(Icons.Filled.Share, contentDescription = null, tint = Color(0xFF031926), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Share", color = Color(0xFF031926))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { quoteToShare = null }) {
-                    Text("Close", color = Color(0xFF94ADC8))
+                    Text("Share", color = Color(0xFF031926), fontWeight = FontWeight.ExtraBold)
                 }
             }
-        )
+        }
     }
 }
 

@@ -40,6 +40,35 @@ object ShareCardGenerator {
     // Persistent scope so dismissing modal sheets never cancels card generation or WhatsApp launch!
     private val shareScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    fun launchShareText(context: Context, subject: String, text: String) {
+        val appCtx = context.applicationContext
+        runCatching {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, subject)
+                putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            appCtx.startActivity(
+                Intent.createChooser(intent, subject).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        }.onFailure {
+            Toast.makeText(appCtx, "Unable to open share sheet", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun launchShareApp(context: Context) {
+        launchShareText(
+            context,
+            "Share SkyWave Music & Video",
+            "Check out SkyWave — Pure Liquid Glass YouTube Music & Video streaming app for Android!\n" +
+                "Website: https://skywave-app.vercel.app\n" +
+                "Direct APK: https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk"
+        )
+    }
+
     fun launchShareTrackCard(
         context: Context,
         track: TrackItem,
