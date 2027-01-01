@@ -16,13 +16,14 @@ android {
     applicationId = "com.aistudio.skywave.mkrxqz"
     minSdk = 24
     targetSdk = 37
-    versionCode = 174
-    versionName = "1.7.4"
+    versionCode = 175
+    versionName = "1.7.5"
 
     buildConfigField("String", "SUPABASE_URL", "\"https://ocksvrocgkmncsvfqgwg.supabase.co\"")
     buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_vach6tYYjThyAfbvChskgg_wCF43hzR\"")
     buildConfigField("String", "GITHUB_REPO_URL", "\"https://github.com/HariharasudhanRamesh/SkyWave\"")
     buildConfigField("String", "GITHUB_DOWNLOAD_URL", "\"https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk\"")
+    buildConfigField("String", "WEBSITE_URL", "\"https://skywave-app.vercel.app\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
