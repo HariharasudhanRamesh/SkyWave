@@ -712,6 +712,21 @@ class PlayerController(
         resolveAndPlay(track, targetMode, startPositionMs = currentPos)
     }
 
+    /**
+     * Immediately switches the active video stream quality while preserving exact playback position.
+     */
+    fun applyVideoQuality(quality: com.example.model.VideoQuality) {
+        currentPrefs = currentPrefs.copy(videoQuality = quality)
+        val st = _state.value
+        val track = st.currentTrack ?: return
+        if (st.playbackMode != PlaybackMode.VIDEO) return
+        val currentPos = _exoPlayer.currentPosition.coerceAtLeast(0L)
+        cachedStreamResult = null
+        streamResolver.invalidate(track.id)
+        _state.update { it.copy(isResolving = true, isBuffering = true, errorMessage = null) }
+        resolveAndPlay(track, PlaybackMode.VIDEO, startPositionMs = currentPos, forceRefresh = true)
+    }
+
     private fun fetchLyricsFor(track: TrackItem) {
         lyricsJob?.cancel()
         lyricsJob = scope.launch {
