@@ -1,12 +1,15 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,18 +22,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,6 +43,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,11 +56,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.R
+import coil.compose.AsyncImage
 import com.example.data.local.DownloadedTrackEntity
 import com.example.data.local.PlaylistEntity
 import com.example.data.local.toTrackItem
@@ -65,15 +72,20 @@ import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.TrackRowItem
 import com.example.ui.theme.LocalSkyWaveGlass
 
-private enum class LibraryTab(val label: String) {
-    SONGS("Songs"),
+private enum class LibraryFilter(val label: String) {
+    ALL("All"),
     LIKED("Liked"),
+    YT_MUSIC("YT Music"),
+    SPOTIFY("Spotify"),
     DOWNLOADS("Downloads"),
-    ALBUMS("Albums"),
-    ARTISTS("Artists"),
-    PLAYLISTS("Playlists"),
     LOCAL("Local"),
     HISTORY("History")
+}
+
+private enum class PlaylistSort(val label: String) {
+    RECENT("Recent"),
+    NAME("A–Z"),
+    TRACKS("Tracks")
 }
 
 @Composable
@@ -81,6 +93,7 @@ fun LibraryScreen(
     likedTracks: List<TrackItem>,
     downloads: List<DownloadedTrackEntity>,
     playlists: List<PlaylistEntity>,
+    playlistMeta: Map<Long, Pair<Int, List<String>>> = emptyMap(),
     historyTracks: List<TrackItem>,
     localTracks: List<TrackItem> = emptyList(),
     localFolderLinked: Boolean = false,
@@ -105,7 +118,9 @@ fun LibraryScreen(
     modifier: Modifier = Modifier
 ) {
     val glass = LocalSkyWaveGlass.current
-    var selectedTab by remember { mutableStateOf(LibraryTab.LIKED) }
+    var selectedFilter by remember { mutableStateOf(LibraryFilter.ALL) }
+    var searchQuery by remember { mutableStateOf("") }
+    var sortMode by remember { mutableStateOf(PlaylistSort.RECENT) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var showUrlImportDialog by remember { mutableStateOf(false) }
     var importUrlInput by remember { mutableStateOf("") }
@@ -113,26 +128,35 @@ fun LibraryScreen(
     var importProgress by remember { mutableStateOf(0f) }
     var importStatus by remember { mutableStateOf("") }
     var importError by remember { mutableStateOf<String?>(null) }
-    var newPlaylistName by remember { mutableStateOf("") }
 
-    val allSongs = remember(likedTracks, downloads, localTracks) {
-        (likedTracks + downloads.map { it.toTrackItem() } + localTracks).distinctBy { it.id }
-    }
-    val groupedAlbums = remember(allSongs) {
-        allSongs.filter { it.album.isNotBlank() }.groupBy { it.album }.entries.sortedByDescending { it.value.size }
-    }
-    val groupedArtists = remember(allSongs) {
-        allSongs.filter { it.artist.isNotBlank() }.groupBy { it.artist }.entries.sortedByDescending { it.value.size }
-    }
-    val totalDownloadMb = remember(downloads) {
-        downloads.sumOf { it.fileSizeBytes } / (1024.0 * 1024.0)
+    val totalPlaylistTracks = remember(playlistMeta) { playlistMeta.values.sumOf { it.first } }
+    val totalLibraryTracks = likedTracks.size + downloads.size + localTracks.size + totalPlaylistTracks
+
+    val filteredPlaylists = remember(playlists, playlistMeta, selectedFilter, searchQuery, sortMode) {
+        val q = searchQuery.trim().lowercase()
+        val base = playlists.filter { pl ->
+            val matchText = q.isEmpty() || pl.name.lowercase().contains(q) || pl.description.lowercase().contains(q)
+            val matchFilter = when (selectedFilter) {
+                LibraryFilter.ALL -> true
+                LibraryFilter.YT_MUSIC -> pl.description.contains("YouTube", ignoreCase = true)
+                LibraryFilter.SPOTIFY -> pl.description.contains("Spotify", ignoreCase = true)
+                else -> false
+            }
+            matchText && matchFilter
+        }
+        when (sortMode) {
+            PlaylistSort.RECENT -> base.sortedByDescending { it.createdAt }
+            PlaylistSort.NAME -> base.sortedBy { it.name.lowercase() }
+            PlaylistSort.TRACKS -> base.sortedByDescending { playlistMeta[it.id]?.first ?: 0 }
+        }
     }
 
     Column(modifier = modifier.fillMaxSize()) {
+        // Header: Library | X Playlists • Y Tracks | + | Sort pill
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -142,7 +166,7 @@ fun LibraryScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "${likedTracks.size} liked • ${downloads.size} offline • ${localTracks.size} local",
+                    text = "${playlists.size} Playlists • $totalLibraryTracks Tracks",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -162,266 +186,222 @@ fun LibraryScreen(
                 onClick = { showCreateDialog = true },
                 modifier = Modifier.testTag("create_playlist_button")
             ) {
-                Icon(Icons.Filled.Add, contentDescription = "Create playlist", tint = glass.accent)
+                Icon(Icons.Filled.Add, contentDescription = "Create playlist", tint = MaterialTheme.colorScheme.onBackground)
             }
-            IconButton(
-                onClick = onOpenSettings,
-                modifier = Modifier.testTag("library_settings_button")
+            Surface(
+                onClick = {
+                    val all = PlaylistSort.entries
+                    sortMode = all[(all.indexOf(sortMode) + 1) % all.size]
+                },
+                shape = RoundedCornerShape(50),
+                color = glass.glassSurfaceStrong,
+                border = androidx.compose.foundation.BorderStroke(1.dp, glass.glassBorder)
             ) {
-                Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.cd_settings))
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "Sort", tint = glass.accentBright, modifier = Modifier.size(16.dp))
+                    Text(sortMode.label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
+                }
             }
         }
 
+        // Filter Chips Row (All | Liked | YT Music | Spotify | Downloads | Local | History)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(bottom = 10.dp)
         ) {
-            items(LibraryTab.entries) { tab ->
+            items(LibraryFilter.entries) { filter ->
                 GlassFilterChip(
-                    label = tab.label,
-                    selected = tab == selectedTab,
-                    onClick = { selectedTab = tab },
-                    modifier = Modifier.testTag("library_tab_${tab.name.lowercase()}")
+                    label = filter.label,
+                    selected = filter == selectedFilter,
+                    onClick = { selectedFilter = filter },
+                    modifier = Modifier.testTag("library_tab_${filter.name.lowercase()}")
                 )
             }
         }
 
+        // Inline Search Bar ("Search playlists...")
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = { Text("Search playlists…") },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { searchQuery = "" }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(18.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = glass.glassSurfaceStrong,
+                unfocusedContainerColor = glass.glassSurface,
+                focusedBorderColor = glass.accentBright,
+                unfocusedBorderColor = glass.glassBorder
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 10.dp)
+        )
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 12.dp,
-                end = 12.dp,
-                top = 6.dp,
+                start = 16.dp,
+                end = 16.dp,
+                top = 4.dp,
                 bottom = bottomPadding.calculateBottomPadding() + 24.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            when (selectedTab) {
-                LibraryTab.SONGS -> {
-                    if (allSongs.isEmpty()) {
+            when (selectedFilter) {
+                LibraryFilter.ALL, LibraryFilter.YT_MUSIC, LibraryFilter.SPOTIFY -> {
+                    if (selectedFilter == LibraryFilter.ALL && searchQuery.isBlank()) {
+                        // 2-Column Quick Access Cards: Local songs | Downloads
                         item {
-                            EmptyLibraryCard(
-                                Icons.Filled.MusicNote,
-                                "No songs in library yet",
-                                "Like, download, or link a local SAF folder to gather all songs here."
-                            )
-                        }
-                    } else {
-                        items(allSongs, key = { "all_${it.id}" }) { track ->
-                            TrackRowItem(
-                                track = track,
-                                isCurrent = track.id == currentTrackId,
-                                isPlaying = isPlaying,
-                                onClick = { onPlayTrack(track, allSongs) },
-                                onMoreClick = { onTrackMoreClick(track) }
-                            )
-                        }
-                    }
-                }
-
-                LibraryTab.LIKED -> {
-                    if (likedTracks.isEmpty()) {
-                        item {
-                            EmptyLibraryCard(
-                                Icons.Filled.Favorite,
-                                "No liked songs yet",
-                                "Tap the heart icon inside the player to save your favorites."
-                            )
-                        }
-                    } else {
-                        items(likedTracks, key = { "liked_${it.id}" }) { track ->
-                            TrackRowItem(
-                                track = track,
-                                isCurrent = track.id == currentTrackId,
-                                isPlaying = isPlaying,
-                                onClick = { onPlayTrack(track, likedTracks) },
-                                onMoreClick = { onTrackMoreClick(track) }
-                            )
-                        }
-                    }
-                }
-
-                LibraryTab.DOWNLOADS -> {
-                    if (downloads.isNotEmpty()) {
-                        item {
-                            LiquidGlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Filled.DownloadDone, contentDescription = null, tint = glass.accent)
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(
-                                        text = String.format("Offline storage: %.1f MB (%d tracks + synced LRC)", totalDownloadMb, downloads.size),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (downloads.isEmpty()) {
-                        item {
-                            EmptyLibraryCard(
-                                Icons.Filled.DownloadDone,
-                                "No offline downloads",
-                                "Download any song or whole album to play offline with saved synced lyrics."
-                            )
-                        }
-                    } else {
-                        val trackList = downloads.map { it.toTrackItem() }
-                        items(downloads, key = { "dl_${it.id}" }) { entity ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                TrackRowItem(
-                                    track = entity.toTrackItem(),
-                                    isCurrent = entity.id == currentTrackId,
-                                    isPlaying = isPlaying,
-                                    onClick = { onPlayTrack(entity.toTrackItem(), trackList) },
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                QuickLibraryTile(
+                                    icon = Icons.Filled.FolderOpen,
+                                    title = "Local songs",
+                                    subtitle = "${localTracks.size} tracks",
+                                    onClick = { selectedFilter = LibraryFilter.LOCAL },
                                     modifier = Modifier.weight(1f)
                                 )
-                                IconButton(onClick = { onDeleteDownload(entity) }) {
-                                    Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete download", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                                QuickLibraryTile(
+                                    icon = Icons.Filled.Download,
+                                    title = "Downloads",
+                                    subtitle = "${downloads.size} tracks",
+                                    onClick = { selectedFilter = LibraryFilter.DOWNLOADS },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
-                    }
-                }
 
-                LibraryTab.ALBUMS -> {
-                    if (groupedAlbums.isEmpty()) {
+                        // Pinned Liked Songs Card with Artwork Cover + Play button
                         item {
-                            EmptyLibraryCard(Icons.Filled.Album, "No albums saved", "Like or download tracks to group them by album.")
-                        }
-                    } else {
-                        items(groupedAlbums, key = { "alb_${it.key}" }) { (album, tracks) ->
+                            val likedCovers = remember(likedTracks) {
+                                likedTracks.mapNotNull { it.thumbnailUrl.takeIf { u -> u.isNotBlank() } }.distinct().take(4)
+                            }
                             LiquidGlassCard(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                onClick = { onPlayTrack(tracks.first(), tracks) }
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(20.dp),
+                                strong = true,
+                                onClick = { selectedFilter = LibraryFilter.LIKED }
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(
-                                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(glass.accent.copy(alpha = 0.2f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Filled.Album, contentDescription = null, tint = glass.accent)
-                                    }
-                                    Spacer(Modifier.width(12.dp))
+                                    PlaylistCoverCollage(covers = likedCovers, fallbackIcon = Icons.Filled.Favorite)
+                                    Spacer(Modifier.width(14.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(album, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                                        Text("${tracks.size} track(s) • ${tracks.first().artist}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = "Liked Songs",
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Icon(Icons.Filled.PushPin, contentDescription = "Pinned", tint = glass.accentBright, modifier = Modifier.size(14.dp))
+                                        }
+                                        Text(
+                                            text = "${likedTracks.size} tracks • Pinned",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (likedTracks.isNotEmpty()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(CircleShape)
+                                                .background(glass.accentBright)
+                                                .clickable { onPlayTrack(likedTracks.first(), likedTracks) },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Filled.PlayArrow, contentDescription = "Play liked", tint = Color(0xFF031926))
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                LibraryTab.ARTISTS -> {
-                    if (groupedArtists.isEmpty()) {
+                    // Playlist Rows with 2x2 Cover Artwork Collage & Track Count
+                    if (filteredPlaylists.isEmpty()) {
                         item {
-                            EmptyLibraryCard(Icons.Filled.Person, "No artists saved", "Your saved artists will automatically group here.")
-                        }
-                    } else {
-                        items(groupedArtists, key = { "art_${it.key}" }) { (artist, tracks) ->
                             LiquidGlassCard(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                onClick = { onPlayTrack(tracks.first(), tracks) }
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(20.dp),
+                                onClick = {
+                                    importError = null
+                                    importStatus = ""
+                                    importProgress = 0f
+                                    showUrlImportDialog = true
+                                }
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(18.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(
-                                        modifier = Modifier.size(46.dp).clip(CircleShape).background(glass.accent.copy(alpha = 0.2f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Filled.Person, contentDescription = null, tint = glass.accent)
-                                    }
+                                    Icon(Icons.Filled.UploadFile, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(28.dp))
                                     Spacer(Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(artist, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                                        Text("${tracks.size} track(s)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("Import Spotify / YouTube Playlist", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                        Text("Paste any public URL to add playlists with cover art", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
                         }
-                    }
-                }
-
-                LibraryTab.PLAYLISTS -> {
-                    item {
-                        LiquidGlassCard(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                            onClick = {
-                                importError = null
-                                importStatus = ""
-                                importProgress = 0f
-                                showUrlImportDialog = true
-                            }
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Filled.QueueMusic, contentDescription = null, tint = glass.accent)
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Import Spotify / YouTube Playlist", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                                    Text("Paste any public Spotify or YouTube Music URL", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                    item {
-                        LiquidGlassCard(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                            onClick = onImportPlaylistClick
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Filled.UploadFile, contentDescription = null, tint = glass.accentBright)
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Import M3U / M3U8 / CSV Playlist", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                                    Text("Zero-permission import with 16 MB safety cap", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                    if (playlists.isEmpty()) {
-                        item {
-                            EmptyLibraryCard(
-                                Icons.Filled.QueueMusic,
-                                "No playlists yet",
-                                "Create your own playlist with + or import an M3U/CSV file above."
-                            )
-                        }
                     } else {
-                        items(playlists, key = { "pl_${it.id}" }) { pl ->
+                        items(filteredPlaylists, key = { "pl_${it.id}" }) { pl ->
+                            val meta = playlistMeta[pl.id]
+                            val count = meta?.first ?: 0
+                            val covers = meta?.second.orEmpty()
+                            val sourceLabel = when {
+                                pl.description.contains("Spotify", ignoreCase = true) -> "Spotify"
+                                pl.description.contains("YouTube", ignoreCase = true) -> "YouTube Music"
+                                else -> pl.description.ifBlank { "Custom Playlist" }
+                            }
                             LiquidGlassCard(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(20.dp),
                                 onClick = { onOpenPlaylist(pl) }
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(
-                                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(glass.accent.copy(alpha = 0.22f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Filled.QueueMusic, contentDescription = null, tint = glass.accent)
-                                    }
-                                    Spacer(Modifier.width(12.dp))
+                                    PlaylistCoverCollage(covers = covers, fallbackIcon = Icons.AutoMirrored.Filled.QueueMusic)
+                                    Spacer(Modifier.width(14.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(pl.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                                        Text(pl.description.ifBlank { "Custom Playlist" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            text = pl.name,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "$sourceLabel • $count tracks",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                     IconButton(onClick = { onDeletePlaylist(pl) }) {
                                         Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -432,83 +412,63 @@ fun LibraryScreen(
                     }
                 }
 
-                LibraryTab.LOCAL -> {
-                    item {
-                        LiquidGlassCard(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                            onClick = onPickLocalFolderClick
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Filled.FolderOpen, contentDescription = null, tint = glass.accent)
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        if (localFolderLinked) "Change Local Music Folder" else "Select Local Music Folder",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                                    )
-                                    Text(
-                                        "Uses Android Storage Access Framework — no broad storage permission",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (localTracks.isEmpty()) {
-                        item {
-                            EmptyLibraryCard(
-                                Icons.Filled.FolderOpen,
-                                if (localFolderLinked) "No audio files found" else "Local Songs Folder",
-                                "Pick any folder with MP3, M4A, FLAC, WAV, or OPUS files to play natively in SkyWave."
-                            )
-                        }
+                LibraryFilter.LIKED -> {
+                    if (likedTracks.isEmpty()) {
+                        item { EmptyLibraryCard(Icons.Filled.Favorite, "No liked songs yet", "Tap the heart icon inside the player to save favorites.") }
                     } else {
-                        items(localTracks, key = { "loc_${it.id}" }) { track ->
-                            TrackRowItem(
-                                track = track,
-                                isCurrent = track.id == currentTrackId,
-                                isPlaying = isPlaying,
-                                onClick = { onPlayTrack(track, localTracks) },
-                                onMoreClick = { onTrackMoreClick(track) }
-                            )
+                        items(likedTracks, key = { "liked_${it.id}" }) { track ->
+                            TrackRowItem(track = track, isCurrent = track.id == currentTrackId, isPlaying = isPlaying, onClick = { onPlayTrack(track, likedTracks) }, onMoreClick = { onTrackMoreClick(track) })
                         }
                     }
                 }
 
-                LibraryTab.HISTORY -> {
-                    if (historyTracks.isNotEmpty()) {
-                        item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                                horizontalArrangement = Arrangement.End
-                            ) {
-                                TextButton(onClick = onClearHistory) {
-                                    Text("Clear history", color = glass.accent)
+                LibraryFilter.DOWNLOADS -> {
+                    if (downloads.isEmpty()) {
+                        item { EmptyLibraryCard(Icons.Filled.Download, "No offline downloads", "Download songs to play offline with synced lyrics.") }
+                    } else {
+                        val trackList = downloads.map { it.toTrackItem() }
+                        items(downloads, key = { "dl_${it.id}" }) { entity ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TrackRowItem(track = entity.toTrackItem(), isCurrent = entity.id == currentTrackId, isPlaying = isPlaying, onClick = { onPlayTrack(entity.toTrackItem(), trackList) }, modifier = Modifier.weight(1f))
+                                IconButton(onClick = { onDeleteDownload(entity) }) {
+                                    Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete download", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
                     }
-                    if (historyTracks.isEmpty()) {
-                        item {
-                            EmptyLibraryCard(
-                                Icons.Filled.History,
-                                "No listening history",
-                                "Songs and videos you play will appear here automatically."
-                            )
+                }
+
+                LibraryFilter.LOCAL -> {
+                    item {
+                        LiquidGlassCard(modifier = Modifier.fillMaxWidth(), onClick = onPickLocalFolderClick) {
+                            Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.FolderOpen, contentDescription = null, tint = glass.accentBright)
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(if (localFolderLinked) "Change Local Music Folder" else "Select Local Music Folder", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                    Text("Uses Android Storage Access Framework", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
+                    }
+                    items(localTracks, key = { "loc_${it.id}" }) { track ->
+                        TrackRowItem(track = track, isCurrent = track.id == currentTrackId, isPlaying = isPlaying, onClick = { onPlayTrack(track, localTracks) }, onMoreClick = { onTrackMoreClick(track) })
+                    }
+                }
+
+                LibraryFilter.HISTORY -> {
+                    if (historyTracks.isNotEmpty()) {
+                        item {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = onClearHistory) { Text("Clear history", color = glass.accentBright) }
+                            }
+                        }
+                    }
+                    if (historyTracks.isEmpty()) {
+                        item { EmptyLibraryCard(Icons.Filled.History, "No listening history", "Played tracks appear here automatically.") }
                     } else {
                         items(historyTracks, key = { "hist_${it.id}" }) { track ->
-                            TrackRowItem(
-                                track = track,
-                                isCurrent = track.id == currentTrackId,
-                                isPlaying = isPlaying,
-                                onClick = { onPlayTrack(track, historyTracks) },
-                                onMoreClick = { onTrackMoreClick(track) }
-                            )
+                            TrackRowItem(track = track, isCurrent = track.id == currentTrackId, isPlaying = isPlaying, onClick = { onPlayTrack(track, historyTracks) }, onMoreClick = { onTrackMoreClick(track) })
                         }
                     }
                 }
@@ -519,10 +479,7 @@ fun LibraryScreen(
     if (showCreateDialog) {
         LibraryActionModalSheet(
             localFolderLinked = localFolderLinked,
-            onCreatePlaylist = { name ->
-                onCreatePlaylist(name)
-                newPlaylistName = ""
-            },
+            onCreatePlaylist = { name -> onCreatePlaylist(name) },
             onImportPlaylist = onImportPlaylistClick,
             onPickLocalFolder = onPickLocalFolderClick,
             onClearHistory = onClearHistory,
@@ -533,25 +490,13 @@ fun LibraryScreen(
     if (showUrlImportDialog) {
         AlertDialog(
             onDismissRequest = { if (!isImportingUrl) showUrlImportDialog = false },
-            title = {
-                Text(
-                    "Import Spotify / YouTube Playlist",
-                    fontWeight = FontWeight.Bold
-                )
-            },
+            title = { Text("Import Spotify / YouTube Playlist", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        "Paste any public Spotify or YouTube / YouTube Music playlist URL. Tracks will be matched and saved directly to your Library.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text("Paste any public Spotify or YouTube / YouTube Music playlist URL to import tracks with cover artwork directly into your Library.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(
                         value = importUrlInput,
-                        onValueChange = {
-                            importUrlInput = it
-                            importError = null
-                        },
+                        onValueChange = { importUrlInput = it; importError = null },
                         label = { Text("Playlist URL") },
                         placeholder = { Text("https://open.spotify.com/playlist/...") },
                         singleLine = true,
@@ -559,31 +504,16 @@ fun LibraryScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (isImportingUrl) {
-                        LinearProgressIndicator(
-                            progress = { importProgress.coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = glass.accent
-                        )
+                        LinearProgressIndicator(progress = { importProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = glass.accentBright)
                     }
-                    if (importStatus.isNotBlank()) {
-                        Text(
-                            text = importStatus,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = glass.accent
-                        )
-                    }
-                    importError?.let { err ->
-                        Text(
-                            text = err,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
+                    if (importStatus.isNotBlank()) Text(importStatus, style = MaterialTheme.typography.bodySmall, color = glass.accentBright)
+                    importError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                 }
             },
             confirmButton = {
                 Button(
                     enabled = !isImportingUrl && importUrlInput.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright),
                     onClick = {
                         isImportingUrl = true
                         importError = null
@@ -597,10 +527,9 @@ fun LibraryScreen(
                             },
                             { res ->
                                 isImportingUrl = false
-                                res.onSuccess { msg ->
-                                    importStatus = msg
+                                res.onSuccess {
                                     importUrlInput = ""
-                                    selectedTab = LibraryTab.PLAYLISTS
+                                    selectedFilter = LibraryFilter.ALL
                                     showUrlImportDialog = false
                                 }.onFailure { err ->
                                     importError = err.message ?: "Failed to import playlist."
@@ -610,18 +539,84 @@ fun LibraryScreen(
                         )
                     }
                 ) {
-                    Text(if (isImportingUrl) "Importing…" else "Import")
+                    Text(if (isImportingUrl) "Importing…" else "Import", color = Color(0xFF031926), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(
-                    enabled = !isImportingUrl,
-                    onClick = { showUrlImportDialog = false }
-                ) {
-                    Text("Close")
-                }
+                TextButton(enabled = !isImportingUrl, onClick = { showUrlImportDialog = false }) { Text("Close") }
             }
         )
+    }
+}
+
+@Composable
+private fun QuickLibraryTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val glass = LocalSkyWaveGlass.current
+    LiquidGlassCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(glass.accent.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistCoverCollage(
+    covers: List<String>,
+    fallbackIcon: androidx.compose.ui.graphics.vector.ImageVector
+) {
+    val glass = LocalSkyWaveGlass.current
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier = Modifier
+            .size(58.dp)
+            .clip(shape)
+            .background(glass.accent.copy(alpha = 0.2f))
+            .border(1.dp, glass.glassBorder, shape),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            covers.size >= 4 -> {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(modifier = Modifier.weight(1f)) {
+                        AsyncImage(model = covers[0], contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).fillMaxHeight())
+                        AsyncImage(model = covers[1], contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).fillMaxHeight())
+                    }
+                    Row(modifier = Modifier.weight(1f)) {
+                        AsyncImage(model = covers[2], contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).fillMaxHeight())
+                        AsyncImage(model = covers[3], contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).fillMaxHeight())
+                    }
+                }
+            }
+            covers.isNotEmpty() -> {
+                AsyncImage(model = covers.first(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+            else -> {
+                Icon(fallbackIcon, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(26.dp))
+            }
+        }
     }
 }
 
@@ -632,15 +627,13 @@ private fun EmptyLibraryCard(
     subtitle: String
 ) {
     val glass = LocalSkyWaveGlass.current
-    LiquidGlassCard(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)
-    ) {
+    LiquidGlassCard(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = glass.accent, modifier = Modifier.size(38.dp))
+            Icon(icon, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(38.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
