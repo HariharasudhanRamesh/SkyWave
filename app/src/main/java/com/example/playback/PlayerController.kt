@@ -491,17 +491,21 @@ class PlayerController(
             val result = if (!forceRefresh && cachedStreamResult?.videoId == track.id && (mode != PlaybackMode.VIDEO || cachedStreamResult?.videoStream != null)) {
                 Result.success(cachedStreamResult!!)
             } else {
-                streamResolver.resolve(
-                    videoId = track.id,
-                    titleHint = track.title,
-                    artistHint = track.artist,
-                    preferVideo = mode == PlaybackMode.VIDEO,
-                    audioQuality = currentPrefs.audioQuality,
-                    videoQuality = currentPrefs.videoQuality,
-                    priority = currentPrefs.streamSourcePriority,
-                    customAddonUrl = currentPrefs.customAddonUrl,
-                    forceRefresh = forceRefresh
-                )
+                try {
+                    streamResolver.resolve(
+                        videoId = track.id,
+                        titleHint = track.title,
+                        artistHint = track.artist,
+                        preferVideo = mode == PlaybackMode.VIDEO,
+                        audioQuality = currentPrefs.audioQuality,
+                        videoQuality = currentPrefs.videoQuality,
+                        priority = currentPrefs.streamSourcePriority,
+                        customAddonUrl = currentPrefs.customAddonUrl,
+                        forceRefresh = forceRefresh
+                    )
+                } catch (e: Throwable) {
+                    Result.failure(e)
+                }
             }
 
             result.onSuccess { streamRes ->
@@ -578,7 +582,6 @@ class PlayerController(
     ) {
         SkyWaveMediaEngine.activeUserAgent = format.userAgent
         SkyWaveMediaEngine.activeReferer = format.referer
-        SkyWaveMediaEngine.ensureServiceStarted(context)
 
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)
