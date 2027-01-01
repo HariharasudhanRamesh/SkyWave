@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-**Only the latest signed release** (`v2.0.0`, `versionCode 200`, built with permanent keystore `my-upload-key.jks`, SHA-256: `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`) is supported and available for download. All older versions have been retired and removed from GitHub Releases and Supabase.
+**Only the latest signed release** (`v2.1.0`, `versionCode 210`, built with permanent keystore `my-upload-key.jks`, SHA-256: `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`) is supported and available for download. All older versions have been retired and removed from GitHub Releases and Supabase.
 
 | Version | Supported | Download | Notes |
 | ------- | --------- | -------- | ----- |
-| `2.0.0` (Latest) | :white_check_mark: | [SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.0.0/SkyWave.apk) | Only supported & downloadable version |
-| `< 2.0.0` (All older versions) | :x: | Removed | Unsupported • No longer downloadable • Upgrade to `2.0.0` |
+| `2.1.0` (Latest) | :white_check_mark: | [SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.1.0/SkyWave.apk) | Only supported & downloadable version |
+| `< 2.1.0` (All older versions) | :x: | Removed | Unsupported • No longer downloadable • Upgrade to `2.1.0` |
 
 ## Security Architecture & Hardening
 
