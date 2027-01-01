@@ -151,7 +151,7 @@ object VivoOriginHelper {
 
         val extras = Bundle().apply {
             putString("android.substName", context.getString(R.string.app_name))
-            putInt("vivo.summaryIconRes", android.R.drawable.ic_media_play)
+            putInt("vivo.summaryIconRes", R.drawable.ic_stat_skywave)
             putBoolean("vivo.isLiveCapsule", true)
             putBoolean("vivo.media.capsule.enabled", true)
             putString("vivo.media.capsule.title", title)
