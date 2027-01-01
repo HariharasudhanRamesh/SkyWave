@@ -934,18 +934,38 @@ fun NowPlayingSheet(
             )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = formatDurationMs((displayFrac * dur).toLong()),
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = formatDurationMs(playerState.durationMs),
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (playerState.isLiveStream) {
+                    Surface(
+                        color = Color(0xFFEF4444),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            text = "● LIVE",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                        )
+                    }
+                    Text(
+                        text = "Live Broadcast",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                        color = Color(0xFFFCA5A5)
+                    )
+                } else {
+                    Text(
+                        text = formatDurationMs((displayFrac * dur).toLong()),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = formatDurationMs(playerState.durationMs),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             // Expressive Transport Controls w/ Morphing Squircle-to-Circle Play/Pause Button

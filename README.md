@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v2.3.0 — Pure Liquid Glass Music & Video Streaming" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v2.4.0 — Pure Liquid Glass Music & Video Streaming" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v2.3.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.3.0/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v2.4.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.4.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -48,17 +48,14 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in v2.3.0 — Inch-by-Inch Pure Liquid Glass, YouTube-Premium Video PiP, Playlist Redesign, 40-Feature Glass Lab, Feedback & Spring Physics**
+## 🚀 **What's New in v2.4.0 — Global 6-Layer Search Fix, YouTube Live & 24/7 Broadcasts, All/Live Tabs & Shimmer Loaders**
 
 | Feature / Upgrade | Details |
 |---|---|
-| **💎 Inch-by-Inch Pure Liquid Glass Popups & Spring Physics** | Replaced **every single plain dialog** (`Media Volume`, `Video Quality`, `Voice Search`, `Identify Song`, `Offline Copy`, `Import URL`, `Lyric Card`, `Crash Details`) with **`LiquidGlassDialog`** featuring spring pop-in animation, iridescent specular borders & top shimmer highlight — plus **`springClickable`** tactile bounce across the app! |
-| **🎙️ In-App Pure Liquid Glass Voice Search** | Replaced the dark Google system voice popup with SkyWave's own **frosted Sky Blue pulsing Voice Search modal** powered directly by `SpeechRecognizer` (12 languages, live partial transcript & instant search). |
-| **📺 YouTube-Premium Full-Width Video-Only PiP** | Fixed the cramped PiP window — leaving SkyWave during video playback now shrinks seamlessly into a **full-bleed edge-to-edge 16:9 video-only PiP window** (zero headers, handles, or overlapping pills!). |
-| **🎵 Full-Bleed Playlist & Collection Detail Screen** | Complete redesign with full-bleed hero artwork header, floating glass **Back / Search / Share / Download** circles, **Shuffle + Play Pill + Locate Current Song**, **Sort pill** (`Custom order`, `Title A–Z`, `Artist`, `Duration`), and frosted Liquid Glass track rows with circular Sky Blue **`⋮`** buttons! |
-| **✨ SkyWave Glass Lab • 40 Features** | New **40-feature interactive hub** inside Settings (*Visual & Motion*, *Playback & Audio*, *Discovery & Social*, *Utility & Focus*) with live toggles, Daily Goal & Stereo Balance sliders, Cache Cleaner, Storage Analyzer & Theme Cycler. |
-| **💌 User Feedback (Supabase Cloud + Email) & Share Everywhere** | New 5-star **Send Feedback** modal stored straight in Supabase **`public.user_feedback`** (or 1-tap Email `mailto:`). Added **Share** actions across Now Playing, Playlist Detail, Search Hero Cards, Home Header, Profile Sheet & Settings! |
-| **🌊 Custom Animated Spring Pull-to-Refresh** | Replaced the plain Material spinner with a custom **Liquid Glass spinning gradient arc + bouncing SkyWave equalizer bars** indicator! |
+| **🔎 Fixed `"No results found"` Across EVERY Tab & Language** | Replaced single-source YTM search with a **6-layer multi-source pipeline**: **YTM `WEB_REMIX`** (fixed `X-YouTube-Client-Name: 67` + `visitorData` + `INNERTUBE_API_KEY` + `musicCardShelfRenderer`!) → **Smart Query Normalization** (`"gv prakash songs"` → `"gv prakash"` on Artists/Albums/Playlists!) → **Standard YouTube InnerTube (`WEB`)** → **`NewPipeExtractor v0.27.3` Search** → **Live-verified Piped (`all`/`videos`/`channels`/`playlists`)** → **JioSaavn Direct Multi-Type (`songs`/`albums`/`artists`/`playlists`/`shows`)**! |
+| **📺 9 Complete Search Tabs (`All`, `Songs`, `Videos`, `Live`, `Podcasts`, `Artists`, `Albums`, `Playlists`, `Local`)** | Added **`All`** (combined top result + songs, videos, live, artists, albums, playlists) and **`Live`** (real-time concerts & 24/7 radio broadcasts with red **`● LIVE`** badge & viewer count)! |
+| **🔴 Live & Broadcasts Feed + HLS Live-Edge Playback** | New real-time **`Live & Broadcasts`** section on the Home Feed (short 5-min auto-refresh TTL!), red **`● LIVE`** badge on cards & Now Playing seekbar, and **`HlsMediaSource`** live-edge playback with zero buffering crashes! |
+| **✨ Liquid Glass Shimmer Loaders & Full Collection Fallbacks** | Added animated frosted Sky Blue skeleton shimmer loaders during Search, plus full tracklist loading for `saavn_art_*`, `saavn_alb_*`, `saavn_pl_*`, `piped_pl_*`, and YouTube `UC*`/`VL*` collections! |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -105,25 +102,25 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.3.0/SkyWave.apk)** | `v2.3.0` (`versionCode 230`) • Android 7.0+ • In-Place Update |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v2.4.0/SkyWave.apk)** | `v2.4.0` (`versionCode 240`) • Android 7.0+ • In-Place Update |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v2.3.0`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v2.4.0`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
 ## 🛡️ **Supported Versions**
 
-Only the **latest release (`2.3.0`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+Only the **latest release (`2.4.0`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `2.3.0` (Latest) | :white_check_mark: | Only supported & downloadable release |
-| `< 2.3.0` (All older versions) | :x: | Retired & removed • Upgrade to `2.3.0` |
+| `2.4.0` (Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 2.4.0` (All older versions) | :x: | Retired & removed • Upgrade to `2.4.0` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting, and **[SUPPORT.md](./SUPPORT.md)** for troubleshooting and help.
 
@@ -160,6 +157,7 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
+- **`v2.4.0`** — Fixed `"No results found"` globally across every tab & language via a **6-layer multi-source search pipeline** (YTM `WEB_REMIX` w/ `X-YouTube-Client-Name: 67` + `visitorData` + `API key` + `musicCardShelfRenderer`, Smart Query Normalization, Standard YouTube InnerTube `WEB`, `NewPipeExtractor v0.27.3` Search, live-verified `Piped` & `JioSaavn Direct` Multi-Type), added **`All`** & **`Live`** tabs (9 tabs total!), real-time **`Live & Broadcasts`** section on Home Feed with red `● LIVE` badge, **HLS live-edge playback**, **Liquid Glass Skeleton Shimmer loaders**, and full Artist/Album/Playlist fallback loading!
 - **`v2.3.0`** — Converted **every popup** (`Volume`, `Video Quality`, `Voice Search`, `Identify Song`, `Offline Copy`, `Import URL`, `Lyric Card`, `Crash Log`) to Pure Liquid Glass (`LiquidGlassDialog`) with spring pop-in animation, replaced Google's dark Voice Search popup with an in-app Sky Blue pulsing `SpeechRecognizer` dialog, fixed Video PiP to true **YouTube-Premium edge-to-edge full-width video-only mode**, redesigned `CollectionDetailScreen` (full-bleed hero artwork, Search/Share/Locate/Sort pill & circular Sky Blue `⋮` rows), added **Glass Lab • 40 Features**, **User Feedback** (Supabase `public.user_feedback` + Email), **Share everywhere**, and a custom **animated spring Pull-to-Refresh** indicator!
 - **`v2.2.0`** — Complete 7-tab Search & Discovery (`Tracks`, `Videos`, `Local`, `Podcasts`, `Artists`, `Albums`, `Playlists`) with `TOP ...` hero cards, Room-persisted Recent Searches (`X` & `Clear all`), dynamic Explore Genres & Moods (`FEmusic_moods_and_genres`), `FEmusic_charts` live charts on Home, InnerTube continuation infinite scroll, per-`(query, tab)` instant cache, `NewPipeExtractor v0.27.3` + `Media3 1.11.2` + core desugaring + Rhino/Media3 ProGuard rules, non-destructive Room `MIGRATION_2_3`, and Supabase remote `app_config` (`InnerTubeConfig`).
 - **`v2.1.0`** — Added Now Playing media volume pill (`AudioManager.STREAM_MUSIC` slider + mute/unmute), Video Mode quality picker (`Auto` / `360p` / `480p` / `720p HD` / `1080p Full HD` preserving playback position), multi-language Voice Search (12 languages) & Song Identifier (`GraphicEq` sonar modal + Google Sound Search fallback), fixed WhatsApp Status / Story Card sharing (persistent coroutine scope + Android 11+ `<queries>`), added full App Notification Hub (downloads, new YouTube releases, playlist imports, backups & updates), and filtered Android `.trashed-` local files.

@@ -21,6 +21,7 @@ data class TrackItem(
     val browseId: String? = null,
     val subtitle: String = "",
     val views: String = "",
+    val isLive: Boolean = false,
     val localPath: String? = null,
     val localLyricsPath: String? = null
 ) {
@@ -55,13 +56,15 @@ data class HomeSection(
 )
 
 enum class SearchFilter(val label: String, val params: String?, val heroBadge: String) {
-    SONGS("Tracks", "EgWKAQIIAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP SONG"),
+    ALL("All", null, "TOP RESULT"),
+    SONGS("Songs", "EgWKAQIIAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP SONG"),
     VIDEOS("Videos", "EgWKAQIQAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP VIDEO"),
-    LOCAL("Local", null, "LOCAL"),
+    LIVE("Live", "EgJAAQ%3D%3D", "LIVE NOW"),
     PODCASTS("Podcasts", "EgWKAQJQAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP PODCAST"),
     ARTISTS("Artists", "EgWKAQIgAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP ARTIST"),
     ALBUMS("Albums", "EgWKAQIYAWoKEAMQBBAJEAoQBQ%3D%3D", "TOP ALBUM"),
-    PLAYLISTS("Playlists", "EgeKAQQoAEABagoQAxAEEAkQChAF", "TOP PLAYLIST")
+    PLAYLISTS("Playlists", "EgeKAQQoAEABagoQAxAEEAkQChAF", "TOP PLAYLIST"),
+    LOCAL("Local", null, "LOCAL")
 }
 
 data class SearchPage(

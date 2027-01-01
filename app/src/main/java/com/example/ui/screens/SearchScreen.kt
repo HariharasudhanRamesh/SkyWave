@@ -521,12 +521,10 @@ fun SearchScreen(
                 }
             }
 
-            // Loading state
+            // Loading state: Liquid Glass Shimmer Skeleton placeholders
             if (isSearching) {
                 item {
-                    Box(modifier = Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = glass.accentBright)
-                    }
+                    SearchShimmerSkeleton()
                 }
             }
 
@@ -716,7 +714,7 @@ fun SearchScreen(
 
                 val listToShow = if (activeFilter == SearchFilter.LOCAL) results else restResults
                 if (listToShow.isNotEmpty()) {
-                    if (activeFilter == SearchFilter.VIDEOS) {
+                    if (activeFilter == SearchFilter.VIDEOS || activeFilter == SearchFilter.LIVE) {
                         items(listToShow, key = { "vid_${it.id}" }) { vid ->
                             VideoSearchRowCard(
                                 video = vid,
@@ -1045,13 +1043,13 @@ private fun TopResultHeroCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = glass.accent.copy(alpha = 0.24f),
+                    color = if (item.isLive) Color(0xFFEF4444).copy(alpha = 0.90f) else glass.accent.copy(alpha = 0.24f),
                     shape = RoundedCornerShape(50)
                 ) {
                     Text(
-                        text = badge,
+                        text = if (item.isLive) "● LIVE NOW" else badge,
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = glass.accentBright,
+                        color = if (item.isLive) Color.White else glass.accentBright,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -1211,7 +1209,20 @@ private fun VideoSearchRowCard(
                     modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(12.dp)
                 )
-                if (video.durationSec > 0L) {
+                if (video.isLive) {
+                    Surface(
+                        color = Color(0xFFEF4444).copy(alpha = 0.94f),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
+                    ) {
+                        Text(
+                            text = "● LIVE",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                } else if (video.durationSec > 0L) {
                     Surface(
                         color = Color.Black.copy(alpha = 0.78f),
                         shape = RoundedCornerShape(6.dp),
@@ -1253,6 +1264,55 @@ private fun VideoSearchRowCard(
             }
             IconButton(onClick = onMoreClick) {
                 Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchShimmerSkeleton() {
+    val pulse = rememberInfiniteTransition(label = "search_shimmer")
+    val alpha by pulse.animateFloat(
+        initialValue = 0.10f,
+        targetValue = 0.24f,
+        animationSpec = infiniteRepeatable(tween(750, easing = LinearEasing), RepeatMode.Reverse),
+        label = "shimmer_alpha"
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // Hero card skeleton
+        LiquidGlassCard(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF7DD3FC).copy(alpha = alpha)))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(modifier = Modifier.fillMaxWidth(0.75f).height(18.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = alpha)))
+                    Box(modifier = Modifier.fillMaxWidth(0.50f).height(13.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFBAE6FD).copy(alpha = alpha)))
+                }
+                Box(modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF38BDF8).copy(alpha = alpha)))
+            }
+        }
+        // Track row skeletons
+        LiquidGlassCard(shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                repeat(5) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF7DD3FC).copy(alpha = alpha)))
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(modifier = Modifier.fillMaxWidth(0.68f).height(14.dp).clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = alpha)))
+                            Box(modifier = Modifier.fillMaxWidth(0.42f).height(11.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFFBAE6FD).copy(alpha = alpha)))
+                        }
+                    }
+                }
             }
         }
     }

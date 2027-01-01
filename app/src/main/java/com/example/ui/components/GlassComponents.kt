@@ -459,10 +459,11 @@ fun MediaShelfCard(
                     modifier = Modifier.fillMaxSize(),
                     shape = artShape
                 )
-                // Top-left Pure Glass badge (NEW / PLAYLIST / ARTIST)
-                val pillText = badgeLabel ?: when (track.type) {
-                    MediaItemType.PLAYLIST -> "PLAYLIST"
-                    MediaItemType.ALBUM -> "ALBUM"
+                // Top-left Pure Glass badge (LIVE / NEW / PLAYLIST / ALBUM)
+                val pillText = badgeLabel ?: when {
+                    track.isLive -> "● LIVE"
+                    track.type == MediaItemType.PLAYLIST -> "PLAYLIST"
+                    track.type == MediaItemType.ALBUM -> "ALBUM"
                     else -> null
                 }
                 if (pillText != null) {
@@ -471,14 +472,14 @@ fun MediaShelfCard(
                             .align(Alignment.TopStart)
                             .padding(6.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color(0xFF061B33).copy(alpha = 0.76f))
-                            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(50))
+                            .background(if (track.isLive) Color(0xFFEF4444).copy(alpha = 0.94f) else Color(0xFF061B33).copy(alpha = 0.76f))
+                            .border(1.dp, Color.White.copy(alpha = if (track.isLive) 0.55f else 0.35f), RoundedCornerShape(50))
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = pillText,
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = glass.accentBright
+                            color = if (track.isLive) Color.White else glass.accentBright
                         )
                     }
                 }

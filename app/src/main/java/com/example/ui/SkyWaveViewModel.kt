@@ -72,7 +72,7 @@ data class FeedState(
 
 data class SearchUiState(
     val query: String = "",
-    val activeFilter: SearchFilter = SearchFilter.SONGS,
+    val activeFilter: SearchFilter = SearchFilter.ALL,
     val suggestions: List<String> = emptyList(),
     val recentSearches: List<String> = emptyList(),
     val exploreChips: List<ExploreGenreChip> = emptyList(),
@@ -266,7 +266,8 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     fun loadHome(forceRefresh: Boolean = false) {
         homeLoadJob?.cancel()
         val now = System.currentTimeMillis()
-        val isCacheFresh = cachedAllSections.isNotEmpty() && (now - cachedAllTimestampMs) < 20 * 60_000L
+        // Short 5-minute TTL so Live & Broadcasts, Charts & New Releases stay fresh in real time!
+        val isCacheFresh = cachedAllSections.isNotEmpty() && (now - cachedAllTimestampMs) < 5 * 60_000L
 
         if (!forceRefresh && isCacheFresh) {
             // INSTANT 0ms return when tapping "All" after Tamil / Telugu / Hindi!
@@ -556,7 +557,7 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
             loadRemoteCollection(chip.browseId, chip.title, "", CollectionType.PLAYLIST)
             onOpenedCollection()
         } else {
-            submitSearch(chip.query, SearchFilter.SONGS)
+            submitSearch(chip.query.ifBlank { chip.title }, SearchFilter.ALL)
         }
     }
 

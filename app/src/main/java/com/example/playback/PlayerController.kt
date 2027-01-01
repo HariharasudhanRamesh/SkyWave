@@ -70,6 +70,7 @@ data class PlayerUiState(
     val streamSourceClient: String = "",
     val activeBufferPreset: BufferPreset = BufferPreset.NORMAL,
     val hasVideoStream: Boolean = false,
+    val isLiveStream: Boolean = false,
     val lyrics: LyricsData? = null,
     val isLyricsLoading: Boolean = false,
     val errorMessage: String? = null,
@@ -359,7 +360,8 @@ class PlayerController(
                 isResolving = true,
                 isBuffering = true,
                 positionMs = 0L,
-                durationMs = track.durationSec * 1000L,
+                durationMs = if (track.isLive) 0L else track.durationSec * 1000L,
+                isLiveStream = track.isLive,
                 errorMessage = null,
                 lyrics = null,
                 activeStreamFormat = null
@@ -632,10 +634,19 @@ class PlayerController(
         _exoPlayer.skipSilenceEnabled = currentPrefs.skipSilence
         _exoPlayer.playbackParameters = PlaybackParameters(_state.value.playbackSpeed, currentPrefs.playbackPitch)
 
-        if (pairedAudio != null) {
+        val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(context, useCache = !track.isLive && !format.isHls)
+        val isLiveHls = format.isHls && (track.isLive || _state.value.isLiveStream)
+
+        if (isLiveHls) {
+            try {
+                val hlsSource = HlsMediaSource.Factory(dsFactory).createMediaSource(primaryItem)
+                _exoPlayer.setMediaSource(hlsSource)
+            } catch (e: Throwable) {
+                _exoPlayer.setMediaItem(primaryItem)
+            }
+        } else if (pairedAudio != null) {
             try {
                 // Adaptive Video + Separate Audio merged seamlessly with synced clock (zero silent video bugs!)
-                val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(context, useCache = false)
                 val videoSource = if (format.isHls) {
                     HlsMediaSource.Factory(dsFactory).createMediaSource(primaryItem)
                 } else {
@@ -666,6 +677,12 @@ class PlayerController(
                 )
                 _exoPlayer.setMediaItem(primaryItem, startPositionMs)
             }
+        } else if (format.isHls) {
+            try {
+                _exoPlayer.setMediaSource(HlsMediaSource.Factory(dsFactory).createMediaSource(primaryItem), startPositionMs)
+            } catch (_: Throwable) {
+                _exoPlayer.setMediaItem(primaryItem, startPositionMs)
+            }
         } else {
             _exoPlayer.setMediaItem(primaryItem, startPositionMs)
         }
@@ -680,6 +697,7 @@ class PlayerController(
                     streamSourceClient = sourceClient,
                     activeBufferPreset = appliedBufferPreset,
                     hasVideoStream = hasVideo,
+                    isLiveStream = track.isLive || format.qualityLabel.contains("LIVE", ignoreCase = true) || _exoPlayer.isCurrentMediaItemLive,
                     errorMessage = null
                 )
             }
