@@ -597,21 +597,21 @@ fun SearchScreen(
                                                     keyboard?.hide()
                                                     onSearchSubmit(q)
                                                 }
-                                                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                                .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(Icons.Filled.History, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Filled.History, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(22.dp))
                                             Spacer(Modifier.width(12.dp))
                                             Text(
                                                 text = q,
-                                                style = MaterialTheme.typography.bodyLarge,
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.weight(1f),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                            IconButton(onClick = { onRemoveRecentSearch(q) }) {
-                                                Icon(Icons.Filled.Close, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                            IconButton(onClick = { onRemoveRecentSearch(q) }, modifier = Modifier.size(38.dp)) {
+                                                Icon(Icons.Filled.Close, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                                             }
                                         }
                                         if (idx < recentSearches.take(10).lastIndex) {

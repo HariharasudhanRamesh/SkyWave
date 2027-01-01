@@ -326,7 +326,7 @@ class SkyWavePlaybackService : MediaSessionService() {
                     isLiked = track?.let { SkyWaveMediaEngine.isLikedProvider?.invoke(it.id) } ?: false
                 )
             }
-            com.example.widget.SkyWaveWidgetProvider.updateAll(this@SkyWavePlaybackService)
+            com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(this@SkyWavePlaybackService)
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {

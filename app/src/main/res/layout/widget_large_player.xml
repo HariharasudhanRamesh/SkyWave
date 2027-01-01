@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_large_root" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:background="@drawable/widget_bg_glass" android:orientation="vertical" android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@mipmap/ic_launcher_round" android:contentDescription="@string/app_name" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+            <TextView android:id="@+id/w_large_badge" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="SKYWAVE 2027" android:textColor="#7DD3FC" android:textSize="10sp" android:textStyle="bold" />
+            <TextView android:id="@+id/w_large_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="SkyWave Studio" android:textColor="#F8FAFC" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/w_large_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Tap to start listening" android:textColor="#BAE6FD" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center" android:orientation="horizontal">
+        <ImageButton android:id="@+id/w_large_prev" android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/widget_pill_glass" android:src="@android:drawable/ic_media_previous" android:tint="#E0F2FE" android:contentDescription="@string/cd_previous" />
+        <ImageButton android:id="@+id/w_large_play" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@drawable/widget_pill_accent" android:src="@android:drawable/ic_media_play" android:tint="#021626" android:contentDescription="@string/cd_play" />
+        <ImageButton android:id="@+id/w_large_next" android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/widget_pill_glass" android:src="@android:drawable/ic_media_next" android:tint="#E0F2FE" android:contentDescription="@string/cd_next" />
+    </LinearLayout>
+</LinearLayout>

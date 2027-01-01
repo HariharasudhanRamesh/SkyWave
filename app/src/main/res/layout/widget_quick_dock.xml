@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:background="@drawable/widget_bg_glass" android:gravity="center_vertical" android:orientation="horizontal" android:padding="8dp">
+    <TextView android:id="@+id/w_dock_feed" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:layout_marginEnd="4dp"
+        android:background="@drawable/widget_pill_glass" android:text="Feed" android:textColor="#F0F9FF" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_dock_search" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:layout_marginEnd="4dp"
+        android:background="@drawable/widget_pill_glass" android:text="Search" android:textColor="#F0F9FF" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_dock_library" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:layout_marginEnd="4dp"
+        android:background="@drawable/widget_pill_glass" android:text="Lib" android:textColor="#F0F9FF" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_dock_eq" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:layout_marginEnd="4dp"
+        android:background="@drawable/widget_pill_glass" android:text="EQ" android:textColor="#F0F9FF" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_dock_cmd" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center"
+        android:background="@drawable/widget_pill_accent" android:text="Cmd" android:textColor="#021626" android:textSize="11sp" android:textStyle="bold" />
+</LinearLayout>

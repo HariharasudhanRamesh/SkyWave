@@ -108,6 +108,7 @@ enum class SettingsCategory(
 ) {
     APPEARANCE("Appearance", Icons.Filled.Palette, "theme dark oled light sky blue accent font picker 20 navbar glass tint compact vivo origin island capsule live video wallpaper"),
     AMBIENT_STUDIO("Ambient & Focus Studio", Icons.Filled.GraphicEq, "ambient focus sleep soundscapes rain ocean fireplace thunder lofi 432hz binaural offline"),
+    WIDGETS_STUDIO("Widgets Studio (10)", Icons.Filled.Palette, "widgets home screen pin compact large pill search moods stats ambient dock surprise eq timer"),
     SHORTCUTS("Shortcuts & Palette", Icons.Filled.AutoAwesome, "shortcuts pin home widget quick settings tile command palette launcher"),
     PLAYER("Player & MiniPlayer", Icons.Filled.PlayCircle, "player vinyl orbit immersive miniplayer timeline swipe dismiss canvas screen headset"),
     PLAYBACK("Playback & Audio", Icons.Filled.HighQuality, "audio video quality stream priority invidious piped saavn dac bit-perfect buffer crossfade gapless pitch normalize silence"),
@@ -134,6 +135,7 @@ private val SETTINGS_SEARCH_INDEX = listOf(
     SettingsSearchEntry("Offline Ambient & Focus Soundscapes (14)", "Ambient & Focus Studio", SettingsCategory.AMBIENT_STUDIO),
     SettingsSearchEntry("12 HD Offline Video Wallpapers (MP4)", "Appearance", SettingsCategory.APPEARANCE),
     SettingsSearchEntry("Pin Home Screen Shortcuts & Widget", "Shortcuts & Palette", SettingsCategory.SHORTCUTS),
+    SettingsSearchEntry("10 Android Home Screen Widgets Gallery", "Widgets Studio (10)", SettingsCategory.WIDGETS_STUDIO),
     SettingsSearchEntry("Quick Command Palette", "Shortcuts & Palette", SettingsCategory.SHORTCUTS),
     SettingsSearchEntry("App Font Picker (20 Fonts)", "Appearance", SettingsCategory.APPEARANCE),
     SettingsSearchEntry("Navbar Style (Liquid Glass / Classic / Compact)", "Appearance", SettingsCategory.APPEARANCE),
@@ -581,6 +583,30 @@ fun SettingsScreen(
                                         onClick = onOpenAmbientStudio
                                     )
                                 }
+                                SettingsCategory.WIDGETS_STUDIO -> item {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        SettingSectionHeader("Tap any widget to pin onto Home Screen (10 Total)")
+                                        com.example.widget.SkyWaveWidgetsHelper.WIDGET_CATALOG.forEach { spec ->
+                                            SettingsCategoryCard(
+                                                icon = Icons.Filled.Palette,
+                                                title = "${spec.title} (${spec.size})",
+                                                subtitle = spec.desc,
+                                                tag = "pin_widget_${spec.id}",
+                                                onClick = {
+                                                    val ok = com.example.widget.SkyWaveWidgetsHelper.pinWidgetByClass(
+                                                        settingsContext, spec.providerClass
+                                                    )
+                                                    val msg = if (ok) {
+                                                        "Confirm prompt to add ${spec.title} (${spec.size})"
+                                                    } else {
+                                                        "Long-press Home Screen -> Widgets -> SkyWave"
+                                                    }
+                                                    android.widget.Toast.makeText(settingsContext, msg, android.widget.Toast.LENGTH_LONG).show()
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
                                 SettingsCategory.SHORTCUTS -> item {
                                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         SettingsCategoryCard(
@@ -982,7 +1008,8 @@ private fun categorySubtitle(
 ): String = when (cat) {
     SettingsCategory.APPEARANCE -> "${prefs.themeMode.label} • ${prefs.fontOption.label} • 52 Live BGs"
     SettingsCategory.AMBIENT_STUDIO -> "14 offline 48 kHz soundscapes • 3-layer mixer"
-    SettingsCategory.SHORTCUTS -> "4 static + 4 dynamic + Home Screen pins"
+    SettingsCategory.WIDGETS_STUDIO -> "10 real Android Home Screen widgets • 1-tap pin"
+    SettingsCategory.SHORTCUTS -> "4 static + 4 dynamic + 2 QS tiles"
     SettingsCategory.PLAYER -> "${prefs.playerVisualStyle.label} • ${prefs.miniPlayerTimelineStyle.label}"
     SettingsCategory.PLAYBACK -> "${prefs.streamSourcePriority.label} • ${if (prefs.bitPerfectEnabled) "Bit-Perfect" else prefs.bufferPreset.label.substringBefore(" (")}"
     SettingsCategory.LYRICS -> "${prefs.lyricsAnimationStyle.label} • ${prefs.lyricsProviderMode.label.substringBefore(" (")}"

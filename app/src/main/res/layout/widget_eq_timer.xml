@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:background="@drawable/widget_bg_glass" android:gravity="center_vertical" android:orientation="horizontal" android:padding="10dp">
+    <TextView android:id="@+id/w_eq_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+        android:text="EQ &amp; Sleep" android:textColor="#7DD3FC" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+    <TextView android:id="@+id/w_eq_open" android:layout_width="wrap_content" android:layout_height="34dp" android:gravity="center" android:paddingLeft="10dp" android:paddingRight="10dp" android:layout_marginEnd="4dp"
+        android:background="@drawable/widget_pill_accent" android:text="EQ" android:textColor="#021626" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_eq_15" android:layout_width="wrap_content" android:layout_height="34dp" android:gravity="center" android:paddingLeft="9dp" android:paddingRight="9dp" android:layout_marginEnd="4dp"
+        android:background="@drawable/widget_pill_glass" android:text="15m" android:textColor="#F0F9FF" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_eq_30" android:layout_width="wrap_content" android:layout_height="34dp" android:gravity="center" android:paddingLeft="9dp" android:paddingRight="9dp" android:layout_marginEnd="4dp"
+        android:background="@drawable/widget_pill_glass" android:text="30m" android:textColor="#F0F9FF" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_eq_off" android:layout_width="wrap_content" android:layout_height="34dp" android:gravity="center" android:paddingLeft="9dp" android:paddingRight="9dp"
+        android:background="@drawable/widget_pill_glass" android:text="Off" android:textColor="#FCA5A5" android:textSize="11sp" android:textStyle="bold" />
+</LinearLayout>

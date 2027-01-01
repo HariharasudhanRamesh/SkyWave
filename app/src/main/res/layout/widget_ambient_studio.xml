@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:background="@drawable/widget_bg_glass" android:gravity="center_vertical" android:orientation="horizontal" android:padding="10dp">
+    <TextView android:id="@+id/w_amb_rain" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:layout_marginEnd="5dp"
+        android:background="@drawable/widget_pill_glass" android:text="Rain" android:textColor="#F0F9FF" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_amb_ocean" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:layout_marginEnd="5dp"
+        android:background="@drawable/widget_pill_glass" android:text="Ocean" android:textColor="#F0F9FF" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_amb_lofi" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center" android:layout_marginEnd="5dp"
+        android:background="@drawable/widget_pill_glass" android:text="Lo-Fi" android:textColor="#F0F9FF" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_amb_open" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:gravity="center"
+        android:background="@drawable/widget_pill_accent" android:text="Studio" android:textColor="#021626" android:textSize="11sp" android:textStyle="bold" />
+</LinearLayout>

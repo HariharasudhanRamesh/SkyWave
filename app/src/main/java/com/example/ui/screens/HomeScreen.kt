@@ -119,6 +119,8 @@ fun HomeScreen(
     onOpenAmbientStudio: () -> Unit = {},
     onOpenCommandPalette: () -> Unit = {},
     onSurpriseMix: () -> Unit = {},
+    personalized: com.example.data.PersonalizedProfile? = null,
+    onPersonalizedChipClick: (String) -> Unit = {},
     onRetry: () -> Unit,
     compactCards: Boolean = false,
     onStartMix: ((TrackItem) -> Unit)? = null,
@@ -178,9 +180,11 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "2027 Studio • v4.1.0",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = glass.accent
+                        text = personalized?.let { "${it.greeting} • ${it.vibeTitle}" } ?: "2027 Studio • v4.2.0",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = glass.accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 // Quick Share SkyWave App button (Liquid Glass circle)
@@ -365,6 +369,42 @@ fun HomeScreen(
                             tint = Color(0xFF031926),
                             modifier = Modifier.size(26.dp)
                         )
+                    }
+                }
+            }
+        }
+
+        // Personalized For You Strip (dynamically analyzed per user from Room history!)
+        if (personalized != null && personalized.recommendedMoodChips.isNotEmpty()) {
+            item(key = "home_personalized_for_you") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Picked For You",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = "${personalized.primaryLanguage} • ${personalized.vibeTitle}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = glass.accentBright
+                        )
+                    }
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(personalized.recommendedMoodChips, key = { "pfy_$it" }) { chip ->
+                            GlassFilterChip(
+                                label = chip,
+                                selected = false,
+                                onClick = { onPersonalizedChipClick(chip) }
+                            )
+                        }
                     }
                 }
             }

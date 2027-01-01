@@ -55,33 +55,36 @@ fun fontFamilyFor(option: AppFontOption): FontFamily = when (option) {
 
 fun buildSkyWaveTypography(option: AppFontOption): Typography {
     val family = fontFamilyFor(option)
+    // Balanced Small / Medium / Large hierarchy tuned for crisp Android phone readability (v4.2.0)
     return Typography(
+        // LARGE tier: Screen titles, hero stats, primary headings
         displaySmall = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Bold,
-            fontSize = 30.sp,
-            lineHeight = 36.sp,
-            letterSpacing = (-0.5).sp
+            fontSize = 26.sp,
+            lineHeight = 32.sp,
+            letterSpacing = (-0.4).sp
         ),
         headlineMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Bold,
-            fontSize = 24.sp,
-            lineHeight = 30.sp,
-            letterSpacing = (-0.3).sp
+            fontSize = 22.sp,
+            lineHeight = 28.sp,
+            letterSpacing = (-0.25).sp
         ),
         headlineSmall = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 20.sp,
-            lineHeight = 26.sp
+            fontSize = 19.sp,
+            lineHeight = 25.sp
         ),
         titleLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
-            lineHeight = 24.sp
+            fontSize = 17.sp,
+            lineHeight = 23.sp
         ),
+        // MEDIUM tier: Track rows, recent search history, settings rows, body text
         titleMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.SemiBold,
@@ -91,31 +94,32 @@ fun buildSkyWaveTypography(option: AppFontOption): Typography {
         titleSmall = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Medium,
-            fontSize = 13.sp,
-            lineHeight = 18.sp
+            fontSize = 14.sp,
+            lineHeight = 19.sp
         ),
         bodyLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Normal,
-            fontSize = 15.sp,
-            lineHeight = 22.sp
+            fontSize = 14.5.sp,
+            lineHeight = 21.sp
         ),
         bodyMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Normal,
-            fontSize = 13.sp,
-            lineHeight = 18.sp
-        ),
-        bodySmall = TextStyle(
-            fontFamily = family,
-            fontWeight = FontWeight.Normal,
-            fontSize = 12.sp,
-            lineHeight = 16.sp
+            fontSize = 13.5.sp,
+            lineHeight = 19.sp
         ),
         labelLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
+            lineHeight = 17.sp
+        ),
+        // SMALL tier: Badges, timestamps, captions, secondary metadata
+        bodySmall = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.Normal,
+            fontSize = 12.sp,
             lineHeight = 16.sp
         ),
         labelMedium = TextStyle(

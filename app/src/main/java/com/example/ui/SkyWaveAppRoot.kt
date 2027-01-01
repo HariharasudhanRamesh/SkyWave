@@ -122,6 +122,21 @@ fun SkyWaveAppRoot(
     val listenBrainzStatus by viewModel.listenBrainzStatus.collectAsStateWithLifecycle()
     val strings = LocalSkyWaveStrings.current
     val scope = rememberCoroutineScope()
+    val rootContext = androidx.compose.ui.platform.LocalContext.current
+
+    // Per-user analyzed listening profile + live persistence for all 10 Android Home Screen widgets
+    val personalizedProfile = remember(prefs.profileName, listeningStats, historyTracks, likedTracks) {
+        com.example.data.PersonalizationEngine.analyze(
+            profileName = prefs.profileName,
+            stats = listeningStats,
+            history = historyTracks,
+            liked = likedTracks
+        )
+    }
+    LaunchedEffect(personalizedProfile, listeningStats.totalPlays, listeningStats.totalMinutes) {
+        com.example.data.PersonalizationEngine.persistSnapshot(rootContext, listeningStats, personalizedProfile)
+        com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(rootContext)
+    }
 
     var currentTab by remember { mutableStateOf(SkyWaveTab.HOME) }
     var showFullPlayer by remember { mutableStateOf(false) }
@@ -459,6 +474,11 @@ fun SkyWaveAppRoot(
                                         showFullPlayer = true
                                     }
                                 },
+                                personalized = personalizedProfile,
+                                onPersonalizedChipClick = { chip ->
+                                    currentTab = SkyWaveTab.SEARCH
+                                    viewModel.submitSearch(chip)
+                                },
                                 onOpenSettings = {
                                     settingsInitialCategory = null
                                     showSettings = true
@@ -481,7 +501,18 @@ fun SkyWaveAppRoot(
                                     settingsInitialCategory = null
                                     showSettings = true
                                 },
-                                onOpenEqualizer = { showEqualizer = true }
+                                onOpenEqualizer = { showEqualizer = true },
+                                personalized = personalizedProfile,
+                                onPlayPersonalizedMix = {
+                                    val pool = (listeningStats.topTracks.map { it.first } + likedTracks + historyTracks).distinctBy { it.id }
+                                    if (pool.isNotEmpty()) {
+                                        viewModel.playerController.playTrack(pool.first(), pool.shuffled(), preferVideo = false)
+                                        showFullPlayer = true
+                                    } else {
+                                        currentTab = SkyWaveTab.SEARCH
+                                        viewModel.submitSearch(personalizedProfile.dynamicQuery)
+                                    }
+                                }
                             )
 
                             SkyWaveTab.SEARCH -> SearchScreen(

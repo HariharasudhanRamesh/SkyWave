@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 Studio Ultimate (v4.1.0) — 14 Offline HQ Soundscapes, 12 HD Video Wallpapers, Command Palette &amp; Shortcuts" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.2.0) — 10 Android Home Screen Widgets, Per-User Personalization &amp; Balanced Icon/Type Hierarchy" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.1.0 • 2027 Studio Ultimate)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.1.0/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.2.0 • 10 Widgets + Personal AI)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.2.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -50,15 +50,15 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave 2027 Studio Ultimate (`v4.1.0`) — Offline Ambient Studio, 12 HD Video Wallpapers, Command Palette & Full Bug Fixes!**
+## 🚀 **What's New in SkyWave `v4.2.0` — 10 Android Home Screen Widgets, Per-User Personalization & Clean Medium UI Hierarchy!**
 
 | Feature / Upgrade | Details |
 |---|---|
-| **🎧 Offline Ambient & Focus Studio (14 HQ Soundscapes)** | Bundled **14 real 48 kHz stereo 192 kbps AAC seamless loops** right inside the APK (**0 MB mobile data!**): Window Rain, Ocean Surf, Midnight Forest, Hearth Fireplace, Rolling Thunder, Lo-Fi Vinyl, Cosmic Nebula, 432 Hz Bowl, Midnight Train, Rainy Coffeehouse, 40 Hz Gamma Focus, Velvet Brown Noise, Mountain Stream &amp; 528 Hz Wind Chimes! Layer up to 3 with independent sliders, master volume, 1-tap presets &amp; sleep timer. |
-| **🎬 12 Bundled HD Looping Video Wallpapers (52 Total BGs)** | **12 silky optical-blur H.264 MP4 live wallpapers** (8 Studio Glass + 4 Anime Energy: Rasengan Vortex, Shadow Monarch, Hollow Purple, Sakura Breeze) play natively via muted `ExoPlayer` `TextureView` behind Liquid Glass — **0 buffering, auto-paused in background**, plus 40 motion themes! |
-| **⚡ Quick Command Palette &amp; Upgraded Shortcuts** | Raycast/Spotlight-style **Quick Command Palette** searching actions, soundscapes, wallpapers, timers &amp; Android OS panels. Expanded to **4 static + 4 dynamic launcher shortcuts** (`Search`, `Library`, `Ambient`, `Surprise Mix`, `Commands`, `EQ & Amp`) + **Home Screen Pinned Shortcut Creator** in Settings! |
-| **🛠 Deep Network, Playback &amp; Service Bug Fixes** | Fixed `SkyWavePlaybackService.onTaskRemoved` ignoring `stopOnTaskClear`, fixed per-URL header races inside `MergingMediaSource`, bypassed `CacheDataSource` for `file://`/`content://`/`asset://`, fixed duplicate `User-Agent` headers in `NewPipeBridge`, added auto `visitorData` refresh on 403/UNPLAYABLE, stopped returning unprobed dead video URLs, added `Cache-Control: no-cache` on probes, and fixed mid-video `BufferPreset` rebuild audio loss! |
-| **✨ Upgraded Settings Hub &amp; 2027 Home Studio Strip** | New **Settings Live Status Hero** (`v4.1.0`, live Wi-Fi/5G/Offline badge, 1-tap `Ambient Studio` &amp; `Quick Palette` pills), dedicated **`Ambient & Focus Studio`** &amp; **`Shortcuts & Palette`** categories, upgraded 2027 glass Home Screen widget, and quick action pills on Home! |
+| **🧩 10 Real Android Home Screen Widgets** | **10 distinct interactive widgets** (`Settings → Widgets Studio (10)` with 1-tap pin!): Compact Player (`4×1`), Large Card Player (`4×2`), Mini Pill (`2×1`), Search &amp; Focus Bar (`4×1`), Personalized Mood Mixes (`4×2`), Personal Listening Stats (`4×2`), Ambient Focus Studio (`4×1`), Quick Actions Dock (`4×1`), Jump Back In / Surprise Mix (`2×2`), and EQ &amp; Sleep Timer (`4×1`)! |
+| **🎯 Per-User Personalized Feed &amp; Stats (`PersonalizationEngine.kt`)** | Analyzes each user's **real Room DB listening history &amp; likes** to tailor time-of-day greeting/vibe (`Morning Energizer`, `Afternoon Focus`, `Evening Unwinder`, `Late-Night Voyager`), **Picked For You** Home chips, Top Artist share %, language affinity, &amp; **live widget stats snapshot**! |
+| **⚖ Balanced Small / Medium / Large Hierarchy** | Tuned `Type.kt` and icons across the entire phone UI: **Small** (`10–12sp` badges/timestamps), **Medium** (`13.5–15sp` body/titles/recent search history + `20–24.dp` standard icons), **Large** (`19–26sp` screen headings &amp; hero stats). |
+| **⚡ 2nd Quick Settings Tile (`SkyWaveAmbientTileService`)** | Toggle offline **Rainy Study** ambient soundscapes directly from the Android Notification Shade alongside the Play/Pause Quick Settings Tile! |
+| **🎁 Includes All `v4.1.0` Studio Ultimate Upgrades** | 14 offline 48 kHz stereo soundscapes, 12 silky HD looping MP4 video wallpapers, Quick Command Palette, 4+4 shortcuts, and deep playback/network/service bug fixes. |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 

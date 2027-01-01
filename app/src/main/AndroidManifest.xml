@@ -78,12 +78,24 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- Android Quick Settings Tile (Play/Pause SkyWave from Notification Shade) -->
+        <!-- Android Quick Settings Tile #1 (Play/Pause SkyWave) -->
         <service
             android:name=".os.SkyWaveQuickTileService"
             android:exported="true"
             android:icon="@drawable/ic_stat_skywave"
             android:label="SkyWave"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Android Quick Settings Tile #2 (Offline Ambient Rainy Study Toggle) -->
+        <service
+            android:name=".os.SkyWaveAmbientTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_skywave"
+            android:label="SkyWave Ambient"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -111,13 +123,48 @@
 
         <receiver
             android:name=".widget.SkyWaveWidgetProvider"
-            android:exported="true">
+            android:exported="true"
+            android:label="SkyWave Compact Player (4x1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/skywave_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/skywave_widget_info" />
+        </receiver>
+        <receiver android:name=".widget.SkyWaveLargePlayerWidget" android:exported="true" android:label="SkyWave Large Player (4x2)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large_player_info" />
+        </receiver>
+        <receiver android:name=".widget.SkyWaveMiniPillWidget" android:exported="true" android:label="SkyWave Mini Pill (2x1)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mini_pill_info" />
+        </receiver>
+        <receiver android:name=".widget.SkyWaveSearchWidget" android:exported="true" android:label="SkyWave Search &amp; Focus (4x1)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_search_bar_info" />
+        </receiver>
+        <receiver android:name=".widget.SkyWaveMoodsWidget" android:exported="true" android:label="SkyWave Mood Mixes (4x2)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mood_mixes_info" />
+        </receiver>
+        <receiver android:name=".widget.SkyWaveStatsWidget" android:exported="true" android:label="SkyWave My Stats (4x2)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_stats_card_info" />
+        </receiver>
+        <receiver android:name=".widget.SkyWaveAmbientWidget" android:exported="true" android:label="SkyWave Ambient Studio (4x1)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ambient_studio_info" />
+        </receiver>
+        <receiver android:name=".widget.SkyWaveQuickDockWidget" android:exported="true" android:label="SkyWave Quick Dock (4x1)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick_dock_info" />
+        </receiver>
+        <receiver android:name=".widget.SkyWaveSurpriseWidget" android:exported="true" android:label="SkyWave Jump Back In (2x2)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_surprise_mix_info" />
+        </receiver>
+        <receiver android:name=".widget.SkyWaveEqTimerWidget" android:exported="true" android:label="SkyWave EQ &amp; Sleep (4x1)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_eq_timer_info" />
         </receiver>
 
         <provider

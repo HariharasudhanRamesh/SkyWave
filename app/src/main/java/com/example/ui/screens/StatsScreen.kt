@@ -106,6 +106,8 @@ fun StatsScreen(
     onPlayTrack: (TrackItem, List<TrackItem>) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenEqualizer: () -> Unit,
+    personalized: com.example.data.PersonalizedProfile? = null,
+    onPlayPersonalizedMix: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val glass = LocalSkyWaveGlass.current
@@ -129,20 +131,21 @@ fun StatsScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Stats & Wrapped",
-                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Live listening status & on-device analytics",
+                        text = personalized?.let { "${it.vibeTitle} • ${it.primaryLanguage} affinity" }
+                            ?: "Live listening status & on-device analytics",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = onOpenEqualizer) {
-                    Icon(Icons.Filled.GraphicEq, contentDescription = stringResource(R.string.cd_equalizer), tint = glass.accent)
+                    Icon(Icons.Filled.GraphicEq, contentDescription = stringResource(R.string.cd_equalizer), tint = glass.accent, modifier = Modifier.size(22.dp))
                 }
                 IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.cd_settings))
+                    Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.cd_settings), modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -157,6 +160,54 @@ fun StatsScreen(
                         onClick = { onSelectRange(range) },
                         modifier = Modifier.testTag("stats_range_${range.name.lowercase()}")
                     )
+                }
+            }
+        }
+
+        // Per-User Analyzed Insights Card (v4.2.0)
+        if (personalized != null) {
+            item {
+                LiquidGlassCard(shape = RoundedCornerShape(22.dp), strong = true) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = "PERSONALIZED FOR YOU",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = glass.accentBright
+                            )
+                            Text(
+                                text = "${personalized.topArtist} • ${personalized.primaryLanguage}",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (personalized.topArtistSharePct > 0) {
+                                    "${personalized.topArtistSharePct}% of your plays • ${personalized.vibeTitle}"
+                                } else {
+                                    "Play songs to deepen your live analytics • ${personalized.vibeTitle}"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Button(
+                            onClick = onPlayPersonalizedMix,
+                            shape = RoundedCornerShape(50),
+                            colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, null, tint = Color(0xFF021626), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("My Mix", color = Color(0xFF021626), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                        }
+                    }
                 }
             }
         }

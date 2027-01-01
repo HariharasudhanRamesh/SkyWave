@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_surp_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_glass" android:gravity="center" android:orientation="vertical" android:padding="12dp">
+    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@mipmap/ic_launcher_round" android:contentDescription="@string/app_name" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+        android:text="JUMP BACK IN" android:textColor="#7DD3FC" android:textSize="10sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_surp_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="2dp"
+        android:text="Surprise Mix" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/w_surp_artist" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
+        android:text="Tap to shuffle" android:textColor="#BAE6FD" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>
