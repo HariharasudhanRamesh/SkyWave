@@ -39,6 +39,7 @@ import com.example.model.TrackItem
 import com.example.vivo.OriginIslandManager
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -89,7 +90,24 @@ class PlayerController(
     private val lrcLibClient: LrcLibClient,
     private val dao: SkyWaveDao
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val coroutineExceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        StreamDiagnosticsLog.record(
+            trackId = _state.value.currentTrack?.id.orEmpty(),
+            trackTitle = _state.value.currentTrack?.title.orEmpty(),
+            stage = "COROUTINE_ERR",
+            source = "PlayerController",
+            detail = "${throwable.javaClass.simpleName}: ${throwable.localizedMessage?.take(80) ?: "error"}",
+            isSuccess = false
+        )
+        _state.update {
+            it.copy(
+                isResolving = false,
+                isBuffering = false,
+                errorMessage = throwable.localizedMessage ?: "Playback error. Tap to retry."
+            )
+        }
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + coroutineExceptionHandler)
     private val audioEffects = AudioEffectsController()
     private val streamResolver = StreamResolver(innerTubeClient)
     val hapticsEngine = HapticsEngine(context)
@@ -129,9 +147,11 @@ class PlayerController(
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
-            if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
-                audioEffects.attachToSession(audioSessionId)
-                applyPreferencesToEngine(currentPrefs)
+            if (audioSessionId > 0 && audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
+                runCatching {
+                    audioEffects.attachToSession(audioSessionId)
+                    applyPreferencesToEngine(currentPrefs)
+                }
             }
         }
 
@@ -280,9 +300,11 @@ class PlayerController(
 
     private fun attachAudioEffects() {
         val sid = _exoPlayer.audioSessionId
-        if (sid != 0 && sid != C.AUDIO_SESSION_ID_UNSET) {
-            audioEffects.attachToSession(sid)
-            applyPreferencesToEngine(currentPrefs)
+        if (sid > 0 && sid != C.AUDIO_SESSION_ID_UNSET) {
+            runCatching {
+                audioEffects.attachToSession(sid)
+                applyPreferencesToEngine(currentPrefs)
+            }
         }
     }
 
