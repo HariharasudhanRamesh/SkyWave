@@ -274,7 +274,11 @@ object NewPipeBridge {
                 .url(request.url())
                 .header("User-Agent", DEFAULT_UA)
             request.headers().forEach { (k, values) ->
-                values.forEach { v -> reqBuilder.addHeader(k, v) }
+                if (k.equals("User-Agent", ignoreCase = true)) {
+                    values.lastOrNull()?.let { reqBuilder.header("User-Agent", it) }
+                } else {
+                    values.forEach { v -> reqBuilder.addHeader(k, v) }
+                }
             }
             val bodyBytes = request.dataToSend()
             val method = request.httpMethod()

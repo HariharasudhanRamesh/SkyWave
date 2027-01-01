@@ -261,7 +261,11 @@ class PlayerController(
             }
 
             val msg = error.localizedMessage ?: "Playback stream failed"
-            _state.update { it.copy(isBuffering = false, errorMessage = msg) }
+            val offline = (context.applicationContext as? com.example.SkyWaveApp)?.networkMonitor?.isOnlineNow() == false
+            val friendly = if (offline) {
+                "You are offline. Play downloaded tracks or Ambient Studio!"
+            } else msg
+            _state.update { it.copy(isBuffering = false, errorMessage = friendly) }
         }
     }
 
@@ -323,6 +327,9 @@ class PlayerController(
 
     private fun reconfigureBufferPreset(preset: BufferPreset, handleNoisy: Boolean) {
         val posMs = _exoPlayer.currentPosition.coerceAtLeast(0L)
+        val wasPlaying = _exoPlayer.isPlaying || _exoPlayer.playWhenReady
+        val activeTrack = _state.value.currentTrack
+        val activeMode = _state.value.playbackMode
         _exoPlayer.removeListener(playerListener)
         appliedBufferPreset = preset
         _exoPlayer = SkyWaveMediaEngine.rebuildPlayer(context, preset, handleNoisy).apply {
@@ -330,9 +337,19 @@ class PlayerController(
         }
         _state.update { it.copy(activeBufferPreset = preset) }
         applyPreferencesToEngine(currentPrefs)
+        // Restore merged audio+video streams cleanly after rebuilding ExoPlayer mid-video!
+        if (activeTrack != null && activeMode == PlaybackMode.VIDEO) {
+            resolveAndPlay(
+                track = activeTrack,
+                mode = PlaybackMode.VIDEO,
+                startPositionMs = posMs,
+                forceRefresh = false,
+                preservePlayWhenReady = wasPlaying
+            )
+        }
         StreamDiagnosticsLog.record(
-            trackId = _state.value.currentTrack?.id.orEmpty(),
-            trackTitle = _state.value.currentTrack?.title.orEmpty(),
+            trackId = activeTrack?.id.orEmpty(),
+            trackTitle = activeTrack?.title.orEmpty(),
             stage = "BUFFER",
             source = "LoadControl",
             detail = "Reconfigured to ${preset.label} (pos ${posMs}ms)",
@@ -418,10 +435,8 @@ class PlayerController(
      * Replaces current queue with the selected track and starts a fresh radio Mix from InnerTube.
      */
     fun startMix(track: TrackItem) {
+        // playTrack already triggers refillRadioQueue when queue.size <= 3 — avoid duplicate cancelled call!
         playTrack(track, newQueue = listOf(track), preferVideo = false)
-        if (!track.id.startsWith("saavn_") && !track.id.startsWith("local_")) {
-            refillRadioQueue(track)
-        }
     }
 
     private fun refillRadioQueue(seedTrack: TrackItem) {
@@ -701,6 +716,10 @@ class PlayerController(
     ) {
         SkyWaveMediaEngine.activeUserAgent = format.userAgent
         SkyWaveMediaEngine.activeReferer = format.referer
+        SkyWaveMediaEngine.registerStreamHeaders(url, format.userAgent, format.referer)
+        pairedAudio?.let { pa ->
+            SkyWaveMediaEngine.registerStreamHeaders(pa.url, pa.userAgent, pa.referer)
+        }
 
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)
@@ -731,7 +750,8 @@ class PlayerController(
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !videoActive)
             .build()
 
-        val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(context, useCache = !track.isLive && !format.isHls)
+        val isLocalUri = url.startsWith("file://") || url.startsWith("content://") || url.startsWith("asset://")
+        val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(context, useCache = !isLocalUri && !track.isLive && !format.isHls)
         val isLiveHls = format.isHls && (track.isLive || _state.value.isLiveStream)
 
         if (isLiveHls) {
@@ -885,7 +905,9 @@ class PlayerController(
     fun togglePlayPause() {
         val st = _state.value
         if (st.currentTrack == null) return
-        if (_exoPlayer.playbackState == Player.STATE_IDLE || _exoPlayer.playbackState == Player.STATE_ENDED) {
+        if (_exoPlayer.playbackState == Player.STATE_ENDED) {
+            resolveAndPlay(st.currentTrack, st.playbackMode, 0L)
+        } else if (_exoPlayer.playbackState == Player.STATE_IDLE) {
             resolveAndPlay(st.currentTrack, st.playbackMode, _exoPlayer.currentPosition.coerceAtLeast(0L))
         } else if (_exoPlayer.isPlaying) {
             _exoPlayer.pause()

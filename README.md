@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 Edition (v4.0.0) — Pure Liquid Glass, 710 Features & Low-Data HTTP/2 Engine" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 Studio Ultimate (v4.1.0) — 14 Offline HQ Soundscapes, 12 HD Video Wallpapers, Command Palette &amp; Shortcuts" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.0.0 • 2027 Edition)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.0.0/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.1.0 • 2027 Studio Ultimate)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.1.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -50,14 +50,15 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave 2027 Edition (`v4.0.0`) — Pure Liquid Glass 2027, 710 Live Features & Low-Data HTTP/2 Engine!**
+## 🚀 **What's New in SkyWave 2027 Studio Ultimate (`v4.1.0`) — Offline Ambient Studio, 12 HD Video Wallpapers, Command Palette & Full Bug Fixes!**
 
 | Feature / Upgrade | Details |
 |---|---|
-| **✨ Pure Liquid Glass 2027 Redesign** | Upgraded **`SkyWaveBackdrop`** with **triple-orb iridescent aurora depth** (arctic blue + electric cyan + soft violet lenses), organic **`34.dp` pebble cards**, whisper-thin dissolving borders, crisp high-contrast text, and **AutoMirrored 2027 icon polish**! |
-| **🧪 710 LIVE Interactive Features (`500 NEW` 2027!)** | Added **`SkyWave2027Catalog.kt`** with **500 brand-new working features (`p001`–`p500`)** across **10 collections × 50 entries**: **2027 Live Radio (50)**, **Artist Mix (50)**, **Mood Spaces (50)**, **Tempo `0.50x–1.97x` (50)**, **Pitch `0.75–1.24` (50)**, **Timers `2m–100m` (50)**, **Sync Lab (50)**, **Lyrics Pro `70%–168%` (50)**, **Glass UI Optics (50)**, and **Low-Data Tools (50)** — combined with existing `210` Lab/OS features = **`710` live features**! |
-| **📡 Low-Data HTTP/2 Engine & 90ms Coil Turbo** | Upgraded **`InnerTubeClient`** with **HTTP/2 multiplexing**, **`20 MB` persistent HTTP response disk cache (`skywave_http_cache`)**, `12`-connection warm pool, fast `7s/12s` failover, and **`Coil` `28%` RAM cache + `90ms` instant artwork crossfade** — slashing mobile data use while boosting speed! |
-| **📢 Full Features Declaration in In-App Update Popup** | Pushed `SkyWave-4.0.0` (`400`) to Supabase with a complete **`FEATURES DECLARATION`** so every user receives the push notification & popup showcasing every new feature! |
+| **🎧 Offline Ambient & Focus Studio (14 HQ Soundscapes)** | Bundled **14 real 48 kHz stereo 192 kbps AAC seamless loops** right inside the APK (**0 MB mobile data!**): Window Rain, Ocean Surf, Midnight Forest, Hearth Fireplace, Rolling Thunder, Lo-Fi Vinyl, Cosmic Nebula, 432 Hz Bowl, Midnight Train, Rainy Coffeehouse, 40 Hz Gamma Focus, Velvet Brown Noise, Mountain Stream &amp; 528 Hz Wind Chimes! Layer up to 3 with independent sliders, master volume, 1-tap presets &amp; sleep timer. |
+| **🎬 12 Bundled HD Looping Video Wallpapers (52 Total BGs)** | **12 silky optical-blur H.264 MP4 live wallpapers** (8 Studio Glass + 4 Anime Energy: Rasengan Vortex, Shadow Monarch, Hollow Purple, Sakura Breeze) play natively via muted `ExoPlayer` `TextureView` behind Liquid Glass — **0 buffering, auto-paused in background**, plus 40 motion themes! |
+| **⚡ Quick Command Palette &amp; Upgraded Shortcuts** | Raycast/Spotlight-style **Quick Command Palette** searching actions, soundscapes, wallpapers, timers &amp; Android OS panels. Expanded to **4 static + 4 dynamic launcher shortcuts** (`Search`, `Library`, `Ambient`, `Surprise Mix`, `Commands`, `EQ & Amp`) + **Home Screen Pinned Shortcut Creator** in Settings! |
+| **🛠 Deep Network, Playback &amp; Service Bug Fixes** | Fixed `SkyWavePlaybackService.onTaskRemoved` ignoring `stopOnTaskClear`, fixed per-URL header races inside `MergingMediaSource`, bypassed `CacheDataSource` for `file://`/`content://`/`asset://`, fixed duplicate `User-Agent` headers in `NewPipeBridge`, added auto `visitorData` refresh on 403/UNPLAYABLE, stopped returning unprobed dead video URLs, added `Cache-Control: no-cache` on probes, and fixed mid-video `BufferPreset` rebuild audio loss! |
+| **✨ Upgraded Settings Hub &amp; 2027 Home Studio Strip** | New **Settings Live Status Hero** (`v4.1.0`, live Wi-Fi/5G/Offline badge, 1-tap `Ambient Studio` &amp; `Quick Palette` pills), dedicated **`Ambient & Focus Studio`** &amp; **`Shortcuts & Palette`** categories, upgraded 2027 glass Home Screen widget, and quick action pills on Home! |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 

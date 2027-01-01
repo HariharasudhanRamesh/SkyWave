@@ -24,4 +24,28 @@
             android:targetPackage="com.aistudio.skywave.mkrxqz"
             android:targetClass="com.example.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="static_ambient"
+        android:enabled="true"
+        android:icon="@drawable/ic_stat_skywave"
+        android:shortcutShortLabel="@string/shortcut_ambient_short"
+        android:shortcutLongLabel="@string/shortcut_ambient_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="skywave://tab/ambient"
+            android:targetPackage="com.aistudio.skywave.mkrxqz"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="static_shuffle"
+        android:enabled="true"
+        android:icon="@drawable/ic_stat_skywave"
+        android:shortcutShortLabel="@string/shortcut_shuffle_short"
+        android:shortcutLongLabel="@string/shortcut_shuffle_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="skywave://action/shuffle"
+            android:targetPackage="com.aistudio.skywave.mkrxqz"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
 </shortcuts>

@@ -58,6 +58,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 enum class LiveBgCategory(val label: String) {
+    VIDEO_PACK("HD Videos (12)"),
     CLASSIC("Default & Classic"),
     NARUTO("Naruto"),
     SOLO_LEVELING("Solo Leveling"),
@@ -65,6 +66,32 @@ enum class LiveBgCategory(val label: String) {
     BLACK_CLOVER("Black Clover"),
     DEATH_NOTE("Death Note")
 }
+
+data class BundledVideoWallpaper(
+    val id: String,
+    val name: String,
+    val fileName: String,
+    val category: String
+)
+
+/**
+ * 12 real offline H.264 looping HD video wallpapers bundled right inside `assets/wallpapers/`
+ * so SkyWave plays fluid live video backgrounds with zero internet usage!
+ */
+val BUNDLED_VIDEO_WALLPAPERS: List<BundledVideoWallpaper> = listOf(
+    BundledVideoWallpaper("video_aurora_skywave", "Aurora SkyWave", "aurora_skywave", "Studio Glass"),
+    BundledVideoWallpaper("video_liquid_cyan", "Liquid Cyan", "liquid_cyan", "Studio Glass"),
+    BundledVideoWallpaper("video_cosmic_nebula", "Cosmic Nebula", "cosmic_nebula", "Studio Glass"),
+    BundledVideoWallpaper("video_cyber_horizon", "Cyber Horizon", "cyber_horizon", "Studio Glass"),
+    BundledVideoWallpaper("video_rain_glass_night", "Midnight Rain", "rain_glass_night", "Studio Glass"),
+    BundledVideoWallpaper("video_golden_dusk", "Golden Dusk", "golden_dusk", "Studio Glass"),
+    BundledVideoWallpaper("video_emerald_mist", "Emerald Mist", "emerald_mist", "Studio Glass"),
+    BundledVideoWallpaper("video_minimal_obsidian", "Obsidian Silk", "minimal_obsidian", "Studio Glass"),
+    BundledVideoWallpaper("video_anime_rasengan", "Rasengan Vortex", "anime_rasengan", "Anime Energy"),
+    BundledVideoWallpaper("video_anime_shadow_monarch", "Shadow Monarch", "anime_shadow_monarch", "Anime Energy"),
+    BundledVideoWallpaper("video_anime_hollow_purple", "Hollow Purple", "anime_hollow_purple", "Anime Energy"),
+    BundledVideoWallpaper("video_anime_sakura_breeze", "Sakura Breeze", "anime_sakura_breeze", "Anime Energy")
+)
 
 enum class LiveBgPattern { WAVE, ORB, PARTICLES, LIGHTNING, PORTAL, SLASH }
 
@@ -137,6 +164,7 @@ val LIVE_BACKGROUND_THEMES: List<LiveBackgroundTheme> = listOf(
     LiveBackgroundTheme("dn_tokyo_noir", "Midnight Tokyo Noir", LiveBgCategory.DEATH_NOTE, 0xFF020617, 0xFF4F46E5, 0xFFEC4899, LiveBgPattern.SLASH)
 )
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun LiveBackgroundCanvas(
     themeId: String,
@@ -145,9 +173,6 @@ fun LiveBackgroundCanvas(
     modifier: Modifier = Modifier
 ) {
     if (!enabled || opacity <= 0.02f) return
-    val theme = remember(themeId) {
-        LIVE_BACKGROUND_THEMES.firstOrNull { it.id == themeId } ?: LIVE_BACKGROUND_THEMES.first()
-    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     var isResumed by remember { mutableStateOf(true) }
@@ -161,6 +186,69 @@ fun LiveBackgroundCanvas(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Real bundled offline H.264 MP4 Live Video Wallpaper mode (zero network, auto-pauses in background!)
+    val videoSpec = remember(themeId) {
+        BUNDLED_VIDEO_WALLPAPERS.firstOrNull { it.id == themeId }
+    }
+    if (videoSpec != null) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val bgPlayer = remember(videoSpec.fileName) {
+            runCatching {
+                androidx.media3.exoplayer.ExoPlayer.Builder(context).build().apply {
+                    volume = 0f
+                    repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+                    val item = androidx.media3.common.MediaItem.fromUri(
+                        android.net.Uri.parse("asset:///wallpapers/${videoSpec.fileName}.mp4")
+                    )
+                    setMediaItem(item)
+                    prepare()
+                    playWhenReady = true
+                }
+            }.getOrNull()
+        }
+        DisposableEffect(bgPlayer) {
+            onDispose { runCatching { bgPlayer?.release() } }
+        }
+        androidx.compose.runtime.LaunchedEffect(bgPlayer, isResumed) {
+            runCatching { bgPlayer?.playWhenReady = isResumed }
+        }
+        if (bgPlayer != null) {
+            Box(modifier = modifier.fillMaxSize()) {
+                androidx.compose.ui.viewinterop.AndroidView(
+                    factory = { ctx ->
+                        android.view.TextureView(ctx).apply {
+                            alpha = opacity.coerceIn(0.20f, 0.92f)
+                            bgPlayer.setVideoTextureView(this)
+                        }
+                    },
+                    update = { tv ->
+                        tv.alpha = opacity.coerceIn(0.20f, 0.92f)
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+                // Soft readability veil so foreground Liquid Glass typography stays crisp!
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color(0xFF030B1A).copy(alpha = 0.28f),
+                                    Color(0xFF030B1A).copy(alpha = 0.44f),
+                                    Color(0xFF030B1A).copy(alpha = 0.62f)
+                                )
+                            )
+                        )
+                )
+            }
+            return
+        }
+    }
+
+    val theme = remember(themeId) {
+        LIVE_BACKGROUND_THEMES.firstOrNull { it.id == themeId } ?: LIVE_BACKGROUND_THEMES.first()
     }
 
     val phase = if (isResumed) {
@@ -289,7 +377,7 @@ fun LiveBackgroundSettingsCard(
     onOpacityChange: (Float) -> Unit
 ) {
     val glass = LocalSkyWaveGlass.current
-    var selectedCategory by remember { mutableStateOf(LiveBgCategory.CLASSIC) }
+    var selectedCategory by remember { mutableStateOf(LiveBgCategory.VIDEO_PACK) }
     val filtered = remember(selectedCategory) {
         LIVE_BACKGROUND_THEMES.filter { it.category == selectedCategory }
     }
@@ -300,8 +388,8 @@ fun LiveBackgroundSettingsCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Filled.AutoAwesome, null, tint = glass.accent, modifier = Modifier.size(20.dp))
                     Column {
-                        Text("40 Live Video / Motion Backgrounds", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                        Text("60fps looping themes • Auto-pauses in background", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("52 Live Backgrounds (12 HD Videos)", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                        Text("12 offline MP4 loops + 40 motion themes • Auto-pause", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Switch(checked = enabled, onCheckedChange = onEnabledChange, colors = SwitchDefaults.colors(checkedTrackColor = glass.accent))
@@ -317,7 +405,74 @@ fun LiveBackgroundSettingsCard(
                 }
             }
 
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (selectedCategory == LiveBgCategory.VIDEO_PACK) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(BUNDLED_VIDEO_WALLPAPERS, key = { it.id }) { video ->
+                        val isSelected = selectedThemeId == video.id
+                        Box(
+                            modifier = Modifier
+                                .size(width = 112.dp, height = 148.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .border(
+                                    width = if (isSelected) 2.5.dp else 1.dp,
+                                    color = if (isSelected) glass.accentBright else Color.White.copy(alpha = 0.24f),
+                                    shape = RoundedCornerShape(18.dp)
+                                )
+                                .clickable {
+                                    onEnabledChange(true)
+                                    onSelectTheme(video.id)
+                                }
+                        ) {
+                            coil.compose.AsyncImage(
+                                model = "file:///android_asset/themes/${video.fileName}.jpg",
+                                contentDescription = video.name,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC030B1A))))
+                            )
+                            Text(
+                                text = "MP4",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color(0xFF031926),
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(6.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(glass.accentBright)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                            if (isSelected) {
+                                Icon(
+                                    Icons.Filled.CheckCircle,
+                                    null,
+                                    tint = Color.White,
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(18.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)) {
+                                Text(
+                                    text = video.name,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = video.category,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFFBAE6FD),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(filtered, key = { it.id }) { theme ->
                     val isSelected = selectedThemeId == theme.id
                     Box(
@@ -349,6 +504,7 @@ fun LiveBackgroundSettingsCard(
                             modifier = Modifier.align(Alignment.BottomStart)
                         )
                     }
+                }
                 }
             }
 

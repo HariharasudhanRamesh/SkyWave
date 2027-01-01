@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.skywave.mkrxqz"
     minSdk = 24
     targetSdk = 37
-    versionCode = 400
-    versionName = "4.0.0"
+    versionCode = 410
+    versionName = "4.1.0"
 
     buildConfigField("String", "SUPABASE_URL", "\"https://ocksvrocgkmncsvfqgwg.supabase.co\"")
     buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_vach6tYYjThyAfbvChskgg_wCF43hzR\"")
@@ -69,6 +69,9 @@ android {
   buildFeatures {
     compose = true
     buildConfig = true
+  }
+  androidResources {
+    noCompress += listOf("mp4", "m4a")
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {

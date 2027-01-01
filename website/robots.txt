@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://skywave-app-hari-4687.vercel.app/sitemap.xml
+Sitemap: https://skywave-app.vercel.app/sitemap.xml

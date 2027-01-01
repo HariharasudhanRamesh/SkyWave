@@ -128,6 +128,8 @@ fun SkyWaveAppRoot(
     var showProfileSheet by remember { mutableStateOf(false) }
     var showWrappedDeck by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
+    var showAmbientStudio by remember { mutableStateOf(false) }
+    var showCommandPalette by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var settingsInitialCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     var showCollection by remember { mutableStateOf(false) }
@@ -447,6 +449,16 @@ fun SkyWaveAppRoot(
                                 onOpenProfile = { showProfileSheet = true },
                                 onOpenWrapped = { showWrappedDeck = true },
                                 onOpenEqualizer = { showEqualizer = true },
+                                onOpenAmbientStudio = { showAmbientStudio = true },
+                                onOpenCommandPalette = { showCommandPalette = true },
+                                onSurpriseMix = {
+                                    val pool = (likedTracks + historyTracks + homeState.sections.flatMap { it.items }).distinctBy { it.id }
+                                    if (pool.isNotEmpty()) {
+                                        val shuffled = pool.shuffled()
+                                        viewModel.playerController.playTrack(shuffled.first(), shuffled, preferVideo = false)
+                                        showFullPlayer = true
+                                    }
+                                },
                                 onOpenSettings = {
                                     settingsInitialCategory = null
                                     showSettings = true
@@ -606,6 +618,20 @@ fun SkyWaveAppRoot(
                             "library" -> { navigateToTab(SkyWaveTab.LIBRARY); onTabRouteConsumed() }
                             "stats" -> { navigateToTab(SkyWaveTab.STATS); onTabRouteConsumed() }
                             "feed", "home" -> { navigateToTab(SkyWaveTab.HOME); onTabRouteConsumed() }
+                            "ambient" -> { showAmbientStudio = true; onTabRouteConsumed() }
+                            "palette" -> { showCommandPalette = true; onTabRouteConsumed() }
+                            "eq" -> { showEqualizer = true; onTabRouteConsumed() }
+                            "shuffle" -> {
+                                val pool = (likedTracks + historyTracks + homeState.sections.flatMap { it.items }).distinctBy { it.id }
+                                if (pool.isNotEmpty()) {
+                                    val shuffled = pool.shuffled()
+                                    viewModel.playerController.playTrack(shuffled.first(), shuffled, preferVideo = false)
+                                    showFullPlayer = true
+                                } else {
+                                    showAmbientStudio = true
+                                }
+                                onTabRouteConsumed()
+                            }
                         }
                     }
 
@@ -860,10 +886,68 @@ fun SkyWaveAppRoot(
                         settingsInitialCategory = null
                         currentTab = tab
                     },
+                    onOpenAmbientStudio = {
+                        showSettings = false
+                        settingsInitialCategory = null
+                        showAmbientStudio = true
+                    },
+                    onOpenCommandPalette = {
+                        showSettings = false
+                        settingsInitialCategory = null
+                        showCommandPalette = true
+                    },
                     networkStatus = networkStatus
                 )
             }
         }
+
+        // Offline Ambient & Focus Studio Sheet (14 HQ Soundscapes + 12 HD Video Wallpapers)
+        AnimatedVisibility(
+            visible = showAmbientStudio,
+            enter = slideInVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)) { it } + fadeIn(),
+            exit = slideOutVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)) { it } + fadeOut()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
+                com.example.ui.screens.AmbientStudioScreen(
+                    liveBgEnabled = prefs.liveBgEnabled,
+                    liveBgThemeId = prefs.liveBgThemeId,
+                    onSelectVideoWallpaper = { wpId ->
+                        viewModel.setLiveBgEnabled(true)
+                        viewModel.setLiveBgThemeId(wpId)
+                    },
+                    onBack = { showAmbientStudio = false }
+                )
+            }
+        }
+    }
+
+    if (showCommandPalette) {
+        com.example.ui.components.CommandPaletteModal(
+            onOpenAmbientStudio = { showAmbientStudio = true },
+            onOpenEqualizer = { showEqualizer = true },
+            onOpenSettings = { settingsInitialCategory = null; showSettings = true },
+            onNavigateTab = { tab -> currentTab = tab },
+            onSurpriseMix = {
+                val pool = (likedTracks + historyTracks + homeState.sections.flatMap { it.items }).distinctBy { it.id }
+                if (pool.isNotEmpty()) {
+                    val shuffled = pool.shuffled()
+                    viewModel.playerController.playTrack(shuffled.first(), shuffled, preferVideo = false)
+                    showFullPlayer = true
+                }
+            },
+            onSelectVideoWallpaper = { wpId ->
+                viewModel.setLiveBgEnabled(true)
+                viewModel.setLiveBgThemeId(wpId)
+            },
+            onSetSleepTimer = { viewModel.playerController.setSleepTimerMinutes(it) },
+            onSetSpeed = { viewModel.playerController.setPlaybackSpeed(it) },
+            onClearCache = { viewModel.playerController.clearStreamCache() },
+            onDismiss = { showCommandPalette = false }
+        )
     }
 
     // Home Top-Right Profile Avatar Sheet (with custom user photo picker!)

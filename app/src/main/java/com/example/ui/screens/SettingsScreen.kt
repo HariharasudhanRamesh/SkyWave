@@ -106,7 +106,9 @@ enum class SettingsCategory(
     val icon: ImageVector,
     val keywords: String
 ) {
-    APPEARANCE("Appearance", Icons.Filled.Palette, "theme dark oled light sky blue accent font picker 20 navbar glass tint compact vivo origin island capsule live"),
+    APPEARANCE("Appearance", Icons.Filled.Palette, "theme dark oled light sky blue accent font picker 20 navbar glass tint compact vivo origin island capsule live video wallpaper"),
+    AMBIENT_STUDIO("Ambient & Focus Studio", Icons.Filled.GraphicEq, "ambient focus sleep soundscapes rain ocean fireplace thunder lofi 432hz binaural offline"),
+    SHORTCUTS("Shortcuts & Palette", Icons.Filled.AutoAwesome, "shortcuts pin home widget quick settings tile command palette launcher"),
     PLAYER("Player & MiniPlayer", Icons.Filled.PlayCircle, "player vinyl orbit immersive miniplayer timeline swipe dismiss canvas screen headset"),
     PLAYBACK("Playback & Audio", Icons.Filled.HighQuality, "audio video quality stream priority invidious piped saavn dac bit-perfect buffer crossfade gapless pitch normalize silence"),
     LYRICS("Lyrics", Icons.Filled.Lyrics, "lyrics lrclib wave classic halo karaoke word sync romanization translation blur offset contribute lrc"),
@@ -129,6 +131,10 @@ private data class SettingsSearchEntry(
 private val SETTINGS_SEARCH_INDEX = listOf(
     SettingsSearchEntry("Theme Mode (Midnight, OLED, Daylight)", "Appearance", SettingsCategory.APPEARANCE),
     SettingsSearchEntry("Signature Sky Blue Accent", "Appearance", SettingsCategory.APPEARANCE),
+    SettingsSearchEntry("Offline Ambient & Focus Soundscapes (14)", "Ambient & Focus Studio", SettingsCategory.AMBIENT_STUDIO),
+    SettingsSearchEntry("12 HD Offline Video Wallpapers (MP4)", "Appearance", SettingsCategory.APPEARANCE),
+    SettingsSearchEntry("Pin Home Screen Shortcuts & Widget", "Shortcuts & Palette", SettingsCategory.SHORTCUTS),
+    SettingsSearchEntry("Quick Command Palette", "Shortcuts & Palette", SettingsCategory.SHORTCUTS),
     SettingsSearchEntry("App Font Picker (20 Fonts)", "Appearance", SettingsCategory.APPEARANCE),
     SettingsSearchEntry("Navbar Style (Liquid Glass / Classic / Compact)", "Appearance", SettingsCategory.APPEARANCE),
     SettingsSearchEntry("Dynamic Artwork Tint", "Appearance", SettingsCategory.APPEARANCE),
@@ -180,6 +186,8 @@ fun SettingsScreen(
     onSetSleepTimer: (Int?) -> Unit = {},
     onClearStreamCache: () -> Unit = {},
     onQuickTab: (com.example.ui.components.SkyWaveTab) -> Unit = {},
+    onOpenAmbientStudio: () -> Unit = {},
+    onOpenCommandPalette: () -> Unit = {},
     networkStatus: com.example.data.NetworkStatus = com.example.data.NetworkStatus()
 ) {
     val glass = LocalSkyWaveGlass.current
@@ -438,6 +446,65 @@ fun SettingsScreen(
                                             }
                                         }
                                         item {
+                                            // 2027 Studio Live System Status Strip
+                                            LiquidGlassCard(shape = RoundedCornerShape(22.dp)) {
+                                                Column(
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Text(
+                                                            text = "SkyWave v${BuildConfig.VERSION_NAME} • Build ${BuildConfig.VERSION_CODE}",
+                                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                                            color = glass.accentBright
+                                                        )
+                                                        Text(
+                                                            text = if (networkStatus.isOnline) "${networkStatus.connectionType} • Fast" else "Offline Mode",
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                            color = if (networkStatus.isOnline) Color(0xFF4ADE80) else Color(0xFFFDE68A)
+                                                        )
+                                                    }
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        androidx.compose.material3.Surface(
+                                                            onClick = onOpenAmbientStudio,
+                                                            color = glass.accent.copy(alpha = 0.20f),
+                                                            shape = RoundedCornerShape(50),
+                                                            modifier = Modifier.weight(1f)
+                                                        ) {
+                                                            Text(
+                                                                "Ambient Studio",
+                                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                                color = Color.White,
+                                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                                modifier = Modifier.padding(vertical = 8.dp)
+                                                            )
+                                                        }
+                                                        androidx.compose.material3.Surface(
+                                                            onClick = onOpenCommandPalette,
+                                                            color = glass.accent.copy(alpha = 0.20f),
+                                                            shape = RoundedCornerShape(50),
+                                                            modifier = Modifier.weight(1f)
+                                                        ) {
+                                                            Text(
+                                                                "Quick Palette",
+                                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                                color = Color.White,
+                                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                                modifier = Modifier.padding(vertical = 8.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        item {
                                             SettingsCategoryCard(
                                                 icon = Icons.Filled.GraphicEq,
                                                 title = "Equalizer & AutoEQ",
@@ -504,6 +571,76 @@ fun SettingsScreen(
 
                                 SettingsCategory.APPEARANCE -> item {
                                     AppearanceSettingsSection(prefs, callbacks, onOpenFontPicker = { showFontPicker = true })
+                                }
+                                SettingsCategory.AMBIENT_STUDIO -> item {
+                                    SettingsCategoryCard(
+                                        icon = Icons.Filled.GraphicEq,
+                                        title = "Launch Ambient & Focus Studio",
+                                        subtitle = "Mix 14 offline 48 kHz soundscapes + 12 HD MP4 loops",
+                                        tag = "settings_open_ambient_studio",
+                                        onClick = onOpenAmbientStudio
+                                    )
+                                }
+                                SettingsCategory.SHORTCUTS -> item {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        SettingsCategoryCard(
+                                            icon = Icons.Filled.AutoAwesome,
+                                            title = "Open Quick Command Palette",
+                                            subtitle = "Search actions, presets, wallpapers & OS panels",
+                                            tag = "settings_open_palette",
+                                            onClick = onOpenCommandPalette
+                                        )
+                                        SettingsCategoryCard(
+                                            icon = Icons.Filled.Info,
+                                            title = "Pin Ambient Studio Shortcut",
+                                            subtitle = "Add direct 1-tap icon to Android Home Screen",
+                                            tag = "settings_pin_ambient",
+                                            onClick = {
+                                                com.example.os.AndroidOsHub.pinCustomShortcut(
+                                                    settingsContext, "pin_ambient_s", "Ambient", "Ambient & Focus Studio", "skywave://tab/ambient"
+                                                )
+                                            }
+                                        )
+                                        SettingsCategoryCard(
+                                            icon = Icons.Filled.PlayCircle,
+                                            title = "Pin Surprise Mix Shortcut",
+                                            subtitle = "Start shuffled listening straight from Home Screen",
+                                            tag = "settings_pin_mix",
+                                            onClick = {
+                                                com.example.os.AndroidOsHub.pinCustomShortcut(
+                                                    settingsContext, "pin_shuffle_s", "Surprise Mix", "Play Surprise Mix", "skywave://action/shuffle"
+                                                )
+                                            }
+                                        )
+                                        SettingsCategoryCard(
+                                            icon = Icons.Filled.GraphicEq,
+                                            title = "Pin EQ & +9dB Amp Shortcut",
+                                            subtitle = "Open 15-Band Equalizer directly from launcher",
+                                            tag = "settings_pin_eq",
+                                            onClick = {
+                                                com.example.os.AndroidOsHub.pinCustomShortcut(
+                                                    settingsContext, "pin_eq_s", "EQ & Amp", "15-Band EQ & +9dB Amp", "skywave://action/eq"
+                                                )
+                                            }
+                                        )
+                                        SettingsCategoryCard(
+                                            icon = Icons.Filled.Palette,
+                                            title = "Pin Home Screen Music Widget",
+                                            subtitle = "Sky Blue Liquid Glass player widget",
+                                            tag = "settings_pin_widget",
+                                            onClick = { com.example.os.AndroidOsHub.pinHomeWidget(settingsContext) }
+                                        )
+                                        SettingsCategoryCard(
+                                            icon = Icons.Filled.Notifications,
+                                            title = "Refresh Dynamic App Shortcuts",
+                                            subtitle = "Updates long-press launcher icon shortcuts",
+                                            tag = "settings_refresh_shortcuts",
+                                            onClick = {
+                                                com.example.os.AndroidOsHub.registerDynamicShortcuts(settingsContext)
+                                                android.widget.Toast.makeText(settingsContext, "Refreshed 4 launcher shortcuts!", android.widget.Toast.LENGTH_SHORT).show()
+                                            }
+                                        )
+                                    }
                                 }
                                 SettingsCategory.PLAYER -> item { PlayerSettingsSection(prefs, callbacks) }
                                 SettingsCategory.PLAYBACK -> item { PlaybackSettingsSection(prefs, callbacks) }
@@ -843,7 +980,9 @@ private fun categorySubtitle(
     localTracksCount: Int,
     diagnosticsCount: Int
 ): String = when (cat) {
-    SettingsCategory.APPEARANCE -> "${prefs.themeMode.label} • ${prefs.fontOption.label} • ${prefs.navbarStyle.label}"
+    SettingsCategory.APPEARANCE -> "${prefs.themeMode.label} • ${prefs.fontOption.label} • 52 Live BGs"
+    SettingsCategory.AMBIENT_STUDIO -> "14 offline 48 kHz soundscapes • 3-layer mixer"
+    SettingsCategory.SHORTCUTS -> "4 static + 4 dynamic + Home Screen pins"
     SettingsCategory.PLAYER -> "${prefs.playerVisualStyle.label} • ${prefs.miniPlayerTimelineStyle.label}"
     SettingsCategory.PLAYBACK -> "${prefs.streamSourcePriority.label} • ${if (prefs.bitPerfectEnabled) "Bit-Perfect" else prefs.bufferPreset.label.substringBefore(" (")}"
     SettingsCategory.LYRICS -> "${prefs.lyricsAnimationStyle.label} • ${prefs.lyricsProviderMode.label.substringBefore(" (")}"

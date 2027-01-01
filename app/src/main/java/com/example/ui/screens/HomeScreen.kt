@@ -116,6 +116,9 @@ fun HomeScreen(
     onOpenWrapped: () -> Unit = {},
     onOpenEqualizer: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenAmbientStudio: () -> Unit = {},
+    onOpenCommandPalette: () -> Unit = {},
+    onSurpriseMix: () -> Unit = {},
     onRetry: () -> Unit,
     compactCards: Boolean = false,
     onStartMix: ((TrackItem) -> Unit)? = null,
@@ -175,7 +178,7 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Sky Blue • Audio & Video",
+                        text = "2027 Studio • v4.1.0",
                         style = MaterialTheme.typography.labelSmall,
                         color = glass.accent
                     )
@@ -363,6 +366,43 @@ fun HomeScreen(
                             modifier = Modifier.size(26.dp)
                         )
                     }
+                }
+            }
+        }
+
+        // 2027 Studio Quick Action Pills (1-tap Ambient Studio, Command Palette, EQ & Surprise Mix)
+        item(key = "home_studio_quick_actions") {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item {
+                    GlassFilterChip(
+                        label = "Ambient Studio",
+                        selected = true,
+                        onClick = onOpenAmbientStudio
+                    )
+                }
+                item {
+                    GlassFilterChip(
+                        label = "Quick Palette",
+                        selected = false,
+                        onClick = onOpenCommandPalette
+                    )
+                }
+                item {
+                    GlassFilterChip(
+                        label = "Surprise Mix",
+                        selected = false,
+                        onClick = onSurpriseMix
+                    )
+                }
+                item {
+                    GlassFilterChip(
+                        label = "EQ & +9dB",
+                        selected = false,
+                        onClick = onOpenEqualizer
+                    )
                 }
             }
         }

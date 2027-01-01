@@ -204,7 +204,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val data = intent?.data ?: return
-        if (data.scheme == "skywave" && data.host == "tab") {
+        if (data.scheme == "skywave" && (data.host == "tab" || data.host == "action")) {
             openTabTrigger.value = data.path?.trimStart('/')
             return
         }

@@ -61,6 +61,14 @@ object SkyWaveMediaEngine {
     @Volatile
     var activeReferer: String? = null
 
+    private val perUrlHeaders = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String?>>()
+
+    fun registerStreamHeaders(url: String?, userAgent: String, referer: String?) {
+        if (url.isNullOrBlank()) return
+        if (perUrlHeaders.size > 64) perUrlHeaders.clear()
+        perUrlHeaders[url] = userAgent to referer
+    }
+
     @Volatile
     var stopOnTaskClear: Boolean = false
 
@@ -104,16 +112,25 @@ object SkyWaveMediaEngine {
             return OkHttpClient.Builder()
                 .connectTimeout(15, TimeUnit.SECONDS)
                 .readTimeout(25, TimeUnit.SECONDS)
+                .writeTimeout(15, TimeUnit.SECONDS)
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .retryOnConnectionFailure(true)
                 .addInterceptor { chain ->
-                    val reqBuilder = chain.request().newBuilder()
-                        .header("User-Agent", activeUserAgent)
+                    val origReq = chain.request()
+                    val urlKey = origReq.url.toString()
+                    val mapped = perUrlHeaders[urlKey]
+                        ?: perUrlHeaders.entries.firstOrNull { (k, _) ->
+                            val host = runCatching { java.net.URI(k).host }.getOrNull()
+                            host != null && host == origReq.url.host
+                        }?.value
+                    val ua = mapped?.first ?: activeUserAgent
+                    val ref = mapped?.second ?: activeReferer
+                    val reqBuilder = origReq.newBuilder()
+                        .header("User-Agent", ua)
                         .header("Accept", "*/*")
                         .header("Accept-Encoding", "identity")
                         .header("Connection", "keep-alive")
-                    val ref = activeReferer
                     if (!ref.isNullOrBlank()) {
                         reqBuilder.header("Referer", ref)
                         val origin = runCatching {
@@ -277,8 +294,9 @@ class SkyWavePlaybackService : MediaSessionService() {
                     val trackId = session.player.currentMediaItem?.mediaId
                         ?: SkyWaveMediaEngine.currentTrackProvider?.invoke()?.id
                     if (!trackId.isNullOrBlank()) {
+                        val prev = SkyWaveMediaEngine.isLikedProvider?.invoke(trackId) ?: currentLikedState
                         SkyWaveMediaEngine.onToggleLikeRequested?.invoke(trackId)
-                        currentLikedState = !currentLikedState
+                        currentLikedState = !prev
                         refreshCustomNotificationButtons(currentLikedState)
                     }
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
@@ -512,18 +530,28 @@ class SkyWavePlaybackService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Mandatory: swiping SkyWave away from Recent Apps stops playback cleanly,
-        // dismisses notification & Origin Island, and releases the foreground service.
-        runCatching {
+        // Respect user's Stop on Task Clear setting!
+        // When false (default), keep persistent background playback & Live Capsule alive.
+        if (SkyWaveMediaEngine.stopOnTaskClear) {
+            runCatching {
+                val player = mediaSession?.player
+                player?.playWhenReady = false
+                player?.pause()
+                player?.stop()
+                player?.clearMediaItems()
+                OriginIslandManager.dismiss(this)
+                com.example.widget.SkyWaveWidgetProvider.updateAll(this)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+        } else {
             val player = mediaSession?.player
-            player?.playWhenReady = false
-            player?.pause()
-            player?.stop()
-            player?.clearMediaItems()
-            OriginIslandManager.dismiss(this)
-            com.example.widget.SkyWaveWidgetProvider.updateAll(this)
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            if (player == null || !player.isPlaying) {
+                runCatching {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
+            }
         }
     }
 

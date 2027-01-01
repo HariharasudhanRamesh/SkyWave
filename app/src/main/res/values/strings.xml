@@ -52,4 +52,12 @@
     <string name="origin_island_desc">Live status capsule with album art, equalizer bars, and expandable playback card.</string>
     <string name="shortcut_search_long">Search YouTube &amp; Live</string>
     <string name="shortcut_library_long">Library &amp; Downloads</string>
+    <string name="shortcut_ambient_short">Ambient</string>
+    <string name="shortcut_ambient_long">Ambient &amp; Focus Studio</string>
+    <string name="shortcut_shuffle_short">Surprise Mix</string>
+    <string name="shortcut_shuffle_long">Play Instant Surprise Mix</string>
+    <string name="shortcut_palette_short">Commands</string>
+    <string name="shortcut_palette_long">Quick Command Palette</string>
+    <string name="shortcut_eq_short">EQ &amp; Amp</string>
+    <string name="shortcut_eq_long">15-Band EQ &amp; +9dB Amp</string>
 </resources>

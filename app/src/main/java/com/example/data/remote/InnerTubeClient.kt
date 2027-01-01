@@ -77,12 +77,16 @@ class InnerTubeClient(
         })
     }
 
-    private suspend fun ensureVisitorData(): String? = withContext(Dispatchers.IO) {
-        if (cachedVisitorData != null && cachedApiKey != null) return@withContext cachedVisitorData
+    private suspend fun ensureVisitorData(forceRefresh: Boolean = false): String? = withContext(Dispatchers.IO) {
+        if (!forceRefresh && cachedVisitorData != null && cachedApiKey != null) return@withContext cachedVisitorData
+        if (forceRefresh) {
+            cachedVisitorData = null
+        }
         runCatching {
             val req = Request.Builder()
                 .url("https://music.youtube.com/sw.js_data")
                 .header("User-Agent", userAgentWeb)
+                .header("Cache-Control", "no-cache, no-store")
                 .build()
             okHttpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
@@ -90,7 +94,7 @@ class InnerTubeClient(
                     return@use null
                 }
                 val raw = resp.body?.string() ?: return@use null
-                if (cachedVisitorData == null) {
+                if (cachedVisitorData == null || forceRefresh) {
                     Regex("Cgt[A-Za-z0-9_\\-]{20,}").find(raw)?.value?.also { cachedVisitorData = it }
                 }
                 if (cachedApiKey == null) {
@@ -163,6 +167,7 @@ class InnerTubeClient(
                 .header("Range", "bytes=0-1023")
                 .header("Accept", "*/*")
                 .header("Accept-Encoding", "identity")
+                .header("Cache-Control", "no-cache, no-store")
                 .header("Connection", "keep-alive")
                 .apply {
                     if (!referer.isNullOrBlank()) {
@@ -1653,6 +1658,20 @@ class InnerTubeClient(
                 return res
             }
         }
+        // Retry once with a fresh visitorData token in case the cached session went stale (fixes 403/UNPLAYABLE)
+        val refreshed = ensureVisitorData(forceRefresh = true)
+        if (!refreshed.isNullOrBlank()) {
+            for (rawSpec in ordered.take(2)) {
+                val ov = InnerTubeConfig.getOverride(rawSpec.name)
+                val spec = if (ov != null) {
+                    rawSpec.copy(clientVersion = ov.clientVersion, userAgent = ov.userAgent)
+                } else rawSpec
+                val res = tryInnerTubePlayer(videoId, spec, audioQuality, videoQuality, titleHint)
+                if (res != null && (res.audioStream != null || res.videoStream != null)) {
+                    return res
+                }
+            }
+        }
         return null
     }
 
@@ -1809,8 +1828,6 @@ class InnerTubeClient(
             } ?: adaptiveCandidate?.takeIf {
                 probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName)
             } ?: hlsCandidate
-                ?: muxedCandidate
-                ?: adaptiveCandidate
         }
 
         if (validAudio == null && validVideo == null) return null
@@ -2526,6 +2543,7 @@ class InnerTubeClient(
                 })
                 .connectTimeout(7, TimeUnit.SECONDS)
                 .readTimeout(12, TimeUnit.SECONDS)
+                .writeTimeout(12, TimeUnit.SECONDS)
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .retryOnConnectionFailure(true)

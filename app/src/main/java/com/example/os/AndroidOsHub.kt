@@ -55,28 +55,78 @@ object AndroidOsHub {
         }
     }
 
-    // 1. Dynamic App Shortcuts (long-press launcher icon)
+    // 1. Dynamic App Shortcuts (long-press launcher icon — 4 instant 2027 shortcuts)
     fun registerDynamicShortcuts(context: Context) {
         runCatching {
-            val searchShortcut = ShortcutInfoCompat.Builder(context, "shortcut_search")
-                .setShortLabel("Search")
-                .setLongLabel("Search Music & Live")
+            val ambientShortcut = ShortcutInfoCompat.Builder(context, "shortcut_ambient")
+                .setShortLabel("Ambient")
+                .setLongLabel("Ambient & Focus Studio")
                 .setIcon(IconCompat.createWithResource(context, R.drawable.ic_stat_skywave))
                 .setIntent(Intent(context, MainActivity::class.java).apply {
                     action = Intent.ACTION_VIEW
-                    data = Uri.parse("skywave://tab/search")
+                    data = Uri.parse("skywave://tab/ambient")
                 })
                 .build()
-            val libShortcut = ShortcutInfoCompat.Builder(context, "shortcut_library")
-                .setShortLabel("Library")
-                .setLongLabel("Open Offline Library")
+            val paletteShortcut = ShortcutInfoCompat.Builder(context, "shortcut_palette")
+                .setShortLabel("Commands")
+                .setLongLabel("Quick Command Palette")
                 .setIcon(IconCompat.createWithResource(context, R.drawable.ic_stat_skywave))
                 .setIntent(Intent(context, MainActivity::class.java).apply {
                     action = Intent.ACTION_VIEW
-                    data = Uri.parse("skywave://tab/library")
+                    data = Uri.parse("skywave://tab/palette")
                 })
                 .build()
-            ShortcutManagerCompat.setDynamicShortcuts(context, listOf(searchShortcut, libShortcut))
+            val eqShortcut = ShortcutInfoCompat.Builder(context, "shortcut_eq")
+                .setShortLabel("EQ & Amp")
+                .setLongLabel("15-Band EQ & +9dB Amp")
+                .setIcon(IconCompat.createWithResource(context, R.drawable.ic_stat_skywave))
+                .setIntent(Intent(context, MainActivity::class.java).apply {
+                    action = Intent.ACTION_VIEW
+                    data = Uri.parse("skywave://action/eq")
+                })
+                .build()
+            val shuffleShortcut = ShortcutInfoCompat.Builder(context, "shortcut_shuffle")
+                .setShortLabel("Surprise Mix")
+                .setLongLabel("Play Instant Surprise Mix")
+                .setIcon(IconCompat.createWithResource(context, R.drawable.ic_stat_skywave))
+                .setIntent(Intent(context, MainActivity::class.java).apply {
+                    action = Intent.ACTION_VIEW
+                    data = Uri.parse("skywave://action/shuffle")
+                })
+                .build()
+            ShortcutManagerCompat.setDynamicShortcuts(
+                context,
+                listOf(ambientShortcut, paletteShortcut, eqShortcut, shuffleShortcut)
+            )
+        }
+    }
+
+    // 1b. Pin any SkyWave shortcut straight to the Android Home Screen!
+    fun pinCustomShortcut(
+        context: Context,
+        id: String,
+        shortLabel: String,
+        longLabel: String,
+        deepLinkUri: String
+    ) {
+        runCatching {
+            if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
+                Toast.makeText(context, "Launcher does not support pinned shortcuts", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val info = ShortcutInfoCompat.Builder(context, id)
+                .setShortLabel(shortLabel.take(12))
+                .setLongLabel(longLabel.take(28))
+                .setIcon(IconCompat.createWithResource(context, R.drawable.ic_stat_skywave))
+                .setIntent(Intent(context, MainActivity::class.java).apply {
+                    action = Intent.ACTION_VIEW
+                    data = Uri.parse(deepLinkUri)
+                })
+                .build()
+            ShortcutManagerCompat.requestPinShortcut(context, info, null)
+            Toast.makeText(context, "Pinned \"$shortLabel\" shortcut!", Toast.LENGTH_SHORT).show()
+        }.onFailure {
+            Toast.makeText(context, "Could not pin shortcut", Toast.LENGTH_SHORT).show()
         }
     }
 
