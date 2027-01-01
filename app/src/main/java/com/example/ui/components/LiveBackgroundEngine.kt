@@ -424,7 +424,7 @@ fun LiveBackgroundSettingsCard(
                                 }
                         ) {
                             coil.compose.AsyncImage(
-                                model = "file:///android_asset/themes/${video.fileName}.jpg",
+                                model = "file:///android_asset/themes/${video.fileName}.webp",
                                 contentDescription = video.name,
                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()

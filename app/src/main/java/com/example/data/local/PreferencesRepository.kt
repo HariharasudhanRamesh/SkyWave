@@ -14,7 +14,9 @@ import com.example.model.AppLanguage
 import com.example.model.AudioQuality
 import com.example.model.BufferPreset
 import com.example.model.DacDriverMode
+import com.example.model.EqBandMode
 import com.example.model.EqPreset
+import com.example.model.EqPresetCodec
 import com.example.model.HapticStrength
 import com.example.model.LyricsAnimationStyle
 import com.example.model.LyricsProviderMode
@@ -79,9 +81,13 @@ class PreferencesRepository(private val context: Context) {
         val HAPTIC_STRENGTH = stringPreferencesKey("haptic_strength")
 
         val EQ_ENABLED = booleanPreferencesKey("eq_enabled")
+        val EQ_BAND_MODE = stringPreferencesKey("eq_band_mode")
         val EQ_PRESET_ID = stringPreferencesKey("eq_preset_id")
         val EQ_BANDS = stringPreferencesKey("eq_bands_15")
+        val CUSTOM_EQ_PRESETS_JSON = stringPreferencesKey("custom_eq_presets_json")
         val BASS_BOOST = floatPreferencesKey("bass_boost")
+        val TREBLE_BOOST = floatPreferencesKey("treble_boost")
+        val STEREO_BALANCE = floatPreferencesKey("stereo_balance")
         val VIRTUALIZER = floatPreferencesKey("virtualizer")
         val LOUDNESS_BOOST = floatPreferencesKey("loudness_boost")
 
@@ -154,7 +160,7 @@ class PreferencesRepository(private val context: Context) {
             gaplessPlayback = p[Keys.GAPLESS] ?: true,
             normalizeVolume = p[Keys.NORMALIZE] ?: true,
             skipSilence = p[Keys.SKIP_SILENCE] ?: false,
-            stopOnTaskClear = p[Keys.STOP_ON_TASK_CLEAR] ?: false,
+            stopOnTaskClear = p[Keys.STOP_ON_TASK_CLEAR] ?: true,
             playbackPitch = p[Keys.PITCH] ?: 1.0f,
 
             lyricsProviderMode = runCatching { LyricsProviderMode.valueOf(p[Keys.LYRICS_PROVIDER] ?: "") }.getOrDefault(LyricsProviderMode.LRCLIB_AUTO),
@@ -173,9 +179,13 @@ class PreferencesRepository(private val context: Context) {
             hapticStrength = runCatching { HapticStrength.valueOf(p[Keys.HAPTIC_STRENGTH] ?: "") }.getOrDefault(HapticStrength.MEDIUM),
 
             eqEnabled = p[Keys.EQ_ENABLED] ?: false,
+            eqBandMode = runCatching { EqBandMode.valueOf(p[Keys.EQ_BAND_MODE] ?: "") }.getOrDefault(EqBandMode.BAND_10),
             activeEqPresetId = p[Keys.EQ_PRESET_ID] ?: "flat",
             eqBands15 = bands,
+            customEqPresetsJson = p[Keys.CUSTOM_EQ_PRESETS_JSON] ?: "",
             bassBoost = p[Keys.BASS_BOOST] ?: 0.15f,
+            trebleBoost = p[Keys.TREBLE_BOOST] ?: 0f,
+            stereoBalance = p[Keys.STEREO_BALANCE] ?: 0f,
             virtualizer = p[Keys.VIRTUALIZER] ?: 0.25f,
             loudnessBoost = p[Keys.LOUDNESS_BOOST] ?: 0.25f,
 
@@ -260,6 +270,29 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setHapticStrength(s: HapticStrength) { context.dataStore.edit { it[Keys.HAPTIC_STRENGTH] = s.name } }
 
     suspend fun setEqEnabled(enabled: Boolean) { context.dataStore.edit { it[Keys.EQ_ENABLED] = enabled } }
+    suspend fun setEqBandMode(mode: EqBandMode) { context.dataStore.edit { it[Keys.EQ_BAND_MODE] = mode.name } }
+    suspend fun saveCustomEqPreset(name: String, bands15: List<Float>, bassBoost: Float, virtualizer: Float) {
+        val clean = name.trim().take(28)
+        if (clean.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val current = EqPresetCodec.decode(prefs[Keys.CUSTOM_EQ_PRESETS_JSON].orEmpty()).toMutableList()
+            val id = "custom_${System.currentTimeMillis()}"
+            current.add(EqPreset(id = id, name = clean, category = "Custom", bands15 = bands15.take(15), bassBoost = bassBoost, virtualizer = virtualizer))
+            prefs[Keys.CUSTOM_EQ_PRESETS_JSON] = EqPresetCodec.encode(current.takeLast(16))
+            prefs[Keys.EQ_PRESET_ID] = id
+            prefs[Keys.EQ_ENABLED] = true
+        }
+    }
+    suspend fun deleteCustomEqPreset(presetId: String) {
+        context.dataStore.edit { prefs ->
+            val current = EqPresetCodec.decode(prefs[Keys.CUSTOM_EQ_PRESETS_JSON].orEmpty())
+            val filtered = current.filterNot { it.id == presetId }
+            prefs[Keys.CUSTOM_EQ_PRESETS_JSON] = EqPresetCodec.encode(filtered)
+            if (prefs[Keys.EQ_PRESET_ID] == presetId) {
+                prefs[Keys.EQ_PRESET_ID] = "flat"
+            }
+        }
+    }
     suspend fun applyEqPreset(preset: EqPreset) {
         context.dataStore.edit {
             it[Keys.EQ_ENABLED] = true
@@ -280,6 +313,8 @@ class PreferencesRepository(private val context: Context) {
         }
     }
     suspend fun setBassBoost(value: Float) { context.dataStore.edit { it[Keys.BASS_BOOST] = value.coerceIn(0f, 1f) } }
+    suspend fun setTrebleBoost(value: Float) { context.dataStore.edit { it[Keys.TREBLE_BOOST] = value.coerceIn(-1f, 1f) } }
+    suspend fun setStereoBalance(value: Float) { context.dataStore.edit { it[Keys.STEREO_BALANCE] = value.coerceIn(-1f, 1f) } }
     suspend fun setVirtualizer(value: Float) { context.dataStore.edit { it[Keys.VIRTUALIZER] = value.coerceIn(0f, 1f) } }
     suspend fun setLoudnessBoost(value: Float) { context.dataStore.edit { it[Keys.LOUDNESS_BOOST] = value.coerceIn(0f, 1f) } }
 

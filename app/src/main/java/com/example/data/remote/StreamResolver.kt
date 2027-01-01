@@ -132,17 +132,56 @@ class StreamResolver(
             var cur = error
             var depth = 0
             while (cur != null && depth < 6) {
-                if (cur is HttpDataSource.InvalidResponseCodeException && (cur.responseCode == 403 || cur.responseCode == 410)) {
+                if (cur is HttpDataSource.InvalidResponseCodeException &&
+                    cur.responseCode in setOf(403, 404, 410, 416)
+                ) {
                     return true
                 }
                 val msg = cur.message.orEmpty()
-                if (msg.contains("403") || msg.contains("410")) {
+                if (msg.contains("403") || msg.contains("410") || msg.contains("404") || msg.contains("416")) {
                     return true
                 }
                 cur = cur.cause
                 depth++
             }
             return false
+        }
+
+        /**
+         * Returns true for local/offline URIs that MUST bypass remote stream resolution completely.
+         */
+        fun isLocalMediaUri(raw: String?, trackId: String = ""): Boolean {
+            if (trackId.startsWith("local_")) return true
+            if (raw.isNullOrBlank()) return false
+            return raw.startsWith("content://") ||
+                raw.startsWith("file://") ||
+                raw.startsWith("asset://") ||
+                raw.startsWith("/storage/") ||
+                raw.startsWith("/data/") ||
+                raw.startsWith("/sdcard/")
+        }
+
+        /**
+         * Orders fallback audio formats by resilience & quality:
+         * OPUS/WebM -> AAC/M4A high (>=160k) -> AAC/M4A medium -> progressive/other.
+         */
+        fun orderFallbackFormats(formats: List<com.example.model.StreamFormat>): List<com.example.model.StreamFormat> {
+            return formats
+                .filter { it.url.isNotBlank() }
+                .distinctBy { it.url }
+                .sortedWith(
+                    compareBy<com.example.model.StreamFormat> { f ->
+                        val mime = f.mimeType.lowercase()
+                        val codec = f.codec.lowercase()
+                        when {
+                            codec.contains("opus") || mime.contains("webm") -> 0
+                            (codec.contains("mp4a") || codec.contains("aac") || mime.contains("mp4")) && f.bitrate >= 160_000 -> 1
+                            codec.contains("mp4a") || codec.contains("aac") || mime.contains("mp4") -> 2
+                            f.isHls -> 3
+                            else -> 4
+                        }
+                    }.thenByDescending { it.bitrate }
+                )
         }
     }
 }

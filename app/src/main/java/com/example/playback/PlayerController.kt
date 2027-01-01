@@ -117,6 +117,8 @@ class PlayerController(
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
+    val audioCapabilities: StateFlow<AudioEffectsCapabilities> = audioEffects.capabilities
+
     private var cachedStreamResult: StreamResult? = null
     private var fallbackAttemptIndex: Int = 0
     private var forbiddenRetryUsedForTrackId: String? = null
@@ -130,21 +132,43 @@ class PlayerController(
     private var queueJob: Job? = null
     private var progressJob: Job? = null
     private var sleepJob: Job? = null
+    private var bufferingWatchdogJob: Job? = null
+    private var failedTrackRetryCount: Int = 0
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            _state.update { it.copy(isPlaying = isPlaying) }
-            if (isPlaying) attachAudioEffects()
+            if (isPlaying) {
+                cancelBufferingWatchdog()
+                failedTrackRetryCount = 0
+                _state.update { it.copy(isPlaying = true, isBuffering = false, errorMessage = null) }
+                attachAudioEffects()
+            } else {
+                _state.update { it.copy(isPlaying = false) }
+            }
             pushOriginIslandUpdate(isPlayingOverride = isPlaying)
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             val buffering = playbackState == Player.STATE_BUFFERING
             val dur = exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: _state.value.durationMs
-            _state.update { it.copy(isBuffering = buffering, durationMs = dur) }
-            if (playbackState == Player.STATE_READY) attachAudioEffects()
+            _state.update {
+                it.copy(
+                    isBuffering = buffering,
+                    durationMs = dur,
+                    errorMessage = if (playbackState == Player.STATE_READY) null else it.errorMessage
+                )
+            }
+            if (buffering) {
+                startBufferingWatchdog()
+            } else {
+                cancelBufferingWatchdog()
+            }
+            if (playbackState == Player.STATE_READY) {
+                failedTrackRetryCount = 0
+                attachAudioEffects()
+            }
             if (playbackState == Player.STATE_ENDED) handleTrackEnded()
         }
 
@@ -158,36 +182,56 @@ class PlayerController(
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            val fallbacks = cachedStreamResult?.fallbackAudioStreams.orEmpty()
+            cancelBufferingWatchdog()
+            val fallbacks = StreamResolver.orderFallbackFormats(
+                cachedStreamResult?.fallbackAudioStreams.orEmpty()
+            )
             val track = _state.value.currentTrack
             val is403 = StreamResolver.isHttp403(error)
-            val isRecoverableIo = is403 || error.errorCode in setOf(
+            val isDecoderOrSourceError = error.errorCode in setOf(
+                PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+                PlaybackException.ERROR_CODE_DECODING_FAILED,
+                PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+                PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+                PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+                PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+                PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+                PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
+                PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+            )
+            val isRecoverableIo = is403 || isDecoderOrSourceError || error.errorCode in setOf(
                 PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
                 PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
-                PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE
+                PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
+                PlaybackException.ERROR_CODE_TIMEOUT
             )
             StreamDiagnosticsLog.record(
                 trackId = track?.id.orEmpty(),
                 trackTitle = track?.title.orEmpty(),
-                stage = if (is403) "HTTP_403" else "EXOPLAYER",
+                stage = when {
+                    is403 -> "HTTP_ERR"
+                    isDecoderOrSourceError -> "CODEC_ERR"
+                    else -> "EXOPLAYER"
+                },
                 source = _state.value.activeStreamFormat?.sourceName ?: "ExoPlayer",
                 httpCode = if (is403) 403 else null,
                 detail = error.errorCodeName + ": " + (error.localizedMessage?.take(60) ?: "error"),
                 isSuccess = false
             )
 
-            // Rotate through cached alternate audio mirrors before re-fetching
+            // Rotate through ordered alternate audio codecs/mirrors (OPUS/WebM -> AAC high -> AAC med -> progressive)
             if (track != null && _state.value.playbackMode == PlaybackMode.AUDIO && fallbackAttemptIndex + 1 < fallbacks.size) {
                 fallbackAttemptIndex += 1
                 val nextFmt = fallbacks[fallbackAttemptIndex]
+                _state.update { it.copy(errorMessage = null, isBuffering = true) }
                 StreamDiagnosticsLog.record(
                     trackId = track.id,
                     trackTitle = track.title,
                     stage = "ROTATE",
                     source = nextFmt.sourceName,
-                    detail = "Switching to fallback #${fallbackAttemptIndex + 1}",
+                    detail = "Switching to codec/mirror #${fallbackAttemptIndex + 1} (${nextFmt.qualityBadge})",
                     isSuccess = true
                 )
                 startExoPlayer(
@@ -202,11 +246,14 @@ class PlayerController(
                 return
             }
 
-            // Automatic single forced re-fetch on expired HTTP 403 or recoverable network/IO errors
-            if (track != null && isRecoverableIo && forbiddenRetryUsedForTrackId != track.id) {
-                forbiddenRetryUsedForTrackId = track.id
+            // Automatic forced fresh re-fetch on expired HTTP 403/404/416, timeout, or decoder/source errors
+            val isLocal = StreamResolver.isLocalMediaUri(track?.localPath, track?.id.orEmpty())
+            if (track != null && !isLocal && isRecoverableIo && failedTrackRetryCount < 2 && forbiddenRetryUsedForTrackId != "${track.id}_final") {
+                failedTrackRetryCount += 1
+                if (failedTrackRetryCount >= 2) forbiddenRetryUsedForTrackId = "${track.id}_final"
                 cachedStreamResult = null
                 streamResolver.invalidate(track.id)
+                _state.update { it.copy(errorMessage = null, isResolving = true, isBuffering = true) }
                 resolveAndPlay(
                     track = track,
                     mode = _state.value.playbackMode,
@@ -358,12 +405,14 @@ class PlayerController(
     }
 
     private fun applyPreferencesToEngine(prefs: PlayerPreferences) {
+        SkyWaveMediaEngine.setStereoBalance(if (prefs.bitPerfectEnabled) 0f else prefs.stereoBalance)
         audioEffects.apply(
             enabled = prefs.eqEnabled,
             bands15Db = prefs.eqBands15,
             bassBoostLevel = prefs.bassBoost,
             virtualizerLevel = prefs.virtualizer,
             loudnessBoostLevel = prefs.loudnessBoost,
+            trebleBoostLevel = prefs.trebleBoost,
             bitPerfect = prefs.bitPerfectEnabled
         )
         _exoPlayer.skipSilenceEnabled = prefs.skipSilence
@@ -393,8 +442,11 @@ class PlayerController(
         val initialMode = if (preferVideo) PlaybackMode.VIDEO else PlaybackMode.AUDIO
 
         fallbackAttemptIndex = 0
+        failedTrackRetryCount = 0
         forbiddenRetryUsedForTrackId = null
         cachedStreamResult = null
+        cancelBufferingWatchdog()
+        if (progressJob?.isActive != true) startProgressTicker()
         SkyWaveMediaEngine.ensureServiceStarted(context)
 
         _state.update {
@@ -509,14 +561,23 @@ class PlayerController(
         lyricsJob?.cancel()
         queueJob?.cancel()
         sleepJob?.cancel()
+        progressJob?.cancel()
+        cancelBufferingWatchdog()
         cachedStreamResult = null
         forbiddenRetryUsedForTrackId = null
         fallbackAttemptIndex = 0
+        failedTrackRetryCount = 0
+        runCatching { audioEffects.release() }
         runCatching {
+            _exoPlayer.setWakeMode(C.WAKE_MODE_NONE)
             _exoPlayer.playWhenReady = false
             _exoPlayer.pause()
             _exoPlayer.stop()
             _exoPlayer.clearMediaItems()
+        }
+        runCatching {
+            controllerFuture?.let { MediaController.releaseFuture(it) }
+            controllerFuture = null
         }
         OriginIslandManager.dismiss(context)
         _state.update {
@@ -525,6 +586,55 @@ class PlayerController(
                 playbackSpeed = it.playbackSpeed
             )
         }
+    }
+
+    private fun startBufferingWatchdog() {
+        bufferingWatchdogJob?.cancel()
+        val track = _state.value.currentTrack ?: return
+        if (StreamResolver.isLocalMediaUri(track.localPath, track.id)) return
+        bufferingWatchdogJob = scope.launch {
+            delay(15_000L)
+            if (!isActive) return@launch
+            val st = _state.value
+            if (st.currentTrack?.id == track.id && st.isBuffering && _exoPlayer.playWhenReady && !_exoPlayer.isPlaying) {
+                StreamDiagnosticsLog.record(
+                    trackId = track.id,
+                    trackTitle = track.title,
+                    stage = "BUF_TIMEOUT",
+                    source = st.activeStreamFormat?.sourceName ?: "ExoPlayer",
+                    detail = "Stalled >15s in BUFFERING — auto-rotating fallback",
+                    isSuccess = false
+                )
+                val fallbacks = StreamResolver.orderFallbackFormats(
+                    cachedStreamResult?.fallbackAudioStreams.orEmpty()
+                )
+                if (st.playbackMode == PlaybackMode.AUDIO && fallbackAttemptIndex + 1 < fallbacks.size) {
+                    fallbackAttemptIndex += 1
+                    val nextFmt = fallbacks[fallbackAttemptIndex]
+                    _state.update { it.copy(errorMessage = null, isBuffering = true) }
+                    startExoPlayer(
+                        track = track,
+                        url = nextFmt.url,
+                        format = nextFmt,
+                        pairedAudio = null,
+                        startPositionMs = _exoPlayer.currentPosition.coerceAtLeast(0L),
+                        sourceClient = nextFmt.sourceName,
+                        hasVideo = cachedStreamResult?.videoStream != null
+                    )
+                } else if (failedTrackRetryCount < 2) {
+                    failedTrackRetryCount += 1
+                    cachedStreamResult = null
+                    streamResolver.invalidate(track.id)
+                    _state.update { it.copy(errorMessage = null, isResolving = true, isBuffering = true) }
+                    resolveAndPlay(track, st.playbackMode, _exoPlayer.currentPosition.coerceAtLeast(0L), forceRefresh = true)
+                }
+            }
+        }
+    }
+
+    private fun cancelBufferingWatchdog() {
+        bufferingWatchdogJob?.cancel()
+        bufferingWatchdogJob = null
     }
 
     private fun resolveAndPlay(
@@ -536,35 +646,62 @@ class PlayerController(
     ) {
         resolveJob?.cancel()
         resolveJob = scope.launch {
-            // Check SAF local content URI directly
-            if (track.localPath?.startsWith("content://") == true && mode == PlaybackMode.AUDIO) {
+            // 1. COMPLETE LOCAL MEDIA BYPASS (content://, file://, /storage/, /data/, local_* — audio OR video!)
+            val rawLocal = track.localPath
+            if (StreamResolver.isLocalMediaUri(rawLocal, track.id) && !rawLocal.isNullOrBlank()) {
+                val playUri = when {
+                    rawLocal.startsWith("content://") || rawLocal.startsWith("file://") || rawLocal.startsWith("asset://") -> rawLocal
+                    else -> Uri.fromFile(File(rawLocal)).toString()
+                }
+                val isLocalVid = track.isVideo || rawLocal.endsWith(".mp4", true) || rawLocal.endsWith(".webm", true) || rawLocal.endsWith(".mkv", true)
                 val fmt = StreamFormat(
-                    url = track.localPath,
-                    mimeType = "audio/*",
+                    url = playUri,
+                    mimeType = if (isLocalVid) "video/*" else "audio/*",
                     bitrate = 320_000,
                     codec = track.subtitle.ifBlank { "LOCAL" },
-                    isVideo = false,
-                    sourceName = "Local Folder (SAF)"
+                    isVideo = isLocalVid,
+                    sourceName = "Local Storage"
                 )
-                startExoPlayer(track, fmt.url, fmt, null, startPositionMs, "Local Folder (SAF)", hasVideo = false, playWhenReady = preservePlayWhenReady)
+                startExoPlayer(
+                    track = track,
+                    url = fmt.url,
+                    format = fmt,
+                    pairedAudio = null,
+                    startPositionMs = startPositionMs,
+                    sourceClient = "Local Storage",
+                    hasVideo = isLocalVid,
+                    playWhenReady = preservePlayWhenReady,
+                    videoActive = isLocalVid && mode == PlaybackMode.VIDEO
+                )
                 return@launch
             }
 
-            // Check offline download first (Audio mode only)
+            // 2. Check offline downloaded library (Audio or Video!)
             val downloaded = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                track.localPath?.takeIf { File(it).exists() }
+                rawLocal?.takeIf { !it.startsWith("content://") && File(it).exists() }
                     ?: dao.getDownloadedById(track.id)?.localFilePath?.takeIf { File(it).exists() }
             }
-            if (downloaded != null && mode == PlaybackMode.AUDIO) {
+            if (downloaded != null && (mode == PlaybackMode.AUDIO || downloaded.endsWith(".mp4", true) || downloaded.endsWith(".webm", true))) {
+                val isLocalVid = downloaded.endsWith(".mp4", true) || downloaded.endsWith(".webm", true)
                 val fmt = StreamFormat(
                     url = Uri.fromFile(File(downloaded)).toString(),
-                    mimeType = "audio/mp4",
+                    mimeType = if (isLocalVid) "video/mp4" else "audio/mp4",
                     bitrate = 256_000,
                     codec = "OFFLINE",
-                    isVideo = false,
+                    isVideo = isLocalVid,
                     sourceName = "Offline Storage"
                 )
-                startExoPlayer(track, fmt.url, fmt, null, startPositionMs, "Offline Library", hasVideo = false, playWhenReady = preservePlayWhenReady)
+                startExoPlayer(
+                    track = track,
+                    url = fmt.url,
+                    format = fmt,
+                    pairedAudio = null,
+                    startPositionMs = startPositionMs,
+                    sourceClient = "Offline Library",
+                    hasVideo = isLocalVid,
+                    playWhenReady = preservePlayWhenReady,
+                    videoActive = isLocalVid && mode == PlaybackMode.VIDEO
+                )
                 return@launch
             }
 
@@ -1024,10 +1161,13 @@ class PlayerController(
     fun retryCurrent() {
         val st = _state.value
         val track = st.currentTrack ?: return
+        cancelBufferingWatchdog()
         cachedStreamResult = null
         streamResolver.invalidate(track.id)
         forbiddenRetryUsedForTrackId = null
         fallbackAttemptIndex = 0
+        failedTrackRetryCount = 0
+        _state.update { it.copy(errorMessage = null, isResolving = true, isBuffering = true) }
         resolveAndPlay(track, st.playbackMode, st.positionMs, forceRefresh = true)
     }
 

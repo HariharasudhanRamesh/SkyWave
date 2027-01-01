@@ -189,9 +189,55 @@ data class EqPreset(
 
 sealed class DownloadStatus {
     data object Idle : DownloadStatus()
+    data object Queued : DownloadStatus()
     data class Downloading(val progress: Float) : DownloadStatus()
+    data class Paused(val progress: Float) : DownloadStatus()
     data object Completed : DownloadStatus()
     data class Failed(val reason: String) : DownloadStatus()
+}
+
+enum class EqBandMode(val label: String, val indices: List<Int>) {
+    BAND_5("5-Band", listOf(2, 5, 8, 11, 13)),
+    BAND_10("10-Band", listOf(1, 2, 3, 5, 6, 8, 9, 11, 12, 14)),
+    BAND_15("15-Band", (0 until 15).toList())
+}
+
+object EqPresetCodec {
+    private fun esc(s: String): String = s.replace("\\", "\\\\").replace("|", "\\p").replace("\n", "\\n")
+    private fun unesc(s: String): String = s.replace("\\n", "\n").replace("\\p", "|").replace("\\\\", "\\")
+
+    fun encode(presets: List<EqPreset>): String =
+        presets.joinToString("\n") { p ->
+            val bands = List(15) { idx -> p.bands15.getOrElse(idx) { 0f }.coerceIn(-12f, 12f) }
+                .joinToString(",")
+            listOf(
+                esc(p.id),
+                esc(p.name),
+                esc(p.category),
+                p.bassBoost.coerceIn(0f, 1f).toString(),
+                p.virtualizer.coerceIn(0f, 1f).toString(),
+                bands
+            ).joinToString("|")
+        }
+
+    fun decode(raw: String): List<EqPreset> {
+        if (raw.isBlank()) return emptyList()
+        return raw.lineSequence()
+            .filter { it.isNotBlank() }
+            .mapNotNull { line ->
+                val parts = line.split("|")
+                if (parts.size < 6) return@mapNotNull null
+                val id = unesc(parts[0]).takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val name = unesc(parts[1]).takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val category = unesc(parts[2]).ifBlank { "Custom" }
+                val bass = parts[3].toFloatOrNull()?.coerceIn(0f, 1f) ?: 0f
+                val virt = parts[4].toFloatOrNull()?.coerceIn(0f, 1f) ?: 0f
+                val bTokens = parts[5].split(",")
+                val bands = List(15) { idx -> bTokens.getOrNull(idx)?.toFloatOrNull()?.coerceIn(-12f, 12f) ?: 0f }
+                EqPreset(id = id, name = name, category = category, bands15 = bands, bassBoost = bass, virtualizer = virt)
+            }
+            .toList()
+    }
 }
 
 enum class AudioQuality(val label: String, val targetBitrate: Int) {
@@ -422,9 +468,13 @@ data class PlayerPreferences(
     val hapticStrength: HapticStrength = HapticStrength.MEDIUM,
     // Equalizer & Amplification
     val eqEnabled: Boolean = false,
+    val eqBandMode: EqBandMode = EqBandMode.BAND_10,
     val activeEqPresetId: String = "flat",
     val eqBands15: List<Float> = List(15) { 0f },
+    val customEqPresetsJson: String = "",
     val bassBoost: Float = 0.15f,
+    val trebleBoost: Float = 0f,
+    val stereoBalance: Float = 0f,
     val virtualizer: Float = 0.25f,
     val loudnessBoost: Float = 0.25f,
     // Addons & Integrations

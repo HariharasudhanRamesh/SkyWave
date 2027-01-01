@@ -350,7 +350,7 @@ fun AmbientStudioScreen(
                                     .clickable { onSelectVideoWallpaper(wp.id) }
                             ) {
                                 AsyncImage(
-                                    model = "file:///android_asset/themes/${wp.fileName}.jpg",
+                                    model = "file:///android_asset/themes/${wp.fileName}.webp",
                                     contentDescription = wp.name,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()

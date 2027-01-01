@@ -122,6 +122,9 @@ fun LibraryScreen(
     sharedImportUrl: String? = null,
     onSharedImportUrlConsumed: () -> Unit = {},
     onCancelDownload: (String) -> Unit = {},
+    onPauseDownload: (String) -> Unit = {},
+    onResumeDownload: (TrackItem) -> Unit = {},
+    onRetryDownload: (TrackItem) -> Unit = {},
     onCancelAllDownloads: () -> Unit = {},
     onDeleteDownload: (DownloadedTrackEntity) -> Unit,
     onClearHistory: () -> Unit,
@@ -469,7 +472,14 @@ fun LibraryScreen(
                         }
                         items(activeDownloads.values.toList(), key = { "active_dl_${it.id}" }) { track ->
                             val st = downloadStatuses[track.id]
-                            val prog = (st as? DownloadStatus.Downloading)?.progress ?: 0.05f
+                            val isPaused = st is DownloadStatus.Paused
+                            val isQueued = st is DownloadStatus.Queued
+                            val isFailed = st is DownloadStatus.Failed
+                            val prog = when (st) {
+                                is DownloadStatus.Downloading -> st.progress
+                                is DownloadStatus.Paused -> st.progress
+                                else -> 0f
+                            }
                             LiquidGlassCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(18.dp),
@@ -510,30 +520,50 @@ fun LibraryScreen(
                                         }
                                         LinearProgressIndicator(
                                             progress = { prog.coerceIn(0f, 1f) },
-                                            color = glass.accentBright,
+                                            color = when {
+                                                isPaused -> Color(0xFFFBBF24)
+                                                isFailed -> Color(0xFFFB7185)
+                                                else -> glass.accentBright
+                                            },
                                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
                                         )
                                         Text(
-                                            text = "${(prog * 100).toInt().coerceIn(0, 100)}% • Tap Cancel to abort",
+                                            text = when (st) {
+                                                is DownloadStatus.Queued -> "Queued • Waiting for active slot"
+                                                is DownloadStatus.Paused -> "Paused at ${(prog * 100).toInt()}% • Tap Resume"
+                                                is DownloadStatus.Failed -> "Failed: ${st.reason.take(40)}"
+                                                else -> "${(prog * 100).toInt().coerceIn(0, 100)}% • Downloading..."
+                                            },
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    Spacer(Modifier.width(8.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    if (isPaused) {
+                                        TextButton(onClick = { onResumeDownload(track) }) {
+                                            Text("Resume", color = glass.accentBright, fontWeight = FontWeight.Bold)
+                                        }
+                                    } else if (isFailed) {
+                                        TextButton(onClick = { onRetryDownload(track) }) {
+                                            Text("Retry", color = glass.accentBright, fontWeight = FontWeight.Bold)
+                                        }
+                                    } else if (!isQueued) {
+                                        TextButton(onClick = { onPauseDownload(track.id) }) {
+                                            Text("Pause", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold)
+                                        }
+                                    }
                                     Surface(
                                         onClick = { onCancelDownload(track.id) },
                                         color = Color(0xFFFB7185).copy(alpha = 0.18f),
                                         shape = RoundedCornerShape(50),
                                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFB7185).copy(alpha = 0.48f))
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                        ) {
-                                            Icon(Icons.Filled.Close, contentDescription = "Cancel", tint = Color(0xFFFB7185), modifier = Modifier.size(14.dp))
-                                            Text("Cancel", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFFFECDD3))
-                                        }
+                                        Icon(
+                                            Icons.Filled.Close,
+                                            contentDescription = "Cancel",
+                                            tint = Color(0xFFFB7185),
+                                            modifier = Modifier.padding(7.dp).size(14.dp)
+                                        )
                                     }
                                 }
                             }

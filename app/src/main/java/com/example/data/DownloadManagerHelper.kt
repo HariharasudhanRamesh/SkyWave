@@ -49,6 +49,15 @@ import java.util.concurrent.TimeUnit
  *   4. Direct JioSaavn 320 kbps AAC CDN fallback (immune to YouTube 403!)
  * - Clean instant cancellation (aborts active OkHttp Call + cleans .part files).
  */
+data class DownloadStorageInfo(
+    val totalBytes: Long,
+    val audioBytes: Long,
+    val videoBytes: Long,
+    val lyricsBytes: Long,
+    val partialTempBytes: Long,
+    val fileCount: Int
+)
+
 class DownloadManagerHelper(
     private val context: Context,
     private val innerTubeClient: InnerTubeClient,
@@ -58,6 +67,9 @@ class DownloadManagerHelper(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val activeJobs = ConcurrentHashMap<String, Job>()
     private val activeCalls = ConcurrentHashMap<String, Call>()
+    private val pausedIds = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    private val pendingQueue = java.util.concurrent.ConcurrentLinkedQueue<() -> Unit>()
+    private val maxConcurrentDownloads = 2
 
     private val downloadClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -94,8 +106,14 @@ class DownloadManagerHelper(
             return
         }
         if (activeJobs.containsKey(track.id)) return
-        updateStatus(track.id, DownloadStatus.Downloading(0.03f))
+        pausedIds.remove(track.id)
         _activeTracks.update { it + (track.id to track.copy(isVideo = downloadVideo)) }
+        if (activeJobs.size >= maxConcurrentDownloads) {
+            updateStatus(track.id, DownloadStatus.Queued)
+            pendingQueue.add { downloadTrack(track, audioQuality, saveLyrics, downloadVideo, videoQuality) }
+            return
+        }
+        updateStatus(track.id, DownloadStatus.Downloading(0.03f))
         SkyWaveNotificationHelper.notifyDownloadProgress(context, track, 3, downloadVideo)
 
         var tempFile: File? = null
@@ -189,7 +207,8 @@ class DownloadManagerHelper(
                     val targetFile = File(downloadsDir, "${track.id}.$ext")
                     val partFile = File(downloadsDir, "${track.id}.$ext.part")
                     tempFile = partFile
-                    runCatching { if (partFile.exists()) partFile.delete() }
+                    // Preserve partial bytes ONLY on first candidate (resume of same stream), delete stale .part on fallback switch
+                    if (idx > 0) runCatching { if (partFile.exists()) partFile.delete() }
 
                     StreamDiagnosticsLog.record(
                         trackId = track.id,
@@ -314,9 +333,15 @@ class DownloadManagerHelper(
                     ).show()
                 }
             } catch (_: CancellationException) {
-                runCatching { tempFile?.delete() }
-                cleanupPartialFiles(track.id)
-                updateStatus(track.id, DownloadStatus.Idle)
+                if (pausedIds.contains(track.id)) {
+                    // Preserve partial .part bytes for seamless HTTP Range Resume
+                    val prev = (_statusMap.value[track.id] as? DownloadStatus.Downloading)?.progress ?: 0f
+                    updateStatus(track.id, DownloadStatus.Paused(prev))
+                } else {
+                    runCatching { tempFile?.delete() }
+                    cleanupPartialFiles(track.id)
+                    updateStatus(track.id, DownloadStatus.Idle)
+                }
             } catch (e: Exception) {
                 runCatching { tempFile?.delete() }
                 cleanupPartialFiles(track.id)
@@ -337,7 +362,10 @@ class DownloadManagerHelper(
             } finally {
                 activeCalls.remove(track.id)
                 activeJobs.remove(track.id)
-                _activeTracks.update { it - track.id }
+                if (!pausedIds.contains(track.id)) {
+                    _activeTracks.update { it - track.id }
+                }
+                drainQueue()
             }
         }
         activeJobs[track.id] = job
@@ -361,11 +389,13 @@ class DownloadManagerHelper(
         }
 
         val chunkBytes = 1024L * 1024L // 1 MB chunks
-        var offset = 0L
+        var existingBytes = if (partFile.exists() && partFile.length() > 0L) partFile.length() else 0L
+        var offset = existingBytes
         var totalLength = stream.contentLength.takeIf { it > 0L } ?: -1L
         var lastEmit = 0L
 
-        FileOutputStream(partFile).use { output ->
+        var output = FileOutputStream(partFile, existingBytes > 0L)
+        try {
             while (true) {
                 if (activeJobs[track.id]?.isCancelled == true) throw CancellationException("Download cancelled")
                 val endByte = if (totalLength > 0L) {
@@ -447,6 +477,13 @@ class DownloadManagerHelper(
 
                     if (code == 200) {
                         serverSentFullBody = true
+                        if (existingBytes > 0L) {
+                            // Server ignored Range header during resume -> restart cleanly to prevent corrupt concatenation!
+                            output.close()
+                            output = FileOutputStream(partFile, false)
+                            existingBytes = 0L
+                            offset = 0L
+                        }
                         val cl = resp.body?.contentLength() ?: -1L
                         if (cl > 0L) totalLength = cl
                     } else if (code == 206) {
@@ -482,6 +519,8 @@ class DownloadManagerHelper(
                 if (readThisChunk == 0L) break
                 if (totalLength > 0L && offset >= totalLength) break
             }
+        } finally {
+            runCatching { output.close() }
         }
         offset
     }
@@ -496,7 +535,84 @@ class DownloadManagerHelper(
         }
     }
 
+    fun pauseDownload(trackId: String) {
+        if (!activeJobs.containsKey(trackId)) return
+        pausedIds.add(trackId)
+        val prev = (_statusMap.value[trackId] as? DownloadStatus.Downloading)?.progress ?: 0f
+        updateStatus(trackId, DownloadStatus.Paused(prev))
+        activeCalls.remove(trackId)?.cancel()
+        activeJobs.remove(trackId)?.cancel()
+        Toast.makeText(context, "Download paused", Toast.LENGTH_SHORT).show()
+    }
+
+    fun resumeDownload(
+        track: TrackItem,
+        audioQuality: AudioQuality = AudioQuality.HIGH,
+        saveLyrics: Boolean = true,
+        videoQuality: VideoQuality = VideoQuality.HD
+    ) {
+        pausedIds.remove(track.id)
+        downloadTrack(track, audioQuality, saveLyrics, downloadVideo = track.isVideo, videoQuality = videoQuality)
+    }
+
+    fun retryFailed(
+        track: TrackItem,
+        audioQuality: AudioQuality = AudioQuality.HIGH,
+        saveLyrics: Boolean = true,
+        videoQuality: VideoQuality = VideoQuality.HD
+    ) {
+        cleanupPartialFiles(track.id)
+        updateStatus(track.id, DownloadStatus.Idle)
+        downloadTrack(track, audioQuality, saveLyrics, downloadVideo = track.isVideo, videoQuality = videoQuality)
+    }
+
+    private fun drainQueue() {
+        while (activeJobs.size < maxConcurrentDownloads) {
+            val next = pendingQueue.poll() ?: break
+            next()
+        }
+    }
+
+    fun computeStorageInfo(): DownloadStorageInfo {
+        var audioBytes = 0L
+        var videoBytes = 0L
+        var tempBytes = 0L
+        var count = 0
+        downloadsDir.listFiles()?.forEach { f ->
+            val len = f.length()
+            when {
+                f.name.endsWith(".part") -> tempBytes += len
+                f.name.endsWith(".mp4") -> { videoBytes += len; count++ }
+                else -> { audioBytes += len; count++ }
+            }
+        }
+        var lyricsBytes = 0L
+        lyricsDir.listFiles()?.forEach { lyricsBytes += it.length() }
+        return DownloadStorageInfo(
+            totalBytes = audioBytes + videoBytes + lyricsBytes + tempBytes,
+            audioBytes = audioBytes,
+            videoBytes = videoBytes,
+            lyricsBytes = lyricsBytes,
+            partialTempBytes = tempBytes,
+            fileCount = count
+        )
+    }
+
+    fun cleanupOrphanPartFiles(): Int {
+        var removed = 0
+        downloadsDir.listFiles()?.forEach { f ->
+            if (f.name.endsWith(".part")) {
+                val id = f.name.substringBefore('.')
+                if (!activeJobs.containsKey(id) && !pausedIds.contains(id)) {
+                    if (runCatching { f.delete() }.getOrDefault(false)) removed++
+                }
+            }
+        }
+        return removed
+    }
+
     fun cancelDownload(trackId: String) {
+        pausedIds.remove(trackId)
         val cancelledTitle = _activeTracks.value[trackId]?.title
         activeCalls.remove(trackId)?.cancel()
         activeJobs.remove(trackId)?.cancel()
@@ -508,6 +624,8 @@ class DownloadManagerHelper(
     }
 
     fun cancelAllActive() {
+        pendingQueue.clear()
+        pausedIds.clear()
         val ids = (activeJobs.keys + activeCalls.keys).toSet()
         ids.forEach { id ->
             activeCalls.remove(id)?.cancel()

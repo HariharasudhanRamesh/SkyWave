@@ -590,6 +590,9 @@ fun SkyWaveAppRoot(
                                 sharedImportUrl = sharedPlaylistUrl,
                                 onSharedImportUrlConsumed = onSharedPlaylistUrlConsumed,
                                 onCancelDownload = { viewModel.cancelDownload(it) },
+                                onPauseDownload = { viewModel.pauseDownload(it) },
+                                onResumeDownload = { viewModel.resumeDownload(it) },
+                                onRetryDownload = { viewModel.retryFailedDownload(it) },
                                 onCancelAllDownloads = { viewModel.cancelAllActiveDownloads() },
                                 onDeleteDownload = { viewModel.deleteDownload(it) },
                                 onClearHistory = { viewModel.clearHistory() },
@@ -859,15 +862,22 @@ fun SkyWaveAppRoot(
                     .padding(top = 12.dp)
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
             ) {
+                val audioCapabilities by viewModel.playerController.audioCapabilities.collectAsStateWithLifecycle()
                 EqualizerScreen(
                     prefs = prefs,
                     activeStream = playerState.activeStreamFormat,
                     sourceClient = playerState.streamSourceClient,
+                    capabilities = audioCapabilities,
                     onBack = { showEqualizer = false },
                     onToggleEq = { viewModel.setEqEnabled(it) },
+                    onBandModeChange = { viewModel.setEqBandMode(it) },
                     onSelectPreset = { viewModel.applyEqPreset(it) },
+                    onSaveCustomPreset = { viewModel.saveCustomEqPreset(it) },
+                    onDeleteCustomPreset = { viewModel.deleteCustomEqPreset(it) },
                     onBandChange = { idx, db -> viewModel.setEqBand(idx, db) },
                     onBassChange = { viewModel.setBassBoost(it) },
+                    onTrebleChange = { viewModel.setTrebleBoost(it) },
+                    onStereoBalanceChange = { viewModel.setStereoBalance(it) },
                     onVirtualizerChange = { viewModel.setVirtualizer(it) },
                     onLoudnessBoostChange = { viewModel.setLoudnessBoost(it) },
                     onCrossfadeChange = { viewModel.setCrossfadeSeconds(it) },

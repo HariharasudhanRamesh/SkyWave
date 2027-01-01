@@ -89,6 +89,11 @@ object SkyWaveMediaEngine {
     private var activeService: SkyWavePlaybackService? = null
     private var sharedPlayer: ExoPlayer? = null
     private var currentBufferPreset: BufferPreset = BufferPreset.NORMAL
+    private val stereoBalanceProcessor = StereoBalanceAudioProcessor()
+
+    fun setStereoBalance(balance: Float) {
+        stereoBalanceProcessor.setBalance(balance)
+    }
 
     fun registerService(service: SkyWavePlaybackService?) {
         activeService = service
@@ -139,7 +144,14 @@ object SkyWaveMediaEngine {
                         }.getOrNull()
                         if (!origin.isNullOrBlank()) reqBuilder.header("Origin", origin)
                     }
-                    chain.proceed(reqBuilder.build())
+                    val built = reqBuilder.build()
+                    var resp = chain.proceed(built)
+                    // Retry once on transient gateway/timeout codes (NEVER on 403/404/416 so ExoPlayer rotates fast!)
+                    if (resp.code in setOf(502, 503, 504)) {
+                        resp.close()
+                        resp = chain.proceed(built)
+                    }
+                    resp
                 }
                 .build()
                 .also { cachedHttpClient = it }
@@ -222,7 +234,21 @@ object SkyWaveMediaEngine {
             )
             .build()
 
-        return ExoPlayer.Builder(context)
+        val renderersFactory = object : androidx.media3.exoplayer.DefaultRenderersFactory(context) {
+            override fun buildAudioSink(
+                ctx: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean
+            ): androidx.media3.exoplayer.audio.AudioSink {
+                return androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(ctx)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(stereoBalanceProcessor))
+                    .build()
+            }
+        }
+
+        return ExoPlayer.Builder(context, renderersFactory)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setAudioAttributes(audioAttrs, true)
             .setLoadControl(loadControl)
@@ -532,14 +558,14 @@ class SkyWavePlaybackService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Always stop all audio/video playback and dismiss the notification immediately
-        // when the user swipes SkyWave away from Recent Apps.
+        // FULL CLEANUP when the user swipes SkyWave away from Recent Apps / Taskbar.
         // Note: pressing Home or locking the screen does NOT invoke onTaskRemoved,
-        // so normal background playback continues uninterrupted.
+        // so normal background audio/video playback continues uninterrupted.
         if (isStoppingForTaskRemoval) return
         isStoppingForTaskRemoval = true
         runCatching {
             val player = mediaSession?.player
+            (player as? androidx.media3.exoplayer.ExoPlayer)?.setWakeMode(C.WAKE_MODE_NONE)
             player?.playWhenReady = false
             player?.pause()
             player?.stop()
@@ -547,24 +573,49 @@ class SkyWavePlaybackService : MediaSessionService() {
         }
         runCatching { com.example.playback.AmbientSoundscapeEngine.stopAll() }
         runCatching { SkyWaveMediaEngine.onStopCloseRequested?.invoke() }
+        runCatching { abandonAudioFocusSafely() }
         runCatching { OriginIslandManager.dismiss(this) }
         runCatching { com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(this) }
+        runCatching {
+            mediaSession?.run {
+                player.removeListener(servicePlayerListener)
+                release()
+                mediaSession = null
+            }
+        }
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         runCatching {
             val nm = getSystemService(NotificationManager::class.java)
             nm?.cancel(NOTIFICATION_ID)
+            nm?.cancelAll()
         }
+        runCatching { SkyWaveMediaEngine.registerService(null) }
         runCatching { stopSelf() }
         super.onTaskRemoved(rootIntent)
+    }
+
+    private fun abandonAudioFocusSafely() {
+        val am = getSystemService(android.media.AudioManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+                .build()
+            am.abandonAudioFocusRequest(req)
+        } else {
+            @Suppress("DEPRECATION")
+            am.abandonAudioFocus(null)
+        }
     }
 
     fun stopForegroundAndSelf() {
         runCatching {
             val player = mediaSession?.player
+            (player as? androidx.media3.exoplayer.ExoPlayer)?.setWakeMode(C.WAKE_MODE_NONE)
             player?.playWhenReady = false
             player?.pause()
             player?.stop()
             player?.clearMediaItems()
+            com.example.playback.AmbientSoundscapeEngine.stopAll()
+            abandonAudioFocusSafely()
             OriginIslandManager.dismiss(this)
             com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(this)
             stopForeground(STOP_FOREGROUND_REMOVE)

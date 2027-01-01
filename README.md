@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.2.1) — Instant Swipe-Stop Fix, 2x Smoother Speed, 10 Widgets &amp; Crystal Liquid Glass" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.3.0) — Ultimate 2027 Edition, Bulletproof Streaming, Full Cleanup &amp; R8 41.4 MB" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.2.1 • Swipe-Stop Fix + Speed)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.2.1/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.3.0 • 41.4 MB R8 Ultimate)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.3.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -56,13 +56,16 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.2.1` — Instant Swipe-Away Stop Fix & 2x Smoother Speed!**
+## 🚀 **What's New in SkyWave `v4.3.0` — Android Ultimate 2027 Edition!**
 
 | Fix / Upgrade | Details |
 |---|---|
-| **🛑 Instant Stop on Swipe from Recent Apps** | Set `android:stopWithTask="true"` on `SkyWavePlaybackService` and updated `onTaskRemoved()` to **always** pause/stop/clear ExoPlayer, stop `AmbientSoundscapeEngine`, reset `PlayerController` state cleanly, dismiss Origin Island, call `stopForeground(STOP_FOREGROUND_REMOVE)` + `NotificationManager.cancel(NOTIFICATION_ID)` and `stopSelf()`. Pressing **Home** or **locking the screen** keeps normal background playback running! |
-| **⚡ 2x Smoother Performance & Lag Fixes** | Throttled `startProgressTicker()` from `200ms` → **`400ms`** with change-only updates (halving root Compose recompositions), lowered `HorizontalPager` `beyondViewportPageCount` from `2` → **`1`**, deduplicated `PersonalizationEngine.persistSnapshot()`, and moved 10-widget broadcasts off the main thread onto `Dispatchers.IO`. |
-| **🧩 All `v4.2.0` Features Included** | **10 real Android Home Screen widgets**, 2nd Quick Settings Tile (`SkyWave Ambient`), **Per-User Personalization Engine**, balanced **Small / Medium / Large UI hierarchy**, 14 offline soundscapes, 12 HD looping video wallpapers & Command Palette. |
+| **🎵 Bulletproof Streaming & Multi-Codec Fallback** | Ordered automatic fallback (**OPUS/WebM → AAC/M4A High → AAC/M4A Medium → Progressive**), **15s endless-buffering watchdog**, automatic fresh URL re-fetch on HTTP `403`/`404`/`410`/`416`/timeout/decoder errors, transient `502`/`503`/`504` OkHttp retry, instant error clearing on recovery, and **100% local media bypass** (`content://`, `file://`, `/storage/`, `local_*`). |
+| **🛑 Complete Background Cleanup on Swipe-Away** | `android:stopWithTask="true"` + full `onTaskRemoved()` teardown stops & clears **ExoPlayer**, releases **wake locks**, stops **Ambient Studio + sleep timer**, abandons **AudioFocus**, releases **`MediaSession` / `MediaController`**, cancels **all notifications (`cancelAll()`)**, cancels active coroutines, and calls `stopSelf()`. Pressing **Home** or **locking the screen** keeps normal playback running! |
+| **🎚️ Hardware Pro EQ, Balance & Treble** | Real device capability detection (`AudioEffectsCapabilities`), zero-allocation PCM **Stereo L/R Balance** (`StereoBalanceAudioProcessor`), **Treble Shelf (`-6..+6 dB`)**, **5 / 10 / 15-Band switcher**, and **Save/Load/Delete Custom EQ Presets**. |
+| **⬇️ Downloads Queue, Pause/Resume & Storage** | True HTTP `Range` **Pause / Resume** (safe `200 OK` restart), bounded **queue (`maxConcurrent = 2`)**, **Retry Failed**, and `DownloadStorageInfo` orphan `.part` cleanup. |
+| **🔒 AES-256-GCM Security & Supabase RLS Fix** | Android Keystore **AES-256-GCM** encrypted Supabase tokens (`SecureTokenStorage`), fixed **`playlist_activity` RLS tautology leak**, `24` optimized `(select auth.uid())` policies, `25` new FK indexes & Android Auto descriptor (`automotive_app_desc.xml`). |
+| **⚡ R8 Shrunk to `41.4 MiB` (−24.8%)** | Enabled **R8 + `shrinkResources`** and **WebP theme compression (−73.9%)** — slashing `classes*.dex` from `59.01 MB` → **`10.38 MB` (−82.4%)** with zero feature loss! |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 

@@ -167,6 +167,10 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_eq_timer_info" />
         </receiver>
 
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -97,7 +97,7 @@ class SupabaseClient(
                 .header("Cache-Control", "no-cache")
                 .get()
                 .build()
-            okHttpClient.newCall(req).execute().use { resp ->
+            executeWithRetry(req).use { resp ->
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
                 val arr = JSONArray(resp.body?.string().orEmpty())
                 val valueObj = arr.optJSONObject(0)?.optJSONObject("value") ?: return@use false
@@ -114,7 +114,7 @@ class SupabaseClient(
         if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
         runCatching {
             val req = baseRequest("$baseUrl/rest/v1/genres?select=id&limit=1").get().build()
-            okHttpClient.newCall(req).execute().use { resp ->
+            executeWithRetry(req).use { resp ->
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
                 true
             }
@@ -135,7 +135,7 @@ class SupabaseClient(
                 .header("Pragma", "no-cache")
                 .get()
                 .build()
-            okHttpClient.newCall(req).execute().use { resp ->
+            executeWithRetry(req).use { resp ->
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
                 val body = resp.body?.string().orEmpty()
                 val arr = JSONArray(body)
@@ -224,7 +224,7 @@ class SupabaseClient(
         runCatching {
             val url = "$baseUrl/rest/v1/genres?select=name,slug,accent_color&order=sort_order.asc"
             val req = baseRequest(url).get().build()
-            okHttpClient.newCall(req).execute().use { resp ->
+            executeWithRetry(req).use { resp ->
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
                 val body = resp.body?.string().orEmpty()
                 val arr = JSONArray(body)
@@ -305,6 +305,13 @@ class SupabaseClient(
     companion object {
         const val DEFAULT_AUTH_REDIRECT_URL = "https://hariharasudhanramesh.github.io/SkyWave/auth-callback.html"
         const val APP_DEEP_LINK_REDIRECT = "skywave://auth-callback"
+
+        fun isValidEmail(email: String): Boolean {
+            val clean = email.trim()
+            if (clean.length < 5 || clean.length > 254 || !clean.contains("@")) return false
+            val parts = clean.split("@")
+            return parts.size == 2 && parts[0].isNotBlank() && parts[1].contains(".") && !parts[1].startsWith(".") && !parts[1].endsWith(".")
+        }
     }
 
     /**
@@ -363,6 +370,30 @@ class SupabaseClient(
                 Unit
             }
         }
+    }
+
+    private fun executeWithRetry(req: Request, maxAttempts: Int = 3): okhttp3.Response {
+        var attempt = 0
+        var lastError: Throwable? = null
+        while (attempt < maxAttempts) {
+            attempt++
+            try {
+                val resp = okHttpClient.newCall(req).execute()
+                if (resp.code == 429 || resp.code in 500..599) {
+                    if (attempt < maxAttempts) {
+                        resp.close()
+                        Thread.sleep(250L * attempt)
+                        continue
+                    }
+                }
+                return resp
+            } catch (e: java.io.IOException) {
+                lastError = e
+                if (attempt >= maxAttempts) throw e
+                Thread.sleep(250L * attempt)
+            }
+        }
+        throw lastError ?: IllegalStateException("Supabase request failed")
     }
 
     private fun baseRequest(url: String, bearerToken: String? = null): Request.Builder {

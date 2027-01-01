@@ -194,6 +194,8 @@ object AmbientSoundscapeEngine {
     }
 
     fun stopAll() {
+        sleepJob?.cancel()
+        sleepJob = null
         val copy = players.values.toList()
         players.clear()
         copy.forEach { mp ->
@@ -202,6 +204,13 @@ object AmbientSoundscapeEngine {
                 mp.release()
             }
         }
-        _state.update { it.copy(activeVolumes = emptyMap(), activePresetId = null) }
+        _state.update {
+            it.copy(
+                activeVolumes = emptyMap(),
+                activePresetId = null,
+                sleepTimerMinutes = null,
+                sleepRemainingSec = null
+            )
+        }
     }
 }

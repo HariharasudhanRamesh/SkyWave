@@ -1,0 +1,143 @@
+package com.example
+
+import com.example.data.remote.SupabaseClient
+import com.example.model.EqBandMode
+import com.example.model.EqPreset
+import com.example.model.EqPresetCodec
+import com.example.model.SearchFilter
+import com.example.model.StreamFormat
+import com.example.model.formatDuration
+import com.example.model.upgradeThumbnailUrl
+import com.example.playback.AudioEffectsController
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Real JVM unit tests verifying SkyWave v4.3.0 Ultimate 2027 audio DSP math,
+ * EQ preset serialization, band modes, URL normalization, formatting & input validation.
+ */
+class SkyWaveCoreTest {
+
+    @Test
+    fun stereoBalanceGains_centerLeftRight() {
+        val (cl, cr) = AudioEffectsController.computeStereoGains(0f)
+        assertEquals(1f, cl, 0.0001f)
+        assertEquals(1f, cr, 0.0001f)
+
+        val (ll, lr) = AudioEffectsController.computeStereoGains(-1f)
+        assertEquals(1f, ll, 0.0001f)
+        assertEquals(0f, lr, 0.0001f)
+
+        val (rl, rr) = AudioEffectsController.computeStereoGains(1f)
+        assertEquals(0f, rl, 0.0001f)
+        assertEquals(1f, rr, 0.0001f)
+
+        val (hl, hr) = AudioEffectsController.computeStereoGains(0.5f)
+        assertEquals(0.5f, hl, 0.0001f)
+        assertEquals(1f, hr, 0.0001f)
+    }
+
+    @Test
+    fun trebleShelfOffset_appliesOnlyToHighBands() {
+        assertEquals(0f, AudioEffectsController.effectiveTrebleOffsetDb(60f, 1f), 0.001f)
+        assertEquals(0f, AudioEffectsController.effectiveTrebleOffsetDb(1000f, 1f), 0.001f)
+        assertTrue(AudioEffectsController.effectiveTrebleOffsetDb(4000f, 1f) > 3f)
+        assertEquals(6f, AudioEffectsController.effectiveTrebleOffsetDb(12000f, 1f), 0.001f)
+        assertEquals(-6f, AudioEffectsController.effectiveTrebleOffsetDb(12000f, -1f), 0.001f)
+    }
+
+    @Test
+    fun interpolateDbForFreq_mapsLogClosestBand() {
+        val bands = List(15) { it.toFloat() - 7f } // -7 .. +7
+        assertEquals(-7f, AudioEffectsController.interpolateDbForFreq(25f, bands), 0.001f)
+        assertEquals(1f, AudioEffectsController.interpolateDbForFreq(1000f, bands), 0.001f)
+        assertEquals(7f, AudioEffectsController.interpolateDbForFreq(16000f, bands), 0.001f)
+    }
+
+    @Test
+    fun eqBandModes_exposeExactExpectedCounts() {
+        assertEquals(5, EqBandMode.BAND_5.indices.size)
+        assertEquals(10, EqBandMode.BAND_10.indices.size)
+        assertEquals(15, EqBandMode.BAND_15.indices.size)
+        EqBandMode.entries.forEach { mode ->
+            assertTrue(mode.indices.all { it in 0 until 15 })
+        }
+    }
+
+    @Test
+    fun eqPresetCodec_roundTripsCustomPresets() {
+        val sample = listOf(
+            EqPreset("c1", "Warm Night", "Custom", List(15) { (it % 4).toFloat() }, 0.4f, 0.2f),
+            EqPreset("c2", "Studio Vocal", "Custom", List(15) { -1f }, 0.1f, 0.5f)
+        )
+        val encoded = EqPresetCodec.encode(sample)
+        val decoded = EqPresetCodec.decode(encoded)
+        assertEquals(2, decoded.size)
+        assertEquals("Warm Night", decoded[0].name)
+        assertEquals(15, decoded[0].bands15.size)
+        assertEquals(0.4f, decoded[0].bassBoost, 0.001f)
+        assertEquals("Studio Vocal", decoded[1].name)
+        assertEquals(0.5f, decoded[1].virtualizer, 0.001f)
+    }
+
+    @Test
+    fun supabaseEmailValidation_rejectsMalformed() {
+        assertTrue(SupabaseClient.isValidEmail("hari@skywave.app"))
+        assertFalse(SupabaseClient.isValidEmail("not-an-email"))
+        assertFalse(SupabaseClient.isValidEmail("a@b"))
+        assertFalse(SupabaseClient.isValidEmail("@skywave.app"))
+        assertFalse(SupabaseClient.isValidEmail("hari@skywave."))
+    }
+
+    @Test
+    fun upgradeThumbnailUrl_enforcesHttpsAndHighRes() {
+        val upgraded = upgradeThumbnailUrl("http://lh3.googleusercontent.com/abc=w60-h60-l90-rj")
+        assertTrue(upgraded.startsWith("https://"))
+        assertTrue(upgraded.contains("w544-h544"))
+    }
+
+    @Test
+    fun formatDuration_formatsMinutesAndHours() {
+        assertEquals("0:00", formatDuration(0))
+        assertEquals("3:05", formatDuration(185))
+        assertEquals("1:02:09", formatDuration(3729))
+    }
+
+    @Test
+    fun streamFormatQualityBadge_reportsCodecAndBitrate() {
+        val audio = StreamFormat(url = "https://example.com/a.m4a", mimeType = "audio/mp4", bitrate = 320_000, codec = "aac")
+        assertEquals("AAC • 320 kbps", audio.qualityBadge)
+        val video = StreamFormat(url = "https://example.com/v.mp4", mimeType = "video/mp4", bitrate = 1_500_000, qualityLabel = "720p", codec = "avc1", isVideo = true)
+        assertEquals("720p • AVC1", video.qualityBadge)
+    }
+
+    @Test
+    fun searchFilter_containsAllCoreDiscoveryTabs() {
+        val labels = SearchFilter.entries.map { it.label }
+        assertTrue(labels.containsAll(listOf("All", "Songs", "Videos", "Live", "Podcasts", "Artists", "Albums", "Playlists", "Local")))
+    }
+
+    @Test
+    fun streamResolver_localBypassDetectsAllLocalSchemes() {
+        assertTrue(com.example.data.remote.StreamResolver.isLocalMediaUri("content://media/external/audio/12"))
+        assertTrue(com.example.data.remote.StreamResolver.isLocalMediaUri("file:///storage/emulated/0/Music/song.mp3"))
+        assertTrue(com.example.data.remote.StreamResolver.isLocalMediaUri("/storage/emulated/0/Music/song.m4a"))
+        assertTrue(com.example.data.remote.StreamResolver.isLocalMediaUri(null, "local_42"))
+        assertFalse(com.example.data.remote.StreamResolver.isLocalMediaUri("https://youtube.com/watch?v=abc", "abc"))
+    }
+
+    @Test
+    fun streamResolver_ordersFallbackFormatsCorrectly() {
+        val aacMed = StreamFormat("https://e/aac128", "audio/mp4", 128_000, codec = "mp4a")
+        val aacHigh = StreamFormat("https://e/aac256", "audio/mp4", 256_000, codec = "aac")
+        val opus = StreamFormat("https://e/opus", "audio/webm", 160_000, codec = "opus")
+        val hls = StreamFormat("https://e/stream.m3u8", "application/x-mpegURL", 192_000, codec = "hls")
+        val ordered = com.example.data.remote.StreamResolver.orderFallbackFormats(listOf(hls, aacMed, aacHigh, opus))
+        assertEquals("https://e/opus", ordered[0].url)
+        assertEquals("https://e/aac256", ordered[1].url)
+        assertEquals("https://e/aac128", ordered[2].url)
+        assertEquals("https://e/stream.m3u8", ordered[3].url)
+    }
+}

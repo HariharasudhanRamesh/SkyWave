@@ -689,6 +689,20 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     }
 
     fun cancelDownload(trackId: String) = downloader.cancelDownload(trackId)
+    fun pauseDownload(trackId: String) = downloader.pauseDownload(trackId)
+    fun resumeDownload(track: TrackItem) = downloader.resumeDownload(
+        track = track,
+        audioQuality = preferences.value.audioQuality,
+        saveLyrics = preferences.value.autoSaveLyrics,
+        videoQuality = preferences.value.videoQuality
+    )
+    fun retryFailedDownload(track: TrackItem) = downloader.retryFailed(
+        track = track,
+        audioQuality = preferences.value.audioQuality,
+        saveLyrics = preferences.value.autoSaveLyrics,
+        videoQuality = preferences.value.videoQuality
+    )
+    fun cleanupDownloadCache(): Int = downloader.cleanupOrphanPartFiles()
     fun cancelAllActiveDownloads() = downloader.cancelAllActive()
     fun deleteDownloadById(trackId: String) {
         downloads.value.firstOrNull { it.id == trackId }?.let { downloader.deleteDownload(it) }
@@ -922,9 +936,17 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     fun setHapticStrength(s: HapticStrength) = viewModelScope.launch { prefsRepo.setHapticStrength(s) }
 
     fun setEqEnabled(e: Boolean) = viewModelScope.launch { prefsRepo.setEqEnabled(e) }
+    fun setEqBandMode(mode: com.example.model.EqBandMode) = viewModelScope.launch { prefsRepo.setEqBandMode(mode) }
     fun applyEqPreset(preset: EqPreset) = viewModelScope.launch { prefsRepo.applyEqPreset(preset) }
+    fun saveCustomEqPreset(name: String) = viewModelScope.launch {
+        val p = preferences.value
+        prefsRepo.saveCustomEqPreset(name, p.eqBands15, p.bassBoost, p.virtualizer)
+    }
+    fun deleteCustomEqPreset(id: String) = viewModelScope.launch { prefsRepo.deleteCustomEqPreset(id) }
     fun setEqBand(idx: Int, db: Float) = viewModelScope.launch { prefsRepo.setEqBand(idx, db, preferences.value.eqBands15) }
     fun setBassBoost(v: Float) = viewModelScope.launch { prefsRepo.setBassBoost(v) }
+    fun setTrebleBoost(v: Float) = viewModelScope.launch { prefsRepo.setTrebleBoost(v) }
+    fun setStereoBalance(v: Float) = viewModelScope.launch { prefsRepo.setStereoBalance(v) }
     fun setVirtualizer(v: Float) = viewModelScope.launch { prefsRepo.setVirtualizer(v) }
     fun setLoudnessBoost(v: Float) = viewModelScope.launch { prefsRepo.setLoudnessBoost(v) }
 
