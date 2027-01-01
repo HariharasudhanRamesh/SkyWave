@@ -10,6 +10,7 @@ import com.example.model.AudioQuality
 import com.example.model.DownloadStatus
 import com.example.model.TrackItem
 import com.example.model.VideoQuality
+import com.example.ui.components.SkyWaveNotificationHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +66,7 @@ class DownloadManagerHelper(
         if (activeJobs.containsKey(track.id)) return
         updateStatus(track.id, DownloadStatus.Downloading(0.03f))
         _activeTracks.update { it + (track.id to track.copy(isVideo = downloadVideo)) }
+        SkyWaveNotificationHelper.notifyDownloadProgress(context, track, 3, downloadVideo)
 
         var tempFile: File? = null
         val job = scope.launch {
@@ -125,6 +127,7 @@ class DownloadManagerHelper(
                                     lastEmit = now
                                     val p = (readTotal.toFloat() / total.toFloat()).coerceIn(0.03f, 0.96f)
                                     updateStatus(track.id, DownloadStatus.Downloading(p))
+                                    SkyWaveNotificationHelper.notifyDownloadProgress(context, track, (p * 100).toInt(), isSavedAsVideo)
                                 }
                             }
                         }
@@ -176,6 +179,7 @@ class DownloadManagerHelper(
                     )
                 )
                 updateStatus(track.id, DownloadStatus.Completed)
+                SkyWaveNotificationHelper.notifyDownloadCompleted(context, track, isSavedAsVideo)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
                         context,
@@ -194,6 +198,7 @@ class DownloadManagerHelper(
                     updateStatus(track.id, DownloadStatus.Idle)
                 } else {
                     updateStatus(track.id, DownloadStatus.Failed(e.message ?: "Download failed"))
+                    SkyWaveNotificationHelper.notifyDownloadFailed(context, track, e.message ?: "Error")
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                             context,
@@ -223,10 +228,12 @@ class DownloadManagerHelper(
 
     fun cancelDownload(trackId: String) {
         // Abort blocking OkHttp socket call FIRST so the download halts instantaneously!
+        val cancelledTitle = _activeTracks.value[trackId]?.title
         activeCalls.remove(trackId)?.cancel()
         activeJobs.remove(trackId)?.cancel()
         _activeTracks.update { it - trackId }
         updateStatus(trackId, DownloadStatus.Idle)
+        SkyWaveNotificationHelper.notifyDownloadCancelled(context, trackId, cancelledTitle)
         scope.launch { cleanupPartialFiles(trackId) }
         Toast.makeText(context, "Download cancelled", Toast.LENGTH_SHORT).show()
     }
