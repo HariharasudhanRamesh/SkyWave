@@ -49,7 +49,7 @@ $env:KEYSTORE_PASSWORD = $env:STORE_PASSWORD
 if ($LASTEXITCODE -ne 0) { throw "assembleRelease failed." }
 Copy-Item "app\build\outputs\apk\release\app-release.apk" "SkyWave.apk" -Force
 
-# 5. Mandatory apksigner SHA-256 verification gate
+# 5. Mandatory apksigner SHA-256 + aapt2 version verification gate
 $Apksigner = Get-ChildItem "$env:LOCALAPPDATA\Android\Sdk\build-tools" -Recurse -Filter "apksigner.bat" |
     Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
 if (-not $Apksigner) { throw "ERROR: apksigner.bat not found." }
@@ -61,10 +61,20 @@ if ($LASTEXITCODE -ne 0 -or $CertOut -notmatch $ExpectedSha256) {
     Write-Host $CertOut
     throw "ERROR: APK signature SHA-256 does NOT match permanent keystore ($ExpectedSha256)!"
 }
+$Aapt2 = Get-ChildItem "$env:LOCALAPPDATA\Android\Sdk\build-tools" -Recurse -Filter "aapt2.exe" |
+    Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+if ($Aapt2) {
+    $Badging = (& $Aapt2 dump badging "SkyWave.apk" 2>&1 | Select-Object -First 2) | Out-String
+    if ($Badging -notmatch "versionCode='$VersionCode'" -or $Badging -notmatch "versionName='$CleanVer'") {
+        Write-Host $Badging
+        throw "ERROR: Built APK version mismatch! Expected versionCode=$VersionCode, versionName=$CleanVer."
+    }
+    Write-Host "APK version verified: $CleanVer (build $VersionCode)" -ForegroundColor Green
+}
 Write-Host "Signature verified: $ExpectedSha256" -ForegroundColor Green
 
-# 6. Publish GitHub Release
-gh release create $Tag "SkyWave.apk" --repo $Repo --title "SkyWave $Tag" --notes $Notes --latest
+# 6. Publish GitHub Release targeting main (prevents tag pointing at stale commit)
+gh release create $Tag "SkyWave.apk" --repo $Repo --target main --title "SkyWave $Tag" --notes $Notes --latest
 if ($LASTEXITCODE -ne 0) { throw "gh release create failed." }
 
 # 7. Output ready-to-run Supabase SQL (plain-text release_notes)
