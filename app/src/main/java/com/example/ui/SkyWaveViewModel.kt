@@ -283,6 +283,11 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
                     _homeState.update {
                         it.copy(sections = priority, isLoading = false, error = null, selectedMood = "All")
                     }
+                    // Notify users once whenever brand-new YouTube Music releases appear in Home Feed
+                    val releaseItems = priority.firstOrNull { it.id == "new_releases" }?.items.orEmpty()
+                    if (releaseItems.isNotEmpty()) {
+                        com.example.ui.components.SkyWaveNotificationHelper.checkAndNotifyNewReleases(app, releaseItems)
+                    }
 
                     // Phase 2: Silently append discovery, community playlists, Drive, regional & mood shelves
                     val extended = innerTube.fetchHomeExtendedSections(topArtistHint)
@@ -545,11 +550,22 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
             }.isSuccess
         }
         Toast.makeText(app, if (ok) "Cookie-free backup exported" else "Export failed", Toast.LENGTH_SHORT).show()
+        if (ok) {
+            com.example.ui.components.SkyWaveNotificationHelper.notifyAppActivity(
+                app,
+                "Backup Exported",
+                "Your SkyWave library backup JSON was saved safely.",
+                "backup_export"
+            )
+        }
     }
 
     fun importBackupJson(uri: Uri) = viewModelScope.launch {
         backupHelper.importJsonBackupFromUri(app, uri)
-            .onSuccess { msg -> Toast.makeText(app, msg, Toast.LENGTH_LONG).show() }
+            .onSuccess { msg ->
+                Toast.makeText(app, msg, Toast.LENGTH_LONG).show()
+                com.example.ui.components.SkyWaveNotificationHelper.notifyAppActivity(app, "Backup Restored", msg, "backup_import")
+            }
             .onFailure { err -> Toast.makeText(app, err.message ?: "Invalid backup file", Toast.LENGTH_LONG).show() }
     }
 
@@ -574,7 +590,15 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
             }
         }
         result
-            .onSuccess { msg -> Toast.makeText(app, msg, Toast.LENGTH_LONG).show() }
+            .onSuccess { msg ->
+                Toast.makeText(app, msg, Toast.LENGTH_LONG).show()
+                com.example.ui.components.SkyWaveNotificationHelper.notifyAppActivity(
+                    app,
+                    "Playlist Imported",
+                    msg,
+                    "playlist_import"
+                )
+            }
             .onFailure { err -> Toast.makeText(app, err.message ?: "Playlist import failed", Toast.LENGTH_LONG).show() }
         onResult(result)
     }
@@ -650,7 +674,10 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     fun setPauseOnHeadsetDisconnect(v: Boolean) = viewModelScope.launch { prefsRepo.setPauseOnHeadsetDisconnect(v) }
 
     fun setAudioQuality(q: AudioQuality) = viewModelScope.launch { prefsRepo.setAudioQuality(q) }
-    fun setVideoQuality(q: VideoQuality) = viewModelScope.launch { prefsRepo.setVideoQuality(q) }
+    fun setVideoQuality(q: VideoQuality) = viewModelScope.launch {
+        prefsRepo.setVideoQuality(q)
+        playerController.applyVideoQuality(q)
+    }
     fun setStreamPriority(p: StreamSourcePriority) = viewModelScope.launch { prefsRepo.setStreamSourcePriority(p) }
     fun setBitPerfect(v: Boolean) = viewModelScope.launch { prefsRepo.setBitPerfect(v) }
     fun setDacDriver(d: DacDriverMode) = viewModelScope.launch { prefsRepo.setDacDriver(d) }
