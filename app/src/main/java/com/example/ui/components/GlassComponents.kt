@@ -236,11 +236,12 @@ fun EqualizerBarsIndicator(
         val barW = (size.width - gap * 2) / 3f
         bars.forEachIndexed { idx, frac ->
             val h = size.height * frac.coerceIn(0.2f, 1f)
+            val cr = (barW / 2f).coerceAtLeast(0f)
             drawRoundRect(
                 color = color,
                 topLeft = Offset(idx * (barW + gap), size.height - h),
                 size = Size(barW, h),
-                cornerRadius = CornerRadius(barW / 2f, barW / 2f)
+                cornerRadius = CornerRadius(cr, cr)
             )
         }
     }
@@ -748,7 +749,7 @@ fun FloatingGlassBottomBar(
         contentAlignment = Alignment.Center
     ) {
         LiquidGlassCard(
-            shape = RoundedCornerShape(corner),
+            shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
             strong = true,
             modifier = Modifier.fillMaxWidth()
         ) {
