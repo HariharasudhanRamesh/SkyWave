@@ -593,16 +593,14 @@ fun SkyWaveWrappedDialog(
                             .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
                             .clickable(enabled = !isSharingCard) {
                                 isSharingCard = true
-                                scope.launch {
-                                    ShareCardGenerator.shareWrappedStoryCard(
-                                        context = context,
-                                        stats = stats,
-                                        rangeLabel = rangeLabel,
-                                        preferWhatsApp = false,
-                                        localAudioPath = topTrackLocalAudioPath
-                                    )
-                                    isSharingCard = false
-                                }
+                                ShareCardGenerator.launchShareWrappedCard(
+                                    context = context,
+                                    stats = stats,
+                                    rangeLabel = rangeLabel,
+                                    preferWhatsApp = false,
+                                    localAudioPath = topTrackLocalAudioPath,
+                                    onDone = { isSharingCard = false }
+                                )
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -967,10 +965,14 @@ fun SkyWaveWrappedDialog(
                                     enabled = !isSharingCard,
                                     onClick = {
                                         isSharingCard = true
-                                        scope.launch {
-                                            ShareCardGenerator.shareWrappedStoryCard(context, stats, rangeLabel, preferWhatsApp = true, localAudioPath = topTrackLocalAudioPath)
-                                            isSharingCard = false
-                                        }
+                                        ShareCardGenerator.launchShareWrappedCard(
+                                            context = context,
+                                            stats = stats,
+                                            rangeLabel = rangeLabel,
+                                            preferWhatsApp = true,
+                                            localAudioPath = topTrackLocalAudioPath,
+                                            onDone = { isSharingCard = false }
+                                        )
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
                                     shape = RoundedCornerShape(50),
@@ -988,10 +990,14 @@ fun SkyWaveWrappedDialog(
                                     enabled = !isSharingCard,
                                     onClick = {
                                         isSharingCard = true
-                                        scope.launch {
-                                            ShareCardGenerator.shareWrappedStoryCard(context, stats, rangeLabel, preferWhatsApp = false, localAudioPath = topTrackLocalAudioPath)
-                                            isSharingCard = false
-                                        }
+                                        ShareCardGenerator.launchShareWrappedCard(
+                                            context = context,
+                                            stats = stats,
+                                            rangeLabel = rangeLabel,
+                                            preferWhatsApp = false,
+                                            localAudioPath = topTrackLocalAudioPath,
+                                            onDone = { isSharingCard = false }
+                                        )
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright),
                                     shape = RoundedCornerShape(50),
