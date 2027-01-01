@@ -50,6 +50,8 @@ object LocalAudioScanner {
                 val docId = cursor.getString(0) ?: continue
                 val name = cursor.getString(1) ?: continue
                 val mime = cursor.getString(2).orEmpty()
+                // Skip Android MediaStore trashed items (.trashed-*) and hidden dot-files/folders
+                if (name.startsWith(".") || name.lowercase().startsWith(".trashed")) continue
                 if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                     scanDirectory(context, treeUri, docId, out, depth + 1)
                 } else {
