@@ -55,26 +55,37 @@ object ShareCardGenerator {
         bitmap: Bitmap,
         fileNamePrefix: String,
         caption: String,
-        preferWhatsApp: Boolean
+        preferWhatsApp: Boolean,
+        localAudioPath: String? = null
     ) {
         val dir = File(context.cacheDir, "share_cards").apply { mkdirs() }
-        // Keep cache tidy (max 5 recent cards)
         dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(4)?.forEach { it.delete() }
         val file = File(dir, "${fileNamePrefix}_${System.currentTimeMillis()}.png")
         FileOutputStream(file).use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 95, out)
         }
-        val uri: Uri = FileProvider.getUriForFile(
+        val imageUri: Uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             file
         )
 
-        val baseIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, caption)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val audioFile = localAudioPath?.let { File(it) }?.takeIf { it.exists() && it.length() > 10_000L }
+        val shareIntent = if (audioFile != null && !preferWhatsApp) {
+            val audioUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", audioFile)
+            Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "*/*"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(imageUri, audioUri))
+                putExtra(Intent.EXTRA_TEXT, caption)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        } else {
+            Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, imageUri)
+                putExtra(Intent.EXTRA_TEXT, caption)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         }
 
         if (preferWhatsApp) {
@@ -83,7 +94,7 @@ object ShareCardGenerator {
                 runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
             }
             if (waPkg != null) {
-                val waIntent = Intent(baseIntent).apply { setPackage(waPkg) }
+                val waIntent = Intent(shareIntent).apply { setPackage(waPkg) }
                 runCatching {
                     context.startActivity(waIntent)
                     return
@@ -93,7 +104,7 @@ object ShareCardGenerator {
             }
         }
 
-        val chooser = Intent.createChooser(baseIntent, "Share SkyWave Card").apply {
+        val chooser = Intent.createChooser(shareIntent, "Share SkyWave Story Card + Song").apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(chooser)
@@ -238,7 +249,8 @@ object ShareCardGenerator {
         context: Context,
         stats: ListeningStats,
         rangeLabel: String,
-        preferWhatsApp: Boolean
+        preferWhatsApp: Boolean,
+        localAudioPath: String? = null
     ) {
         val topTrack = stats.topTracks.firstOrNull()?.first
         val art = loadArtworkBitmap(context, topTrack?.highResThumbnail.orEmpty())
@@ -346,13 +358,17 @@ object ShareCardGenerator {
 
         val caption = buildString {
             append("My SkyWave Wrapped ($rangeLabel) 🌊\n")
-            if (topTrack != null) append("#1 Song: ${topTrack.title} — ${topTrack.artist}\n")
-            append("${stats.totalMinutes} min • ${stats.totalPlays} plays • ${stats.streakDays}d streak\n")
-            append("https://skywave-app.vercel.app")
+            if (topTrack != null) {
+                append("♪ #1 Song: ${topTrack.title} — ${topTrack.artist}\n")
+                append("Play song: https://music.youtube.com/watch?v=${topTrack.id}\n")
+            }
+            stats.topArtists.firstOrNull()?.let { append("★ Top Artist: ${it.first}\n") }
+            append("${stats.totalMinutes} min • ${stats.totalPlays} plays • ${stats.musicPersonality}\n")
+            append("Get SkyWave: https://skywave-app.vercel.app")
         }
         withContext(Dispatchers.Main) {
             runCatching {
-                saveCardAndShare(context, bitmap, "skywave_wrapped", caption, preferWhatsApp)
+                saveCardAndShare(context, bitmap, "skywave_wrapped", caption, preferWhatsApp, localAudioPath)
             }.onFailure {
                 Toast.makeText(context, "Could not share card: ${it.localizedMessage}", Toast.LENGTH_SHORT).show()
             }
@@ -362,7 +378,8 @@ object ShareCardGenerator {
     suspend fun shareTrackStoryCard(
         context: Context,
         track: TrackItem,
-        preferWhatsApp: Boolean
+        preferWhatsApp: Boolean,
+        localAudioPath: String? = null
     ) {
         val art = loadArtworkBitmap(context, track.highResThumbnail)
         val bitmap = withContext(Dispatchers.Default) {
@@ -427,10 +444,10 @@ object ShareCardGenerator {
             bmp
         }
 
-        val caption = "${track.title} — ${track.artist}\nListen on SkyWave: https://skywave-app.vercel.app"
+        val caption = "♪ ${track.title} — ${track.artist}\nListen: https://music.youtube.com/watch?v=${track.id}\nSkyWave: https://skywave-app.vercel.app"
         withContext(Dispatchers.Main) {
             runCatching {
-                saveCardAndShare(context, bitmap, "skywave_track", caption, preferWhatsApp)
+                saveCardAndShare(context, bitmap, "skywave_track", caption, preferWhatsApp, localAudioPath ?: track.localPath)
             }.onFailure {
                 Toast.makeText(context, "Could not share track card: ${it.localizedMessage}", Toast.LENGTH_SHORT).show()
             }
