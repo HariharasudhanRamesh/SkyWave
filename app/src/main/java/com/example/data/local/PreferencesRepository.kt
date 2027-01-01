@@ -109,6 +109,12 @@ class PreferencesRepository(private val context: Context) {
         val LIVE_BG_THEME_ID = stringPreferencesKey("live_bg_theme_id")
         val LIVE_BG_OPACITY = floatPreferencesKey("live_bg_opacity")
 
+        val PROFILE_NAME = stringPreferencesKey("profile_name")
+        val PROFILE_HANDLE = stringPreferencesKey("profile_handle")
+        val PROFILE_BADGE = stringPreferencesKey("profile_badge")
+        val PROFILE_AVATAR_URI = stringPreferencesKey("profile_avatar_uri")
+        val SKIPPED_UPDATE_CODE = intPreferencesKey("skipped_update_version_code")
+
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val LOCAL_MUSIC_TREE_URI = stringPreferencesKey("local_music_tree_uri")
     }
@@ -196,6 +202,12 @@ class PreferencesRepository(private val context: Context) {
             liveBgEnabled = p[Keys.LIVE_BG_ENABLED] ?: true,
             liveBgThemeId = p[Keys.LIVE_BG_THEME_ID] ?: "default_liquid_wave",
             liveBgOpacity = p[Keys.LIVE_BG_OPACITY] ?: 0.65f,
+
+            profileName = p[Keys.PROFILE_NAME]?.takeIf { it.isNotBlank() } ?: "SkyWave Listener",
+            profileHandle = p[Keys.PROFILE_HANDLE]?.takeIf { it.isNotBlank() } ?: "@skywave",
+            profileBadge = p[Keys.PROFILE_BADGE]?.takeIf { it.isNotBlank() } ?: "SKYWAVE PRO",
+            profileAvatarUri = p[Keys.PROFILE_AVATAR_URI] ?: "",
+            skippedUpdateVersionCode = p[Keys.SKIPPED_UPDATE_CODE] ?: -1,
 
             appLanguage = runCatching { AppLanguage.valueOf(p[Keys.APP_LANGUAGE] ?: "") }.getOrDefault(AppLanguage.EN),
             localMusicTreeUri = p[Keys.LOCAL_MUSIC_TREE_URI] ?: ""
@@ -302,6 +314,19 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setLiveBgEnabled(v: Boolean) { context.dataStore.edit { it[Keys.LIVE_BG_ENABLED] = v } }
     suspend fun setLiveBgThemeId(id: String) { context.dataStore.edit { it[Keys.LIVE_BG_THEME_ID] = id } }
     suspend fun setLiveBgOpacity(v: Float) { context.dataStore.edit { it[Keys.LIVE_BG_OPACITY] = v.coerceIn(0.15f, 0.95f) } }
+
+    suspend fun setProfile(name: String, handle: String, badge: String, avatarUri: String) {
+        context.dataStore.edit {
+            it[Keys.PROFILE_NAME] = name.trim().ifBlank { "SkyWave Listener" }
+            val cleanHandle = handle.trim().removePrefix("@").ifBlank { "skywave" }
+            it[Keys.PROFILE_HANDLE] = "@$cleanHandle"
+            it[Keys.PROFILE_BADGE] = badge.trim().ifBlank { "SKYWAVE PRO" }
+            it[Keys.PROFILE_AVATAR_URI] = avatarUri.trim()
+        }
+    }
+    suspend fun setSkippedUpdateVersionCode(code: Int) {
+        context.dataStore.edit { it[Keys.SKIPPED_UPDATE_CODE] = code }
+    }
 
     suspend fun setAppLanguage(lang: AppLanguage) { context.dataStore.edit { it[Keys.APP_LANGUAGE] = lang.name } }
     suspend fun setLocalMusicTreeUri(uri: String) { context.dataStore.edit { it[Keys.LOCAL_MUSIC_TREE_URI] = uri } }
