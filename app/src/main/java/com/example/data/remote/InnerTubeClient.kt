@@ -163,39 +163,64 @@ class InnerTubeClient(
         runCatching {
             ensureVisitorData()
             coroutineScope {
+                suspend fun safeSongs(q: String, fallbackQ: String? = null): List<TrackItem> {
+                    val primary = runCatching { search(q, SearchFilter.SONGS).getOrDefault(emptyList()) }.getOrDefault(emptyList())
+                    if (primary.isNotEmpty()) return primary
+                    return if (fallbackQ != null) {
+                        runCatching { searchSaavnTracks(fallbackQ) }.getOrDefault(emptyList())
+                    } else emptyList()
+                }
+
                 val browseJob = async {
                     val payload = webRemixContext().apply { put("browseId", "FEmusic_home") }
                     val json = postJson("$baseMusicUrl/browse?prettyPrint=false", payload)
                     if (json != null) parseBrowseSections(json) else emptyList()
                 }
-                val tamilJob = async {
-                    search("latest tamil hit songs anirudh ar rahman", SearchFilter.SONGS).getOrDefault(emptyList())
-                        .ifEmpty { searchSaavnTracks("latest tamil hits") }
-                }
-                val malayalamJob = async {
-                    search("latest malayalam hit songs feel good", SearchFilter.SONGS).getOrDefault(emptyList())
-                        .ifEmpty { searchSaavnTracks("latest malayalam hits") }
-                }
-                val positiveJob = async {
-                    search("positive vibes feel good songs", SearchFilter.SONGS).getOrDefault(emptyList())
-                        .ifEmpty { searchSaavnTracks("feel good uplifting hits") }
-                }
-                val moodJob = async {
-                    search("chill lofi late night drive songs", SearchFilter.SONGS).getOrDefault(emptyList())
-                }
-                val indiaHitsJob = async {
-                    search("india top trending songs 2026", SearchFilter.SONGS).getOrDefault(emptyList())
-                }
+                val indiaHitsJob = async { safeSongs("india top trending songs 2026", "india trending hits") }
+                val tamilJob = async { safeSongs("latest tamil hit songs anirudh ar rahman", "latest tamil hits") }
+                val teluguJob = async { safeSongs("latest telugu hit songs tollywood trending", "latest telugu hits") }
+                val hindiJob = async { safeSongs("latest hindi bollywood hit songs arijit singh", "latest hindi bollywood hits") }
+                val malayalamJob = async { safeSongs("latest malayalam hit songs feel good", "latest malayalam hits") }
+                val kannadaJob = async { safeSongs("latest kannada hit songs sandalwood", "latest kannada hits") }
+                val punjabiJob = async { safeSongs("latest punjabi hit songs trending", "latest punjabi hits") }
+                val englishJob = async { safeSongs("top english pop hit songs 2026", "english pop hits") }
+                val positiveJob = async { safeSongs("positive vibes feel good songs", "feel good uplifting hits") }
+                val romanticJob = async { safeSongs("romantic melody love songs tamil hindi telugu", "romantic love melodies") }
+                val classics90sJob = async { safeSongs("90s 2000s evergreen tamil hindi classic songs", "90s evergreen hits") }
+                val ilaiyaraajaJob = async { safeSongs("ilaiyaraaja ar rahman evergreen melody hits", "ar rahman ilaiyaraaja hits") }
+                val workoutJob = async { safeSongs("workout gym pump high energy songs", "workout energy hits") }
+                val partyJob = async { safeSongs("party dance dj hit songs india", "party dance anthems") }
+                val lateNightJob = async { safeSongs("late night drive chill vibe songs", "late night drive vibes") }
+                val lofiJob = async { safeSongs("chill lofi beats relaxing study music", "chill lofi beats") }
+                val acousticJob = async { safeSongs("acoustic unplugged live cover songs", "acoustic unplugged songs") }
+                val devotionalJob = async { safeSongs("devotional peaceful morning bhajan mantra", "peaceful devotional songs") }
+                val indieJob = async { safeSongs("indian indie fresh releases songs", "indian indie hits") }
                 val videosJob = async {
-                    search("official music video tamil malayalam hindi", SearchFilter.VIDEOS).getOrDefault(emptyList())
+                    runCatching {
+                        search("official music video tamil telugu hindi malayalam", SearchFilter.VIDEOS).getOrDefault(emptyList())
+                    }.getOrDefault(emptyList())
                 }
 
                 val baseSections = browseJob.await()
-                val tamil = tamilJob.await()
-                val malayalam = malayalamJob.await()
-                val positive = positiveJob.await()
-                val moods = moodJob.await()
                 val indiaHits = indiaHitsJob.await()
+                val tamil = tamilJob.await()
+                val telugu = teluguJob.await()
+                val hindi = hindiJob.await()
+                val malayalam = malayalamJob.await()
+                val kannada = kannadaJob.await()
+                val punjabi = punjabiJob.await()
+                val english = englishJob.await()
+                val positive = positiveJob.await()
+                val romantic = romanticJob.await()
+                val classics90s = classics90sJob.await()
+                val ilaiyaraaja = ilaiyaraajaJob.await()
+                val workout = workoutJob.await()
+                val party = partyJob.await()
+                val lateNight = lateNightJob.await()
+                val lofi = lofiJob.await()
+                val acoustic = acousticJob.await()
+                val devotional = devotionalJob.await()
+                val indie = indieJob.await()
                 val videos = videosJob.await()
 
                 buildList {
@@ -207,20 +232,62 @@ class InnerTubeClient(
                     if (tamil.isNotEmpty()) {
                         add(HomeSection("tamil_mix", "Tamil Songs Mix", "Kollywood hits, Anirudh & AR Rahman", tamil))
                     }
+                    if (telugu.isNotEmpty()) {
+                        add(HomeSection("telugu_mix", "Telugu Songs Mix", "Tollywood trending & chartbusters", telugu))
+                    }
+                    if (hindi.isNotEmpty()) {
+                        add(HomeSection("hindi_mix", "Hindi Songs Mix", "Bollywood top hits & Arijit Singh", hindi))
+                    }
                     if (malayalam.isNotEmpty()) {
                         add(HomeSection("malayalam_mix", "Malayalam Songs Mix", "Mollywood feel-good & melody", malayalam))
+                    }
+                    if (kannada.isNotEmpty()) {
+                        add(HomeSection("kannada_mix", "Kannada Songs Mix", "Sandalwood picks & melodies", kannada))
+                    }
+                    if (punjabi.isNotEmpty()) {
+                        add(HomeSection("punjabi_mix", "Punjabi Chartbusters", "High-energy beats & top hits", punjabi))
+                    }
+                    if (english.isNotEmpty()) {
+                        add(HomeSection("english_pop", "English Pop Hits", "Global viral favorites", english))
                     }
                     if (positive.isNotEmpty()) {
                         add(HomeSection("positive_vibes", "Positive Vibes & Good Mood", "Uplifting energy picks", positive))
                     }
-                    if (moods.isNotEmpty()) {
-                        add(HomeSection("mood_mixes", "Chill & Late Night Vibes", "Lo-Fi, focus & midnight drives", moods))
+                    if (romantic.isNotEmpty()) {
+                        add(HomeSection("romantic_mix", "Romantic Melodies", "Heartfelt love songs across languages", romantic))
+                    }
+                    if (classics90s.isNotEmpty()) {
+                        add(HomeSection("classics_90s", "90s & 2000s Evergreen", "Timeless nostalgic favorites", classics90s))
+                    }
+                    if (ilaiyaraaja.isNotEmpty()) {
+                        add(HomeSection("legends_south", "AR Rahman & Ilaiyaraaja", "Legendary South Indian soundtracks", ilaiyaraaja))
+                    }
+                    if (party.isNotEmpty()) {
+                        add(HomeSection("party_mix", "Party & Dance Anthems", "Turn up the weekend energy", party))
+                    }
+                    if (workout.isNotEmpty()) {
+                        add(HomeSection("workout_mix", "Workout & Gym Pump", "High BPM power tracks", workout))
+                    }
+                    if (lateNight.isNotEmpty()) {
+                        add(HomeSection("late_night", "Late Night Drive", "Atmospheric midnight cruising", lateNight))
+                    }
+                    if (lofi.isNotEmpty()) {
+                        add(HomeSection("lofi_chill", "Lo-Fi & Chill Beats", "Calm focus & wind-down vibes", lofi))
+                    }
+                    if (acoustic.isNotEmpty()) {
+                        add(HomeSection("acoustic_mix", "Acoustic & Unplugged", "Warm live sessions & covers", acoustic))
+                    }
+                    if (indie.isNotEmpty()) {
+                        add(HomeSection("indie_fresh", "Fresh Indie Releases", "Rising independent voices", indie))
+                    }
+                    if (devotional.isNotEmpty()) {
+                        add(HomeSection("devotional_mix", "Devotional & Peaceful", "Serene morning bhajans & calm tunes", devotional))
                     }
                     if (videos.isNotEmpty()) {
                         add(HomeSection("music_videos", "Fresh Music Videos", "Official HD streams", videos, isVideoRow = true))
                     }
                     if (baseSections.size > 3) {
-                        addAll(baseSections.drop(3).take(4))
+                        addAll(baseSections.drop(3).take(5))
                     }
                 }.also { if (it.isEmpty()) error("Unable to reach music catalog. Check your internet.") }
             }
