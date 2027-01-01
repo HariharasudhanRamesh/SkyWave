@@ -524,7 +524,7 @@ fun AppUpdateAvailableSheet(
                         .background(glass.accent.copy(alpha = 0.08f))
                         .border(1.dp, glass.glassBorder, RoundedCornerShape(18.dp))
                         .padding(14.dp)
-                        .heightIn(max = 220.dp)
+                        .heightIn(max = 280.dp)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
