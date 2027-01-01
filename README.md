@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v1.7.6 — Vibrant Liquid Glass Music & Video Streaming" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v1.7.7 — Vibrant Liquid Glass Music & Video Streaming" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v1.7.6)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.7.6/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v1.7.7)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.7.7/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -47,14 +47,14 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in v1.7.6 — True v1.7.6 Release, Notification Icon & Playback Crash Guard**
+## 🚀 **What's New in v1.7.7 — Corner Radius Crash Fix, Streaming Overhaul, Home Feed & OS Media**
 
 | Fix / Upgrade | Details |
 |---|---|
-| **🛠️ Fixed GitHub Actions Release Overwrite** | Fixed the bug where `v1.7.5` was overwritten with a stale `v1.7.4` APK on GitHub Releases by removing duplicate publishing in `android-ci.yml` and adding strict `versionCode`/`versionName` verification gates to both `release.yml` and `scripts/release.ps1`. |
-| **🎵 Playback Exit & Notification Fix** | Added dedicated monochrome vector icon `ic_stat_skywave`, overrode `MediaSessionService.onUpdateNotification()` in safe `try/catch` to block `ForegroundServiceStartNotAllowedException` / `RemoteServiceException` crashes, and guarded stream resolution & ExoPlayer startup. |
-| **✅ Verified `ACCESS_WIFI_STATE` & Wake Mode** | Now shipped inside the real verified `v1.7.6` APK (`versionCode 176`) along with `C.WAKE_MODE_LOCAL`, `last_crash.txt` on-screen crash viewer, and `HorizontalPager` offset-snap alignment. |
-| **🔄 Zero Update-Loop Guarantee** | Immutable versioned URL (`releases/download/v1.7.6/SkyWave.apk`), unique cached file (`SkyWave-v176.apk`), `Cache-Control: no-cache`, and `getPackageArchiveInfo` archive build check. |
+| **🛠️ Fixed Negative Corner Radius Crash** | Resolved the exact `Corner size in Px can't be negative (-1.6375175)` crash caused by bouncy spring overshoot on the player expansion morph (`Spring.DampingRatioNoBouncy` + `.coerceAtLeast(0.dp)` across `SkyWaveAppRoot`, `PlayerVisuals` & `GlassComponents`). |
+| **🎬 Audio & Video Streaming Overhaul** | Added `ANDROID_MUSIC` and `TVHTML5_SIMPLY_EMBEDDED_PLAYER` clients, progressive muxed MP4 priority for instant Video playback, automatic audio fallback if adaptive merge fails, and HTTP 403/410 auto-refresh retry. |
+| **🏠 Expanded Home Feed** | Added **19 language & mood filter chips** (Tamil, Malayalam, Hindi, Telugu, Kannada, English, Positive Vibes, Feel Good, Chill, Melody/Romance, Workout, Late Night Drive, etc.) and parallel **Tamil Mix, Malayalam Mix, Positive Vibes, Chill & Fresh Videos** shelves. |
+| **📱 Native OS Media Integration** | Mandatory **stop playback on swipe from Recent Apps**, **Video Picture-in-Picture (PiP)** mode, and a **Liquid Glass Home Screen Music Widget** (`SkyWaveWidgetProvider`) with live Prev / Play-Pause / Next controls. |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -101,25 +101,25 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.7.6/SkyWave.apk)** | `v1.7.6` (`versionCode 176`) • Android 7.0+ • In-Place Update |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v1.7.7/SkyWave.apk)** | `v1.7.7` (`versionCode 177`) • Android 7.0+ • In-Place Update |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v1.7.6`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v1.7.7`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
 ## 🛡️ **Supported Versions**
 
-Only the **latest release (`1.7.6`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+Only the **latest release (`1.7.7`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `1.7.6` (Latest) | :white_check_mark: | Only supported & downloadable release |
-| `< 1.7.6` (All older versions) | :x: | Retired & removed • Upgrade to `1.7.6` |
+| `1.7.7` (Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 1.7.7` (All older versions) | :x: | Retired & removed • Upgrade to `1.7.7` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting.
 
@@ -156,6 +156,7 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
+- **`v1.7.7`** — Fixed negative corner radius crash (`Spring.DampingRatioNoBouncy` + `.coerceAtLeast(0.dp)`), added `ANDROID_MUSIC`/`TV_EMBED` clients + muxed video priority + HTTP 403/410 auto-retry, expanded Home Feed with 19 language/mood chips & parallel Tamil/Malayalam/Positive Vibes shelves, added stop-on-swipe from Recent Apps, Video Picture-in-Picture (PiP), and Liquid Glass Home Screen Music Widget.
 - **`v1.7.6`** — Fixed GitHub Actions overwriting `v1.7.5` with a stale `v1.7.4` APK (removed duplicate release step in `android-ci.yml` + added strict tag/version gates), added dedicated `ic_stat_skywave` monochrome vector notification icon, wrapped `MediaSessionService.onUpdateNotification()` in safe `try/catch`, and shipped verified `ACCESS_WIFI_STATE` + `C.WAKE_MODE_LOCAL` + on-screen crash log viewer.
 - **`v1.7.5`** — Fixed in-app update loop (immutable versioned release URL, unique APK cache filename, `getPackageArchiveInfo` version check), added `ACCESS_WIFI_STATE` + `C.WAKE_MODE_LOCAL` + non-colliding `startForeground` handling, added on-screen previous crash log viewer, and embedded website URL (`https://skywave-app.vercel.app`) across releases & Supabase.
 - **`v1.7.4`** — Added `CoroutineExceptionHandler` & crash file logger, guarded `MediaSessionService.onCreate` & strictly positive `audioSessionId`, fixed `HorizontalPager` offset alignment, and rebuilt in-app APK updater with persistent `StateFlow` scope.
