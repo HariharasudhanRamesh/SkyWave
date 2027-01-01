@@ -125,12 +125,14 @@ object SkyWaveMediaEngine {
         val okHttpFactory = OkHttpDataSource.Factory(getOkHttpClient())
         val upstream = DefaultDataSource.Factory(context.applicationContext, okHttpFactory)
         if (!useCache) return upstream
-        return runCatching {
+        return try {
             CacheDataSource.Factory()
                 .setCache(getOrCreateCache(context))
                 .setUpstreamDataSourceFactory(upstream)
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-        }.getOrDefault(upstream)
+        } catch (_: Throwable) {
+            upstream
+        }
     }
 
     fun getOrCreatePlayer(
@@ -332,7 +334,7 @@ class SkyWavePlaybackService : MediaSessionService() {
                 .setChannelName(R.string.channel_playback_name)
                 .build()
                 .apply {
-                    setSmallIcon(android.R.drawable.ic_media_play)
+                    setSmallIcon(R.drawable.ic_stat_skywave)
                 }
 
             val enrichedProvider = object : MediaNotification.Provider {
@@ -424,7 +426,7 @@ class SkyWavePlaybackService : MediaSessionService() {
 
         if (OriginIslandManager.islandEnabled) {
             notification.extras.putString("android.substName", getString(R.string.app_name))
-            notification.extras.putInt("vivo.summaryIconRes", android.R.drawable.ic_media_play)
+            notification.extras.putInt("vivo.summaryIconRes", R.drawable.ic_stat_skywave)
             notification.extras.putBoolean("vivo.isLiveCapsule", true)
             notification.extras.putBoolean("vivo.media.capsule.enabled", true)
             notification.extras.putString("vivo.media.capsule.title", title)
@@ -439,6 +441,16 @@ class SkyWavePlaybackService : MediaSessionService() {
         }
     }
 
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        try {
+            super.onUpdateNotification(session, startInForegroundRequired)
+        } catch (t: Throwable) {
+            // Prevents ForegroundServiceStartNotAllowedException / RemoteServiceException /
+            // OEM Vivo OriginOS notification restrictions from killing the entire app process.
+            android.util.Log.e("SkyWaveService", "Suppressed media notification error", t)
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Only post the stub foreground notification when explicitly started via
         // startForegroundService() so regular in-app startService() lets Media3 promote
@@ -448,7 +460,7 @@ class SkyWavePlaybackService : MediaSessionService() {
             try {
                 ensureNotificationChannel()
                 val stub = androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ID)
-                    .setSmallIcon(android.R.drawable.ic_media_play)
+                    .setSmallIcon(R.drawable.ic_stat_skywave)
                     .setContentTitle(
                         SkyWaveMediaEngine.currentTrackProvider?.invoke()?.title
                             ?: getString(R.string.app_name)
