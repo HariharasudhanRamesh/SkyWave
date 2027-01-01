@@ -114,11 +114,12 @@
 
 ## 🛡️ **Supported Versions**
 
+Only the **latest release (`1.7.6`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `1.7.6` (Latest) | :white_check_mark: | Recommended signed release |
-| `1.6.1` – `1.7.5` | :white_check_mark: | In-place update directly to `1.7.6` |
-| `1.0.0` – `1.6.0` | :x: | Legacy debug-signed builds (uninstall once) |
+| `1.7.6` (Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 1.7.6` (All older versions) | :x: | Retired & removed • Upgrade to `1.7.6` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting.
 
