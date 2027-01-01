@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
@@ -806,15 +808,63 @@ fun SkyWaveAppRoot(
     // Automatic In-App Update Checker & Push Notification Alert (Supabase + GitHub Releases fallback)
     val updateContext = androidx.compose.ui.platform.LocalContext.current
     var availableUpdate by remember { mutableStateOf<SupabaseReleaseInfo?>(null) }
+    var lastCrashReport by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
+        // Surface any crash captured on the previous session so users can copy the exact stack trace
+        runCatching {
+            val crashFile = java.io.File(updateContext.filesDir, "last_crash.txt")
+            if (crashFile.exists() && crashFile.length() > 0L) {
+                lastCrashReport = crashFile.readText().take(4000)
+            }
+        }
         kotlinx.coroutines.delay(1500L) // Keep startup frame completely jank-free
         val supabase = SupabaseClient()
         supabase.fetchLatestAppReleaseWithFallback(flavor = "vivoOrigin").onSuccess { release ->
-            if (release != null && release.versionCode > BuildConfig.VERSION_CODE && release.downloadUrl.isNotBlank()) {
+            if (release != null &&
+                release.versionCode > BuildConfig.VERSION_CODE &&
+                release.versionCode != UpdateNotificationHelper.dismissedVersionCode &&
+                release.downloadUrl.isNotBlank()
+            ) {
                 availableUpdate = release
                 UpdateNotificationHelper.showUpdateNotification(updateContext, release)
             }
         }
+    }
+    lastCrashReport?.let { report ->
+        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                runCatching { java.io.File(updateContext.filesDir, "last_crash.txt").delete() }
+                lastCrashReport = null
+            },
+            title = { Text("Previous Crash Details") },
+            text = {
+                androidx.compose.foundation.layout.Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = report,
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(report))
+                        android.widget.Toast.makeText(updateContext, "Crash log copied", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                ) { Text("Copy") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        runCatching { java.io.File(updateContext.filesDir, "last_crash.txt").delete() }
+                        lastCrashReport = null
+                    }
+                ) { Text("Dismiss") }
+            }
+        )
     }
     availableUpdate?.let { release ->
         AppUpdateAvailableSheet(
