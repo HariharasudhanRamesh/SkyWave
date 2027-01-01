@@ -156,58 +156,65 @@ fun SkyWaveBackdrop(
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(30.dp),
     strong: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val glass = LocalSkyWaveGlass.current
-    // Pure Liquid Glass translucent layering with crystal specular rim and guaranteed readability
+    // 2026 Fluid Pebble Liquid Glass: organic translucent fill with diagonal aurora refraction
+    // and whisper-thin fading edge rim (eliminates rigid rectangular/boxy outlines).
     val fillBrush = if (glass.isDark) {
-        val topA = if (strong) 0.78f else 0.56f
-        val botA = if (strong) 0.68f else 0.44f
-        Brush.verticalGradient(
+        val topA = if (strong) 0.72f else 0.44f
+        val midA = if (strong) 0.56f else 0.30f
+        val botA = if (strong) 0.64f else 0.36f
+        Brush.linearGradient(
             colors = listOf(
-                Color(0xFF143558).copy(alpha = topA),
-                Color(0xFF071A30).copy(alpha = botA)
+                Color(0xFF1D4E7A).copy(alpha = topA),
+                Color(0xFF0A223D).copy(alpha = midA),
+                Color(0xFF111C3B).copy(alpha = botA)
             )
         )
     } else {
-        val topA = if (strong) 0.84f else 0.66f
-        val botA = if (strong) 0.74f else 0.52f
-        Brush.verticalGradient(
+        val topA = if (strong) 0.88f else 0.68f
+        val botA = if (strong) 0.72f else 0.48f
+        Brush.linearGradient(
             colors = listOf(
                 Color.White.copy(alpha = topA),
-                Color(0xFFE0F2FE).copy(alpha = botA)
+                Color(0xFFE0F2FE).copy(alpha = botA),
+                Color(0xFFEDE9FE).copy(alpha = botA * 0.82f)
             )
         )
     }
+    // Fading optical rim dissolves cleanly along mid-edges so cards feel fluid, not boxy
     val borderBrush = Brush.linearGradient(
         colors = listOf(
-            Color.White.copy(alpha = if (glass.isDark) (if (strong) 0.50f else 0.36f) else 0.94f),
-            glass.accentBright.copy(alpha = if (glass.isDark) (if (strong) 0.52f else 0.36f) else 0.48f),
-            Color.White.copy(alpha = if (glass.isDark) 0.14f else 0.35f),
-            Color(0xFFA78BFA).copy(alpha = if (glass.isDark && strong) 0.24f else 0.08f),
-            glass.accentBright.copy(alpha = if (glass.isDark) 0.28f else 0.32f)
+            Color.White.copy(alpha = if (glass.isDark) (if (strong) 0.38f else 0.24f) else 0.86f),
+            glass.accentBright.copy(alpha = if (glass.isDark) (if (strong) 0.30f else 0.16f) else 0.36f),
+            Color.Transparent,
+            Color(0xFFA78BFA).copy(alpha = if (glass.isDark && strong) 0.18f else 0.06f),
+            glass.accentBright.copy(alpha = if (glass.isDark) 0.14f else 0.20f)
         )
     )
     Box(
         modifier = modifier
             .clip(shape)
             .background(fillBrush)
-            .border(if (strong) 1.15.dp else 1.dp, borderBrush, shape)
+            .border(if (strong) 0.9.dp else 0.75.dp, borderBrush, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
+        // Soft curved inner crown sheen (replaces hard full-width straight edge line)
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
+                .fillMaxWidth(0.72f)
+                .height(1.2.dp)
+                .align(Alignment.TopCenter)
                 .background(
                     Brush.horizontalGradient(
                         listOf(
                             Color.Transparent,
-                            Color.White.copy(alpha = if (glass.isDark) 0.48f else 0.85f),
-                            glass.accentBright.copy(alpha = if (glass.isDark) 0.34f else 0.45f),
+                            Color.White.copy(alpha = if (glass.isDark) 0.34f else 0.78f),
+                            glass.accentBright.copy(alpha = if (glass.isDark) 0.22f else 0.36f),
                             Color.Transparent
                         )
                     )
@@ -304,7 +311,7 @@ fun TrackRowItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(bg)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = if (compact) 5.dp else 8.dp),
@@ -315,7 +322,7 @@ fun TrackRowItem(
                 url = track.thumbnailUrl,
                 contentDescription = track.title,
                 modifier = Modifier.fillMaxSize(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(16.dp)
             )
             if (isCurrent) {
                 Box(
@@ -409,8 +416,8 @@ fun MediaShelfCard(
 ) {
     val cardWidth: Dp = if (isVideoStyle) 232.dp else 156.dp
     val glass = LocalSkyWaveGlass.current
-    val cardShape = RoundedCornerShape(22.dp)
-    val artShape = if (track.type == MediaItemType.ARTIST) CircleShape else RoundedCornerShape(16.dp)
+    val cardShape = RoundedCornerShape(28.dp)
+    val artShape = if (track.type == MediaItemType.ARTIST) CircleShape else RoundedCornerShape(22.dp)
 
     Box(
         modifier = modifier
@@ -418,34 +425,37 @@ fun MediaShelfCard(
             .clip(cardShape)
             .background(
                 if (glass.isDark) {
-                    Brush.verticalGradient(
+                    Brush.linearGradient(
                         listOf(
-                            Color(0xFF15385E).copy(alpha = 0.62f),
-                            Color(0xFF071A30).copy(alpha = 0.76f)
+                            Color(0xFF1A4673).copy(alpha = 0.50f),
+                            Color(0xFF091F38).copy(alpha = 0.52f),
+                            Color(0xFF0F1B38).copy(alpha = 0.62f)
                         )
                     )
                 } else {
-                    Brush.verticalGradient(
+                    Brush.linearGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.80f),
-                            Color(0xFFE0F2FE).copy(alpha = 0.68f)
+                            Color.White.copy(alpha = 0.84f),
+                            Color(0xFFE0F2FE).copy(alpha = 0.66f),
+                            Color(0xFFEDE9FE).copy(alpha = 0.52f)
                         )
                     )
                 }
             )
             .border(
-                width = 1.dp,
+                width = 0.75.dp,
                 brush = Brush.linearGradient(
                     listOf(
-                        Color.White.copy(alpha = if (glass.isDark) 0.42f else 0.90f),
-                        glass.accentBright.copy(alpha = 0.34f),
-                        glass.glassBorder.copy(alpha = 0.4f)
+                        Color.White.copy(alpha = if (glass.isDark) 0.28f else 0.86f),
+                        glass.accentBright.copy(alpha = 0.20f),
+                        Color.Transparent,
+                        glass.accent.copy(alpha = 0.14f)
                     )
                 ),
                 shape = cardShape
             )
             .clickable(onClick = onClick)
-            .padding(8.dp)
+            .padding(9.dp)
     ) {
         Column {
             Box(
@@ -583,14 +593,14 @@ fun FloatingMiniPlayer(
         phase
     } else 0f
 
-    val capsuleShape = RoundedCornerShape(30.dp)
+    val capsuleShape = RoundedCornerShape(36.dp)
     val rimBrush = Brush.linearGradient(
         listOf(
-            Color.White.copy(alpha = if (glass.isDark) 0.45f else 0.90f),
-            glass.accentBright.copy(alpha = 0.58f),
-            Color(0xFFA78BFA).copy(alpha = if (glass.isDark) 0.28f else 0.14f),
-            glass.accent.copy(alpha = 0.35f),
-            Color.White.copy(alpha = if (glass.isDark) 0.28f else 0.72f)
+            Color.White.copy(alpha = if (glass.isDark) 0.34f else 0.86f),
+            glass.accentBright.copy(alpha = 0.36f),
+            Color.Transparent,
+            Color(0xFFA78BFA).copy(alpha = if (glass.isDark) 0.22f else 0.12f),
+            glass.accent.copy(alpha = 0.22f)
         )
     )
 
@@ -649,7 +659,7 @@ fun FloatingMiniPlayer(
                     )
                 }
             )
-            .border(1.2.dp, rimBrush, capsuleShape)
+            .border(0.85.dp, rimBrush, capsuleShape)
             .clickable(onClick = onOpenPlayer)
             .testTag("mini_player")
     ) {
@@ -876,8 +886,8 @@ fun FloatingGlassBottomBar(
     val outerPaddingV = if (navbarStyle == NavbarStyle.CLASSIC_M3) 0.dp else 8.dp
     val corner = when (navbarStyle) {
         NavbarStyle.CLASSIC_M3 -> 0.dp
-        NavbarStyle.COMPACT -> 24.dp
-        NavbarStyle.LIQUID_GLASS -> 32.dp
+        NavbarStyle.COMPACT -> 28.dp
+        NavbarStyle.LIQUID_GLASS -> 38.dp
     }
     val tabCount = SkyWaveTab.entries.size
     var isDraggingLens by remember { mutableStateOf(false) }
@@ -930,13 +940,13 @@ fun FloatingGlassBottomBar(
                     }
                 )
                 .border(
-                    width = 1.1.dp,
+                    width = 0.8.dp,
                     brush = Brush.linearGradient(
                         listOf(
-                            Color.White.copy(alpha = if (glass.isDark) 0.36f else 0.90f),
-                            glass.accentBright.copy(alpha = 0.36f),
-                            glass.glassBorder,
-                            Color.White.copy(alpha = if (glass.isDark) 0.22f else 0.70f)
+                            Color.White.copy(alpha = if (glass.isDark) 0.28f else 0.84f),
+                            glass.accentBright.copy(alpha = 0.24f),
+                            Color.Transparent,
+                            Color.White.copy(alpha = if (glass.isDark) 0.14f else 0.58f)
                         )
                     ),
                     shape = dockShape
@@ -1145,12 +1155,13 @@ fun GlassFilterChip(
         Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.80f), Color(0xFFE0F2FE).copy(alpha = 0.72f)))
     }
     val borderBrush = if (selected) {
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.75f), Color(0xFFBAE6FD)))
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color(0xFFBAE6FD).copy(alpha = 0.45f)))
     } else {
         Brush.linearGradient(
             listOf(
-                Color.White.copy(alpha = if (glass.isDark) 0.36f else 0.90f),
-                glass.accentBright.copy(alpha = 0.30f)
+                Color.White.copy(alpha = if (glass.isDark) 0.22f else 0.78f),
+                Color.Transparent,
+                glass.accentBright.copy(alpha = 0.18f)
             )
         )
     }
@@ -1168,7 +1179,7 @@ fun GlassFilterChip(
             }
             .clip(RoundedCornerShape(50))
             .background(bgBrush)
-            .border(1.dp, borderBrush, RoundedCornerShape(50))
+            .border(0.75.dp, borderBrush, RoundedCornerShape(50))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

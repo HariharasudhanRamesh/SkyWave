@@ -105,14 +105,22 @@ object SkyWaveMediaEngine {
                 .connectTimeout(15, TimeUnit.SECONDS)
                 .readTimeout(25, TimeUnit.SECONDS)
                 .followRedirects(true)
+                .followSslRedirects(true)
+                .retryOnConnectionFailure(true)
                 .addInterceptor { chain ->
                     val reqBuilder = chain.request().newBuilder()
                         .header("User-Agent", activeUserAgent)
                         .header("Accept", "*/*")
                         .header("Accept-Encoding", "identity")
+                        .header("Connection", "keep-alive")
                     val ref = activeReferer
                     if (!ref.isNullOrBlank()) {
                         reqBuilder.header("Referer", ref)
+                        val origin = runCatching {
+                            val u = java.net.URI(ref)
+                            if (u.scheme != null && u.host != null) "${u.scheme}://${u.host}" else null
+                        }.getOrNull()
+                        if (!origin.isNullOrBlank()) reqBuilder.header("Origin", origin)
                     }
                     chain.proceed(reqBuilder.build())
                 }

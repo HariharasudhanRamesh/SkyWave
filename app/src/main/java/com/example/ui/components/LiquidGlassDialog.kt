@@ -69,7 +69,7 @@ val LocalIsInPip = compositionLocalOf { false }
 @Composable
 fun LiquidGlassDialog(
     onDismiss: () -> Unit,
-    cornerRadius: Dp = 30.dp,
+    cornerRadius: Dp = 36.dp,
     dismissOnBackPress: Boolean = true,
     dismissOnClickOutside: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
@@ -123,31 +123,32 @@ fun LiquidGlassDialog(
                 .clip(shape)
                 .background(
                     if (glass.isDark) {
-                        Brush.verticalGradient(
+                        Brush.linearGradient(
                             listOf(
-                                Color(0xFF143A63).copy(alpha = 0.88f),
-                                Color(0xFF081D36).copy(alpha = 0.92f),
-                                Color(0xFF051326).copy(alpha = 0.95f)
+                                Color(0xFF1A4672).copy(alpha = 0.86f),
+                                Color(0xFF081D36).copy(alpha = 0.90f),
+                                Color(0xFF0E1736).copy(alpha = 0.94f)
                             )
                         )
                     } else {
-                        Brush.verticalGradient(
+                        Brush.linearGradient(
                             listOf(
                                 Color.White.copy(alpha = 0.94f),
-                                Color(0xFFE0F2FE).copy(alpha = 0.90f),
-                                Color(0xFFF0F9FF).copy(alpha = 0.94f)
+                                Color(0xFFE0F2FE).copy(alpha = 0.88f),
+                                Color(0xFFEDE9FE).copy(alpha = 0.90f)
                             )
                         )
                     }
                 )
                 .border(
-                    width = 1.3.dp,
+                    width = 0.9.dp,
                     brush = Brush.linearGradient(
                         listOf(
-                            Color.White.copy(alpha = if (glass.isDark) 0.58f else 0.96f),
-                            glass.accentBright.copy(alpha = if (glass.isDark) 0.62f else 0.55f),
-                            Color(0xFFA78BFA).copy(alpha = if (glass.isDark) 0.34f else 0.16f),
-                            glass.accent.copy(alpha = 0.42f)
+                            Color.White.copy(alpha = if (glass.isDark) 0.40f else 0.92f),
+                            glass.accentBright.copy(alpha = if (glass.isDark) 0.36f else 0.42f),
+                            Color.Transparent,
+                            Color(0xFFA78BFA).copy(alpha = if (glass.isDark) 0.24f else 0.14f),
+                            glass.accent.copy(alpha = 0.26f)
                         )
                     ),
                     shape = shape

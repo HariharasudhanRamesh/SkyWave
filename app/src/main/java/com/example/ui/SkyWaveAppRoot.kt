@@ -782,7 +782,17 @@ fun SkyWaveAppRoot(
                     onBack = {
                         showSettings = false
                         settingsInitialCategory = null
-                    }
+                    },
+                    activeTrack = playerState.currentTrack,
+                    onQuickSearch = { q ->
+                        showSettings = false
+                        settingsInitialCategory = null
+                        currentTab = SkyWaveTab.SEARCH
+                        viewModel.submitSearch(q)
+                    },
+                    onSetPlaybackSpeed = { viewModel.playerController.setPlaybackSpeed(it) },
+                    onSetSleepTimer = { viewModel.playerController.setSleepTimerMinutes(it) },
+                    onClearStreamCache = { viewModel.playerController.clearStreamCache() }
                 )
             }
         }

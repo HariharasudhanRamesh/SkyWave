@@ -136,7 +136,67 @@ val SKYWAVE_40_FEATURES = listOf(
     LabFeatureItem("f37_pip_full_bleed", "37. Full-Width Video PiP", "YouTube-Premium edge-to-edge video-only PiP", "Utility & Focus"),
     LabFeatureItem("f38_haptic_preview", "38. Beat Haptic Preview", "Test crisp tactile vibration motor response", "Utility & Focus", isAction = true),
     LabFeatureItem("f39_theme_cycle", "39. Quick Theme Cycler", "Swap Midnight / OLED / Daylight glass instantly", "Utility & Focus", isAction = true),
-    LabFeatureItem("f40_feedback_card", "40. Send Live Feedback", "Rate & message developer via Supabase or Email", "Utility & Focus", isAction = true)
+    LabFeatureItem("f40_feedback_card", "40. Send Live Feedback", "Rate & message developer via Supabase or Email", "Utility & Focus", isAction = true),
+
+    // E. 2026 Fluid Motion & Visuals (10 NEW — f41..f50)
+    LabFeatureItem("f41_pebble_morph", "41. Pebble Morph Corners", "Soft 2026 organic pebble radii (zero boxy edges)", "2026 Fluid UI"),
+    LabFeatureItem("f42_aurora_sweep", "42. Aurora Sweep Intensity", "Diagonal cyan-violet refraction bloom across glass", "2026 Fluid UI"),
+    LabFeatureItem("f43_edge_dissolve", "43. Dissolving Edge Rim", "Whisper-thin fading borders along card sides", "2026 Fluid UI"),
+    LabFeatureItem("f44_star_dust", "44. Ambient Star Dust", "Drifting sky-blue micro-particles in backdrop", "2026 Fluid UI", defaultOn = false),
+    LabFeatureItem("f45_shadow_depth", "45. Dynamic Shadow Depth", "Soft floating sky-blue ambient card elevation", "2026 Fluid UI"),
+    LabFeatureItem("f46_header_fade", "46. Soft Glass Header Fade", "Gradual translucent fade behind top bar chrome", "2026 Fluid UI"),
+    LabFeatureItem("f47_kinetic_parallax", "47. Kinetic Scroll Parallax", "Subtle depth-reactive tilt motion while scrolling", "2026 Fluid UI"),
+    LabFeatureItem("f48_accent_halo", "48. Pulsing Accent Halo", "Gentle sky-cyan halo glow on active media buttons", "2026 Fluid UI"),
+    LabFeatureItem("f49_fluid_card_lift", "49. Fluid Card Lift", "Springy micro-lift sheen when tapping tracks", "2026 Fluid UI"),
+    LabFeatureItem("f50_specular_sparkle", "50. Neon Specular Sparkle", "Luminous curved crown sheen on glass surfaces", "2026 Fluid UI"),
+
+    // F. Smart Playback & Audio Pro (10 NEW — f51..f60)
+    LabFeatureItem("f51_anti403_chunked", "51. Anti-403 Chunked Download", "Uses 1 MB HTTP Range blocks to prevent 403", "Audio & Download Pro"),
+    LabFeatureItem("f52_dl_auto_fallback", "52. Multi-Source DL Fallback", "Auto-falls back to NewPipe & JioSaavn 320k AAC", "Audio & Download Pro"),
+    LabFeatureItem("f53_audio_battery_mode", "53. Audio-Only Battery Mode", "Prefers lightweight audio streams below 20%", "Audio & Download Pro", defaultOn = false),
+    LabFeatureItem("f54_crossfade_2s", "54. Crossfade Preset: 2s", "Applies smooth 2-second track crossfade", "Audio & Download Pro", isAction = true),
+    LabFeatureItem("f55_crossfade_4s", "55. Crossfade Preset: 4s", "Applies balanced 4-second track crossfade", "Audio & Download Pro", isAction = true),
+    LabFeatureItem("f56_crossfade_8s", "56. Crossfade Preset: 8s", "Applies DJ-style 8-second track crossfade", "Audio & Download Pro", isAction = true),
+    LabFeatureItem("f57_speed_075", "57. Speed Preset: 0.75x", "Slowed chill vibe playback via ExoPlayer", "Audio & Download Pro", isAction = true),
+    LabFeatureItem("f58_speed_125", "58. Speed Preset: 1.25x", "Crisp podcast & audiobook listening speed", "Audio & Download Pro", isAction = true),
+    LabFeatureItem("f59_speed_150", "59. Speed Preset: 1.50x", "Fast catch-up playback speed for long talks", "Audio & Download Pro", isAction = true),
+    LabFeatureItem("f60_sleep_timer_15", "60. Sleep Timer: 15 Min", "Starts a real 15-minute auto-pause sleep timer", "Audio & Download Pro", isAction = true),
+
+    // G. Live Discovery & Shortcuts (10 NEW — f61..f70)
+    LabFeatureItem("f61_sleep_timer_30", "61. Sleep Timer: 30 Min", "Starts a real 30-minute auto-pause sleep timer", "Live & Shortcuts", isAction = true),
+    LabFeatureItem("f62_live_tamil_radio", "62. Tamil Live Radio", "Jump straight into live Tamil music broadcasts", "Live & Shortcuts", isAction = true),
+    LabFeatureItem("f63_live_hindi_radio", "63. Hindi 24/7 Radio", "Jump straight into live Hindi music streams", "Live & Shortcuts", isAction = true),
+    LabFeatureItem("f64_live_lofi_radio", "64. Lo-Fi Study Radio", "Opens live 24/7 lo-fi beats for deep focus", "Live & Shortcuts", isAction = true),
+    LabFeatureItem("f65_mood_workout", "65. Mood: Workout Energy", "Searches high-tempo gym & workout anthems", "Live & Shortcuts", isAction = true),
+    LabFeatureItem("f66_mood_chill", "66. Mood: Late-Night Chill", "Searches mellow acoustic & midnight vibes", "Live & Shortcuts", isAction = true),
+    LabFeatureItem("f67_mood_melody", "67. Mood: Tamil Melodies", "Searches timeless evergreen Tamil melodies", "Live & Shortcuts", isAction = true),
+    LabFeatureItem("f68_mood_devotional", "68. Mood: Devotional Peace", "Searches peaceful morning devotional music", "Live & Shortcuts", isAction = true),
+    LabFeatureItem("f69_open_charts", "69. India Top Charts", "Instant search for trending Indian hits", "Live & Shortcuts", isAction = true),
+    LabFeatureItem("f70_open_new_releases", "70. New Music Releases", "Discovers fresh songs & albums released now", "Live & Shortcuts", isAction = true),
+
+    // H. Social, Lyrics & Productivity (10 NEW — f71..f80)
+    LabFeatureItem("f71_open_podcasts", "71. Music Podcasts Shortcut", "Explores music podcasts & artist interviews", "Social & Lyrics", isAction = true),
+    LabFeatureItem("f72_copy_apk_link", "72. Copy Direct APK Link", "Copies latest signed SkyWave.apk URL to clipboard", "Social & Lyrics", isAction = true),
+    LabFeatureItem("f73_copy_web_link", "73. Copy Website Link", "Copies skywave-app.vercel.app URL to clipboard", "Social & Lyrics", isAction = true),
+    LabFeatureItem("f74_share_download_link", "74. Share APK Invite Text", "Opens Share Sheet with app features & download", "Social & Lyrics", isAction = true),
+    LabFeatureItem("f75_copy_track_meta", "75. Copy Active Track Info", "Copies current song title, artist & ID", "Social & Lyrics", isAction = true),
+    LabFeatureItem("f76_copy_diag_report", "76. Copy Diagnostics Report", "Copies full live stream/download debug report", "Social & Lyrics", isAction = true),
+    LabFeatureItem("f77_lyrics_font_up", "77. Lyrics Font +10%", "Increases synced lyrics readability scale", "Social & Lyrics", isAction = true),
+    LabFeatureItem("f78_lyrics_font_down", "78. Lyrics Font -10%", "Decreases synced lyrics text scale", "Social & Lyrics", isAction = true),
+    LabFeatureItem("f79_lyrics_reset_offset", "79. Reset Lyrics Offset", "Sets synced lyrics timing offset back to 0 ms", "Social & Lyrics", isAction = true),
+    LabFeatureItem("f80_toggle_karaoke", "80. Toggle Karaoke Sync", "Enables or disables word-by-word karaoke glow", "Social & Lyrics", isAction = true),
+
+    // I. System, Storage & Diagnostics (10 NEW — f81..f90)
+    LabFeatureItem("f81_clear_share_cache", "81. Clear Share Card Cache", "Removes temporary 3D Story Card PNG renders", "System & Tools", isAction = true),
+    LabFeatureItem("f82_clear_update_cache", "82. Clear Update APK Cache", "Deletes stale downloaded update APKs", "System & Tools", isAction = true),
+    LabFeatureItem("f83_clear_stream_cache", "83. Clear Stream URL Cache", "Forces fresh stream resolution on next play", "System & Tools", isAction = true),
+    LabFeatureItem("f84_count_downloads", "84. Count Offline Tracks", "Shows exact saved offline song/video count", "System & Tools", isAction = true),
+    LabFeatureItem("f85_calc_offline_mb", "85. Calculate Offline Size", "Scans real MB used by offline files & lyrics", "System & Tools", isAction = true),
+    LabFeatureItem("f86_os_sdk_info", "86. Show Android OS Info", "Displays manufacturer, model, OS & SDK level", "System & Tools", isAction = true),
+    LabFeatureItem("f87_app_cert_info", "87. Show App Version Info", "Displays SkyWave version, code & package ID", "System & Tools", isAction = true),
+    LabFeatureItem("f88_copy_sha256", "88. Copy Signing SHA-256", "Copies permanent in-place update key hash", "System & Tools", isAction = true),
+    LabFeatureItem("f89_open_notif_settings", "89. Notification Settings", "Opens Android notification controls for SkyWave", "System & Tools", isAction = true),
+    LabFeatureItem("f90_open_battery_settings", "90. Battery Optimization", "Opens Unrestricted background playback settings", "System & Tools", isAction = true)
 )
 
 /**
@@ -146,7 +206,8 @@ val SKYWAVE_40_FEATURES = listOf(
 fun GlassLab40Dialog(
     onActionTriggered: (String) -> Unit,
     onOpenFeedback: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    downloadsCount: Int = 0
 ) {
     val context = LocalContext.current
     val glass = LocalSkyWaveGlass.current
@@ -156,7 +217,18 @@ fun GlassLab40Dialog(
     val balance by SkyWaveExtrasPrefs.audioBalance.collectAsState()
     val dim by SkyWaveExtrasPrefs.ambientDim.collectAsState()
 
-    val categories = listOf("All (40)", "Visual & Motion", "Playback & Audio", "Discovery & Social", "Utility & Focus")
+    val categories = listOf(
+        "All (90)",
+        "2026 Fluid UI",
+        "Audio & Download Pro",
+        "Live & Shortcuts",
+        "Social & Lyrics",
+        "System & Tools",
+        "Visual & Motion",
+        "Playback & Audio",
+        "Discovery & Social",
+        "Utility & Focus"
+    )
     var selectedCat by remember { mutableStateOf(categories.first()) }
     LaunchedEffect(Unit) { SkyWaveExtrasPrefs.load(context) }
 
@@ -187,7 +259,7 @@ fun GlassLab40Dialog(
                     color = Color.White
                 )
                 Text(
-                    "40 Liquid Glass features, animations & audio tweaks",
+                    "90 Liquid Glass features (50 brand-new in v2.5.0!)",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFFBAE6FD)
                 )
@@ -270,7 +342,7 @@ fun GlassLab40Dialog(
                                     }
                                     "f35_reset_anim" -> {
                                         SkyWaveExtrasPrefs.resetAll(context)
-                                        Toast.makeText(context, "Reset all 40 Glass Lab defaults", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, "Reset all 90 Glass Lab defaults", Toast.LENGTH_SHORT).show()
                                     }
                                     "f36_storage_scan" -> {
                                         val cacheMb = runCatching {
@@ -281,6 +353,88 @@ fun GlassLab40Dialog(
                                     "f40_feedback_card" -> {
                                         onDismiss()
                                         onOpenFeedback()
+                                    }
+                                    "f72_copy_apk_link" -> {
+                                        clipboard.setText(AnnotatedString(BuildConfig.GITHUB_DOWNLOAD_URL))
+                                        Toast.makeText(context, "Direct APK link copied!", Toast.LENGTH_SHORT).show()
+                                    }
+                                    "f73_copy_web_link" -> {
+                                        clipboard.setText(AnnotatedString(BuildConfig.WEBSITE_URL))
+                                        Toast.makeText(context, "Website URL copied!", Toast.LENGTH_SHORT).show()
+                                    }
+                                    "f74_share_download_link" -> {
+                                        ShareCardGenerator.launchShareApp(context)
+                                    }
+                                    "f81_clear_share_cache" -> {
+                                        val deleted = runCatching {
+                                            var c = 0
+                                            File(context.cacheDir, "share_cards").listFiles()?.forEach { if (it.delete()) c++ }
+                                            c
+                                        }.getOrDefault(0)
+                                        Toast.makeText(context, "Cleared $deleted share card(s)", Toast.LENGTH_SHORT).show()
+                                    }
+                                    "f82_clear_update_cache" -> {
+                                        val deleted = runCatching {
+                                            var c = 0
+                                            listOf(
+                                                File(context.cacheDir, "updates"),
+                                                File(context.externalCacheDir ?: context.cacheDir, "updates")
+                                            ).forEach { dir -> dir.listFiles()?.forEach { if (it.delete()) c++ } }
+                                            c
+                                        }.getOrDefault(0)
+                                        Toast.makeText(context, "Cleared $deleted update APK file(s)", Toast.LENGTH_SHORT).show()
+                                    }
+                                    "f84_count_downloads" -> {
+                                        Toast.makeText(context, "Offline library: $downloadsCount track(s) saved", Toast.LENGTH_SHORT).show()
+                                    }
+                                    "f85_calc_offline_mb" -> {
+                                        val mb = runCatching {
+                                            var bytes = 0L
+                                            listOf("downloads", "lyrics").forEach { sub ->
+                                                File(context.filesDir, sub).walkTopDown().filter { it.isFile }.forEach { bytes += it.length() }
+                                            }
+                                            bytes / (1024.0 * 1024.0)
+                                        }.getOrDefault(0.0)
+                                        Toast.makeText(context, String.format("Offline storage: %.2f MB", mb), Toast.LENGTH_SHORT).show()
+                                    }
+                                    "f86_os_sdk_info" -> {
+                                        Toast.makeText(
+                                            context,
+                                            "${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                    "f87_app_cert_info" -> {
+                                        Toast.makeText(
+                                            context,
+                                            "SkyWave v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) • ${BuildConfig.APPLICATION_ID}",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                    "f88_copy_sha256" -> {
+                                        clipboard.setText(AnnotatedString("ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e"))
+                                        Toast.makeText(context, "Release Cert SHA-256 copied!", Toast.LENGTH_SHORT).show()
+                                    }
+                                    "f89_open_notif_settings" -> {
+                                        runCatching {
+                                            val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                                putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            }
+                                            context.startActivity(intent)
+                                        }.onFailure {
+                                            Toast.makeText(context, "Could not open Notification Settings", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                    "f90_open_battery_settings" -> {
+                                        runCatching {
+                                            val intent = Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            }
+                                            context.startActivity(intent)
+                                        }.onFailure {
+                                            Toast.makeText(context, "Could not open Battery Settings", Toast.LENGTH_SHORT).show()
+                                        }
                                     }
                                     else -> onActionTriggered(feat.id)
                                 }

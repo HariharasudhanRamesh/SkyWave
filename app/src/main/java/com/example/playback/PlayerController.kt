@@ -160,6 +160,13 @@ class PlayerController(
             val fallbacks = cachedStreamResult?.fallbackAudioStreams.orEmpty()
             val track = _state.value.currentTrack
             val is403 = StreamResolver.isHttp403(error)
+            val isRecoverableIo = is403 || error.errorCode in setOf(
+                PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+                PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+                PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE
+            )
             StreamDiagnosticsLog.record(
                 trackId = track?.id.orEmpty(),
                 trackTitle = track?.title.orEmpty(),
@@ -170,8 +177,32 @@ class PlayerController(
                 isSuccess = false
             )
 
-            // Automatic single forced re-fetch on expired HTTP 403 stream URLs
-            if (track != null && is403 && forbiddenRetryUsedForTrackId != track.id) {
+            // Rotate through cached alternate audio mirrors before re-fetching
+            if (track != null && _state.value.playbackMode == PlaybackMode.AUDIO && fallbackAttemptIndex + 1 < fallbacks.size) {
+                fallbackAttemptIndex += 1
+                val nextFmt = fallbacks[fallbackAttemptIndex]
+                StreamDiagnosticsLog.record(
+                    trackId = track.id,
+                    trackTitle = track.title,
+                    stage = "ROTATE",
+                    source = nextFmt.sourceName,
+                    detail = "Switching to fallback #${fallbackAttemptIndex + 1}",
+                    isSuccess = true
+                )
+                startExoPlayer(
+                    track = track,
+                    url = nextFmt.url,
+                    format = nextFmt,
+                    pairedAudio = null,
+                    startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                    sourceClient = nextFmt.sourceName,
+                    hasVideo = cachedStreamResult?.videoStream != null
+                )
+                return
+            }
+
+            // Automatic single forced re-fetch on expired HTTP 403 or recoverable network/IO errors
+            if (track != null && isRecoverableIo && forbiddenRetryUsedForTrackId != track.id) {
                 forbiddenRetryUsedForTrackId = track.id
                 cachedStreamResult = null
                 streamResolver.invalidate(track.id)
@@ -209,30 +240,8 @@ class PlayerController(
                 }
             }
 
-            if (track != null && _state.value.playbackMode == PlaybackMode.AUDIO && fallbackAttemptIndex + 1 < fallbacks.size) {
-                fallbackAttemptIndex += 1
-                val nextFmt = fallbacks[fallbackAttemptIndex]
-                StreamDiagnosticsLog.record(
-                    trackId = track.id,
-                    trackTitle = track.title,
-                    stage = "ROTATE",
-                    source = nextFmt.sourceName,
-                    detail = "Switching to fallback #${fallbackAttemptIndex + 1}",
-                    isSuccess = true
-                )
-                startExoPlayer(
-                    track = track,
-                    url = nextFmt.url,
-                    format = nextFmt,
-                    pairedAudio = null,
-                    startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
-                    sourceClient = nextFmt.sourceName,
-                    hasVideo = cachedStreamResult?.videoStream != null
-                )
-            } else {
-                val msg = error.localizedMessage ?: "Playback stream failed"
-                _state.update { it.copy(isBuffering = false, errorMessage = msg) }
-            }
+            val msg = error.localizedMessage ?: "Playback stream failed"
+            _state.update { it.copy(isBuffering = false, errorMessage = msg) }
         }
     }
 
@@ -538,11 +547,12 @@ class PlayerController(
             result.onSuccess { streamRes ->
                 cachedStreamResult = streamRes
                 fallbackAttemptIndex = 0
-                val useVideo = mode == PlaybackMode.VIDEO && streamRes.videoStream != null
-                val target = if (useVideo) {
-                    streamRes.videoStream!!
+                val videoCandidate = streamRes.videoStream
+                val useVideo = mode == PlaybackMode.VIDEO && videoCandidate != null
+                val target = if (useVideo && videoCandidate != null) {
+                    videoCandidate
                 } else {
-                    streamRes.audioStream ?: streamRes.videoStream
+                    streamRes.audioStream ?: videoCandidate
                 }
                 if (target == null) {
                     _state.update {
@@ -869,6 +879,11 @@ class PlayerController(
     }
 
     fun clearError() { _state.update { it.copy(errorMessage = null) } }
+
+    fun clearStreamCache() {
+        cachedStreamResult = null
+        streamResolver.clearAll()
+    }
 
     fun retryCurrent() {
         val st = _state.value

@@ -167,7 +167,19 @@ class InnerTubeClient(
                 .header("Range", "bytes=0-1023")
                 .header("Accept", "*/*")
                 .header("Accept-Encoding", "identity")
-                .apply { if (!referer.isNullOrBlank()) header("Referer", referer) }
+                .header("Connection", "keep-alive")
+                .apply {
+                    if (!referer.isNullOrBlank()) {
+                        header("Referer", referer)
+                        val origin = referer.trimEnd('/').let { r ->
+                            runCatching {
+                                val u = java.net.URI(r)
+                                if (u.scheme != null && u.host != null) "${u.scheme}://${u.host}" else null
+                            }.getOrNull()
+                        }
+                        if (!origin.isNullOrBlank()) header("Origin", origin)
+                    }
+                }
                 .get()
                 .build()
             okHttpClient.newCall(req).execute().use { resp ->
@@ -1328,6 +1340,7 @@ class InnerTubeClient(
             if (videoId.startsWith("saavn_")) {
                 val saavnId = videoId.removePrefix("saavn_")
                 val saavnFmt = resolveSaavnById(saavnId, audioQuality)
+                    ?: if (titleHint.isNotBlank()) resolveSaavnByQuery("$titleHint $artistHint".trim(), audioQuality) else null
                 if (saavnFmt != null) {
                     return@runCatching StreamResult(
                         videoId = videoId,
@@ -2151,10 +2164,10 @@ class InnerTubeClient(
         }.getOrDefault(emptyList())
     }
 
-    private suspend fun resolveSaavnByQuery(query: String, quality: AudioQuality): StreamFormat? =
+    internal suspend fun resolveSaavnByQuery(query: String, quality: AudioQuality): StreamFormat? =
         fetchDirectSaavnSong(query, isId = false, quality = quality)
 
-    private suspend fun resolveSaavnById(saavnId: String, quality: AudioQuality): StreamFormat? =
+    internal suspend fun resolveSaavnById(saavnId: String, quality: AudioQuality): StreamFormat? =
         fetchDirectSaavnSong(saavnId, isId = true, quality = quality)
 
     private fun extractBestSaavnFormat(arr: JSONArray?, quality: AudioQuality): StreamFormat? {

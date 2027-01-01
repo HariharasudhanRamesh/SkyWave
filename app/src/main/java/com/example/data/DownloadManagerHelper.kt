@@ -6,8 +6,10 @@ import com.example.data.local.DownloadedTrackEntity
 import com.example.data.local.SkyWaveDao
 import com.example.data.remote.InnerTubeClient
 import com.example.data.remote.LrcLibClient
+import com.example.data.remote.NewPipeBridge
 import com.example.model.AudioQuality
 import com.example.model.DownloadStatus
+import com.example.model.StreamFormat
 import com.example.model.TrackItem
 import com.example.model.VideoQuality
 import com.example.ui.components.SkyWaveNotificationHelper
@@ -24,15 +26,28 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
+import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 /**
- * Offline downloader storing audio (.m4a/.webm/.mp3) or video (.mp4) streams and synced .lrc
- * lyrics inside app-private storage (zero broad storage permissions required).
- * Supports real instant cancellation (aborts blocking OkHttp Call + cleans .part files) and deletion.
+ * Anti-403 Multi-Source Offline Downloader storing audio (.m4a/.webm/.mp3) or video (.mp4)
+ * streams and synced .lrc lyrics inside app-private storage.
+ *
+ * Key HTTP 403 Eliminations (v2.5.0):
+ * - Chunked HTTP Range requests (1 MB blocks) matching YouTube CDN / ExoPlayer behavior.
+ * - Full browser-compatible headers: User-Agent, Accept, Accept-Encoding: identity,
+ *   Connection: keep-alive, Referer & derived Origin.
+ * - Automatic multi-source fallback chain on HTTP 403 / 410 / 416 / 429 / 5xx:
+ *   1. Primary resolved stream
+ *   2. All fallbackAudioStreams from InnerTubeClient
+ *   3. Fresh NewPipeExtractor v0.27.3 stream re-extraction
+ *   4. Direct JioSaavn 320 kbps AAC CDN fallback (immune to YouTube 403!)
+ * - Clean instant cancellation (aborts active OkHttp Call + cleans .part files).
  */
 class DownloadManagerHelper(
     private val context: Context,
@@ -43,6 +58,17 @@ class DownloadManagerHelper(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val activeJobs = ConcurrentHashMap<String, Job>()
     private val activeCalls = ConcurrentHashMap<String, Call>()
+
+    private val downloadClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(25, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
 
     private val _statusMap = MutableStateFlow<Map<String, DownloadStatus>>(emptyMap())
     val statusMap: StateFlow<Map<String, DownloadStatus>> = _statusMap.asStateFlow()
@@ -63,6 +89,10 @@ class DownloadManagerHelper(
         downloadVideo: Boolean = track.isVideo,
         videoQuality: VideoQuality = VideoQuality.HD
     ) {
+        if (track.isLive) {
+            Toast.makeText(context, "Live broadcasts cannot be downloaded offline", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (activeJobs.containsKey(track.id)) return
         updateStatus(track.id, DownloadStatus.Downloading(0.03f))
         _activeTracks.update { it + (track.id to track.copy(isVideo = downloadVideo)) }
@@ -71,74 +101,170 @@ class DownloadManagerHelper(
         var tempFile: File? = null
         val job = scope.launch {
             try {
-                val streamRes = innerTubeClient.resolveStream(
+                // Build ordered anti-403 multi-source candidate list
+                val candidates = mutableListOf<StreamFormat>()
+                var resolvedDurationSec = track.durationSec
+
+                // Layer 1: InnerTubeClient resolveStream + all its fallbackAudioStreams
+                val primaryRes = innerTubeClient.resolveStream(
                     videoId = track.id,
                     titleHint = track.title,
                     artistHint = track.artist,
                     preferVideo = downloadVideo,
                     audioQuality = audioQuality,
                     videoQuality = videoQuality
-                ).getOrThrow()
+                ).getOrNull()
 
-                val chosenStream = if (downloadVideo && streamRes.videoStream != null) {
-                    streamRes.videoStream
-                } else {
-                    streamRes.audioStream ?: streamRes.videoStream
-                } ?: error("No downloadable stream available")
-
-                val isSavedAsVideo = chosenStream.isVideo
-                val ext = when {
-                    isSavedAsVideo && chosenStream.mimeType.contains("webm") -> "webm"
-                    isSavedAsVideo -> "mp4"
-                    chosenStream.mimeType.contains("webm") -> "webm"
-                    chosenStream.mimeType.contains("mpeg") -> "mp3"
-                    else -> "m4a"
+                if (primaryRes != null) {
+                    if (primaryRes.durationSec > 0L) resolvedDurationSec = primaryRes.durationSec
+                    if (downloadVideo) {
+                        primaryRes.videoStream?.let { candidates.add(it) }
+                    } else {
+                        primaryRes.audioStream?.let { candidates.add(it) }
+                        candidates.addAll(primaryRes.fallbackAudioStreams)
+                    }
                 }
-                val targetFile = File(downloadsDir, "${track.id}.$ext")
-                val partFile = File(downloadsDir, "${track.id}.$ext.part")
-                tempFile = partFile
 
-                val req = Request.Builder()
-                    .url(chosenStream.url)
-                    .header("User-Agent", chosenStream.userAgent)
-                    .apply { if (!chosenStream.referer.isNullOrBlank()) header("Referer", chosenStream.referer) }
-                    .build()
-
-                val call = innerTubeClient.okHttpClient.newCall(req)
-                activeCalls[track.id] = call
-
-                call.execute().use { resp ->
-                    if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                    val body = resp.body ?: error("Empty response")
-                    val total = body.contentLength().takeIf { it > 0 } ?: chosenStream.contentLength
-                    var readTotal = 0L
-                    var lastEmit = 0L
-                    body.byteStream().use { input ->
-                        FileOutputStream(partFile).use { output ->
-                            val buf = ByteArray(16 * 1024)
-                            while (true) {
-                                if (!isActive) throw CancellationException("Download cancelled")
-                                val n = input.read(buf)
-                                if (n == -1) break
-                                output.write(buf, 0, n)
-                                readTotal += n
-                                val now = System.currentTimeMillis()
-                                if (total > 0L && (now - lastEmit > 120L || readTotal == total)) {
-                                    lastEmit = now
-                                    val p = (readTotal.toFloat() / total.toFloat()).coerceIn(0.03f, 0.96f)
-                                    updateStatus(track.id, DownloadStatus.Downloading(p))
-                                    SkyWaveNotificationHelper.notifyDownloadProgress(context, track, (p * 100).toInt(), isSavedAsVideo)
-                                }
-                            }
+                // Layer 2: Fresh NewPipeExtractor v0.27.3 extraction for YouTube videos
+                if (!track.id.startsWith("saavn_") && !track.id.startsWith("local_")) {
+                    val npRes = runCatching {
+                        NewPipeBridge.extractStreams(
+                            okHttpClient = innerTubeClient.okHttpClient,
+                            videoId = track.id,
+                            audioQuality = audioQuality,
+                            videoQuality = videoQuality,
+                            titleHint = track.title
+                        )
+                    }.getOrNull()
+                    if (npRes != null) {
+                        if (npRes.durationSec > 0L) resolvedDurationSec = maxOf(resolvedDurationSec, npRes.durationSec)
+                        if (downloadVideo) {
+                            npRes.videoStream?.let { candidates.add(it) }
+                        } else {
+                            npRes.audioStream?.let { candidates.add(it) }
+                            candidates.addAll(npRes.fallbackAudioStreams)
                         }
                     }
                 }
 
-                if (!isActive) throw CancellationException("Download cancelled")
-                if (partFile.exists()) {
-                    if (targetFile.exists()) targetFile.delete()
-                    partFile.renameTo(targetFile)
+                // Layer 3: Direct JioSaavn 320 kbps AAC CDN fallback (Audio mode - immune to YouTube 403!)
+                if (!downloadVideo || candidates.isEmpty()) {
+                    val saavnById = if (track.id.startsWith("saavn_")) {
+                        innerTubeClient.resolveSaavnById(track.id.removePrefix("saavn_"), audioQuality)
+                    } else null
+                    val saavnByQuery = if (saavnById == null && track.title.isNotBlank()) {
+                        innerTubeClient.resolveSaavnByQuery("${track.title} ${track.artist}".trim(), audioQuality)
+                            ?: innerTubeClient.resolveSaavnByQuery(track.title.substringBefore("(").substringBefore("|").substringBefore("-").trim(), audioQuality)
+                    } else null
+                    (saavnById ?: saavnByQuery)?.let { candidates.add(it) }
+                    if (downloadVideo && candidates.isEmpty()) {
+                        primaryRes?.audioStream?.let { candidates.add(it) }
+                    }
                 }
+
+                // Deduplicate preserving order, drop HLS manifests (not single-file downloadable)
+                val uniqueCandidates = candidates
+                    .filter { it.url.startsWith("https://") && !it.isHls }
+                    .distinctBy { it.url }
+
+                if (uniqueCandidates.isEmpty()) {
+                    error("No downloadable stream available for this track")
+                }
+
+                var succeededStream: StreamFormat? = null
+                var finalTargetFile: File? = null
+                var lastErrorMsg = "HTTP 403"
+
+                for ((idx, candidate) in uniqueCandidates.withIndex()) {
+                    if (!isActive) throw CancellationException("Download cancelled")
+
+                    val isSavedAsVideo = candidate.isVideo
+                    val ext = when {
+                        isSavedAsVideo && candidate.mimeType.contains("webm") -> "webm"
+                        isSavedAsVideo -> "mp4"
+                        candidate.mimeType.contains("webm") -> "webm"
+                        candidate.mimeType.contains("mpeg") -> "mp3"
+                        else -> "m4a"
+                    }
+                    val targetFile = File(downloadsDir, "${track.id}.$ext")
+                    val partFile = File(downloadsDir, "${track.id}.$ext.part")
+                    tempFile = partFile
+                    runCatching { if (partFile.exists()) partFile.delete() }
+
+                    StreamDiagnosticsLog.record(
+                        trackId = track.id,
+                        trackTitle = track.title,
+                        stage = if (idx == 0) "DL_TRY" else "DL_FALLBACK",
+                        source = candidate.sourceName,
+                        detail = "Attempt ${idx + 1}/${uniqueCandidates.size} (${candidate.qualityBadge})",
+                        isSuccess = true
+                    )
+
+                    val attempt = downloadChunkedWithRange(
+                        track = track,
+                        stream = candidate,
+                        partFile = partFile,
+                        isSavedAsVideo = isSavedAsVideo
+                    )
+
+                    if (attempt.isSuccess) {
+                        if (partFile.exists() && partFile.length() > 4096L) {
+                            if (targetFile.exists()) targetFile.delete()
+                            partFile.renameTo(targetFile)
+                            succeededStream = candidate
+                            finalTargetFile = targetFile
+                            StreamDiagnosticsLog.record(
+                                trackId = track.id,
+                                trackTitle = track.title,
+                                stage = "DL_OK",
+                                source = candidate.sourceName,
+                                httpCode = 200,
+                                detail = String.format("Saved %.2f MB", targetFile.length() / (1024.0 * 1024.0)),
+                                isSuccess = true
+                            )
+                            break
+                        } else {
+                            lastErrorMsg = "Empty file received"
+                            runCatching { partFile.delete() }
+                        }
+                    } else {
+                        val err = attempt.exceptionOrNull()
+                        if (err is CancellationException) throw err
+                        lastErrorMsg = err?.message ?: "HTTP 403"
+                        runCatching { partFile.delete() }
+                        StreamDiagnosticsLog.record(
+                            trackId = track.id,
+                            trackTitle = track.title,
+                            stage = "DL_RETRY",
+                            source = candidate.sourceName,
+                            detail = "Failed ($lastErrorMsg), switching source...",
+                            isSuccess = false
+                        )
+                    }
+                }
+
+                // Final safety net: if every candidate returned 403, try a fresh JioSaavn audio lookup
+                if (succeededStream == null || finalTargetFile == null) {
+                    val lastChance = if (track.title.isNotBlank()) {
+                        innerTubeClient.resolveSaavnByQuery(track.title.trim(), audioQuality)
+                    } else null
+                    if (lastChance != null && uniqueCandidates.none { it.url == lastChance.url }) {
+                        val targetFile = File(downloadsDir, "${track.id}.m4a")
+                        val partFile = File(downloadsDir, "${track.id}.m4a.part")
+                        tempFile = partFile
+                        val finalTry = downloadChunkedWithRange(track, lastChance, partFile, false)
+                        if (finalTry.isSuccess && partFile.length() > 4096L) {
+                            if (targetFile.exists()) targetFile.delete()
+                            partFile.renameTo(targetFile)
+                            succeededStream = lastChance
+                            finalTargetFile = targetFile
+                        }
+                    }
+                }
+
+                val savedStream = succeededStream ?: error(lastErrorMsg)
+                val savedFile = finalTargetFile ?: error(lastErrorMsg)
+                val isSavedAsVideo = savedStream.isVideo
 
                 var savedLrcPath: String? = null
                 if (saveLyrics && isActive) {
@@ -148,7 +274,7 @@ class DownloadManagerHelper(
                             title = track.title,
                             artist = track.artist,
                             album = track.album,
-                            durationSec = track.durationSec
+                            durationSec = resolvedDurationSec
                         )
                     }.getOrNull()
                     if (lrcData != null) {
@@ -159,9 +285,9 @@ class DownloadManagerHelper(
                 }
 
                 val badge = if (isSavedAsVideo) {
-                    "VIDEO • ${chosenStream.qualityLabel.ifBlank { chosenStream.qualityBadge }}"
+                    "VIDEO • ${savedStream.qualityLabel.ifBlank { savedStream.qualityBadge }}"
                 } else {
-                    chosenStream.qualityBadge
+                    savedStream.qualityBadge
                 }
                 dao.upsertDownload(
                     DownloadedTrackEntity(
@@ -170,11 +296,11 @@ class DownloadManagerHelper(
                         artist = track.artist,
                         album = track.album,
                         thumbnailUrl = track.thumbnailUrl,
-                        durationSec = if (streamRes.durationSec > 0L) streamRes.durationSec else track.durationSec,
+                        durationSec = if (resolvedDurationSec > 0L) resolvedDurationSec else track.durationSec,
                         isVideo = isSavedAsVideo,
-                        localFilePath = targetFile.absolutePath,
+                        localFilePath = savedFile.absolutePath,
                         localLyricsPath = savedLrcPath,
-                        fileSizeBytes = targetFile.length(),
+                        fileSizeBytes = savedFile.length(),
                         qualityBadge = badge
                     )
                 )
@@ -197,14 +323,15 @@ class DownloadManagerHelper(
                 if (activeJobs[track.id]?.isCancelled == true) {
                     updateStatus(track.id, DownloadStatus.Idle)
                 } else {
-                    updateStatus(track.id, DownloadStatus.Failed(e.message ?: "Download failed"))
-                    SkyWaveNotificationHelper.notifyDownloadFailed(context, track, e.message ?: "Error")
+                    val friendly = if (e.message?.contains("403") == true) {
+                        "All sources blocked (403). Try again in a moment."
+                    } else {
+                        e.message ?: "Download failed"
+                    }
+                    updateStatus(track.id, DownloadStatus.Failed(friendly))
+                    SkyWaveNotificationHelper.notifyDownloadFailed(context, track, friendly)
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            context,
-                            "Download failed: ${e.localizedMessage ?: "error"}",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        Toast.makeText(context, "Download failed: $friendly", Toast.LENGTH_SHORT).show()
                     }
                 }
             } finally {
@@ -214,6 +341,149 @@ class DownloadManagerHelper(
             }
         }
         activeJobs[track.id] = job
+    }
+
+    /**
+     * Downloads a stream using 1 MB HTTP Range chunks (defeats YouTube CDN HTTP 403 / throttling
+     * on bare full-file GET requests). Falls back seamlessly when server responds 200 OK instead of 206.
+     */
+    private fun downloadChunkedWithRange(
+        track: TrackItem,
+        stream: StreamFormat,
+        partFile: File,
+        isSavedAsVideo: Boolean
+    ): Result<Long> = runCatching {
+        val origin = stream.referer?.takeIf { it.isNotBlank() }?.let { ref ->
+            runCatching {
+                val u = URI(ref)
+                if (u.scheme != null && u.host != null) "${u.scheme}://${u.host}" else null
+            }.getOrNull()
+        }
+
+        val chunkBytes = 1024L * 1024L // 1 MB chunks
+        var offset = 0L
+        var totalLength = stream.contentLength.takeIf { it > 0L } ?: -1L
+        var lastEmit = 0L
+
+        FileOutputStream(partFile).use { output ->
+            while (true) {
+                if (activeJobs[track.id]?.isCancelled == true) throw CancellationException("Download cancelled")
+                val endByte = if (totalLength > 0L) {
+                    (offset + chunkBytes - 1L).coerceAtMost(totalLength - 1L)
+                } else {
+                    offset + chunkBytes - 1L
+                }
+
+                val reqBuilder = Request.Builder()
+                    .url(stream.url)
+                    .header("User-Agent", stream.userAgent)
+                    .header("Accept", "*/*")
+                    .header("Accept-Encoding", "identity")
+                    .header("Connection", "keep-alive")
+                    .header("Range", "bytes=$offset-$endByte")
+                if (!stream.referer.isNullOrBlank()) {
+                    reqBuilder.header("Referer", stream.referer)
+                }
+                if (!origin.isNullOrBlank()) {
+                    reqBuilder.header("Origin", origin)
+                }
+
+                val call = downloadClient.newCall(reqBuilder.build())
+                activeCalls[track.id] = call
+
+                var serverSentFullBody = false
+                var readThisChunk = 0L
+
+                call.execute().use { resp ->
+                    val code = resp.code
+                    // If first chunk rejects Range header with 416/400, do a single header-rich GET
+                    if (offset == 0L && (code == 416 || code == 400)) {
+                        val plainReq = Request.Builder()
+                            .url(stream.url)
+                            .header("User-Agent", stream.userAgent)
+                            .header("Accept", "*/*")
+                            .header("Accept-Encoding", "identity")
+                            .header("Connection", "keep-alive")
+                            .apply {
+                                if (!stream.referer.isNullOrBlank()) header("Referer", stream.referer)
+                                if (!origin.isNullOrBlank()) header("Origin", origin)
+                            }
+                            .build()
+                        val plainCall = downloadClient.newCall(plainReq)
+                        activeCalls[track.id] = plainCall
+                        plainCall.execute().use { pResp ->
+                            if (!pResp.isSuccessful) error("HTTP ${pResp.code}")
+                            val pBody = pResp.body ?: error("Empty response")
+                            val pTotal = pBody.contentLength().takeIf { it > 0L } ?: totalLength
+                            pBody.byteStream().use { input ->
+                                val buf = ByteArray(16 * 1024)
+                                while (true) {
+                                    if (activeJobs[track.id]?.isCancelled == true) throw CancellationException("Download cancelled")
+                                    val n = input.read(buf)
+                                    if (n == -1) break
+                                    output.write(buf, 0, n)
+                                    offset += n
+                                    val now = System.currentTimeMillis()
+                                    if (pTotal > 0L && (now - lastEmit > 120L || offset == pTotal)) {
+                                        lastEmit = now
+                                        val p = (offset.toFloat() / pTotal.toFloat()).coerceIn(0.03f, 0.96f)
+                                        updateStatus(track.id, DownloadStatus.Downloading(p))
+                                        SkyWaveNotificationHelper.notifyDownloadProgress(context, track, (p * 100).toInt(), isSavedAsVideo)
+                                    }
+                                }
+                            }
+                        }
+                        return@runCatching offset
+                    }
+
+                    // 416 after we already wrote bytes means EOF reached cleanly
+                    if (offset > 0L && code == 416) {
+                        return@runCatching offset
+                    }
+
+                    if (!resp.isSuccessful) {
+                        error("HTTP $code")
+                    }
+
+                    if (code == 200) {
+                        serverSentFullBody = true
+                        val cl = resp.body?.contentLength() ?: -1L
+                        if (cl > 0L) totalLength = cl
+                    } else if (code == 206) {
+                        val contentRange = resp.header("Content-Range")
+                        val parsedTotal = contentRange?.substringAfterLast("/")?.trim()?.toLongOrNull()
+                        if (parsedTotal != null && parsedTotal > 0L) {
+                            totalLength = parsedTotal
+                        }
+                    }
+
+                    val body = resp.body ?: error("Empty response")
+                    body.byteStream().use { input ->
+                        val buf = ByteArray(16 * 1024)
+                        while (true) {
+                            if (activeJobs[track.id]?.isCancelled == true) throw CancellationException("Download cancelled")
+                            val n = input.read(buf)
+                            if (n == -1) break
+                            output.write(buf, 0, n)
+                            offset += n
+                            readThisChunk += n
+                            val now = System.currentTimeMillis()
+                            if (totalLength > 0L && (now - lastEmit > 120L || offset >= totalLength)) {
+                                lastEmit = now
+                                val p = (offset.toFloat() / totalLength.toFloat()).coerceIn(0.03f, 0.96f)
+                                updateStatus(track.id, DownloadStatus.Downloading(p))
+                                SkyWaveNotificationHelper.notifyDownloadProgress(context, track, (p * 100).toInt(), isSavedAsVideo)
+                            }
+                        }
+                    }
+                }
+
+                if (serverSentFullBody) break
+                if (readThisChunk == 0L) break
+                if (totalLength > 0L && offset >= totalLength) break
+            }
+        }
+        offset
     }
 
     fun downloadCollection(
@@ -227,7 +497,6 @@ class DownloadManagerHelper(
     }
 
     fun cancelDownload(trackId: String) {
-        // Abort blocking OkHttp socket call FIRST so the download halts instantaneously!
         val cancelledTitle = _activeTracks.value[trackId]?.title
         activeCalls.remove(trackId)?.cancel()
         activeJobs.remove(trackId)?.cancel()

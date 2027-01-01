@@ -173,7 +173,12 @@ fun SettingsScreen(
     hapticsStatus: String,
     initialCategory: SettingsCategory? = null,
     callbacks: SettingsCallbacks,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    activeTrack: com.example.model.TrackItem? = null,
+    onQuickSearch: (String) -> Unit = {},
+    onSetPlaybackSpeed: (Float) -> Unit = {},
+    onSetSleepTimer: (Int?) -> Unit = {},
+    onClearStreamCache: () -> Unit = {}
 ) {
     val glass = LocalSkyWaveGlass.current
     val strings = LocalSkyWaveStrings.current
@@ -442,8 +447,8 @@ fun SettingsScreen(
                                         item {
                                             SettingsCategoryCard(
                                                 icon = Icons.Filled.AutoAwesome,
-                                                title = "Glass Lab • 40 Features",
-                                                subtitle = "Spring motion, audio tweaks, Pomodoro, shortcuts & tools",
+                                                title = "Glass Lab • 90 Features",
+                                                subtitle = "50 NEW in v2.5.0 • 2026 fluid UI, speed, sleep, shortcuts & tools",
                                                 tag = "settings_glass_lab_40",
                                                 onClick = { showGlassLab40 = true }
                                             )
@@ -557,13 +562,110 @@ fun SettingsScreen(
     }
 
     if (showGlassLab40) {
+        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
         GlassLab40Dialog(
+            downloadsCount = downloadsCount,
             onActionTriggered = { actionId ->
-                android.widget.Toast.makeText(
-                    settingsContext,
-                    "Activated: ${actionId.substringAfter('_').replace('_', ' ')}",
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
+                when (actionId) {
+                    "f31_pomodoro_25" -> {
+                        onSetSleepTimer(25)
+                        android.widget.Toast.makeText(settingsContext, "Focus Pomodoro timer set for 25 min", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f38_haptic_preview" -> callbacks.onTestHapticPulse()
+                    "f39_theme_cycle" -> {
+                        val allModes = com.example.model.ThemeMode.entries
+                        val next = allModes[(allModes.indexOf(prefs.themeMode) + 1) % allModes.size]
+                        callbacks.onThemeModeChange(next)
+                        android.widget.Toast.makeText(settingsContext, "Theme: ${next.label}", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f54_crossfade_2s" -> {
+                        callbacks.onCrossfadeChange(2)
+                        android.widget.Toast.makeText(settingsContext, "Crossfade set to 2s", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f55_crossfade_4s" -> {
+                        callbacks.onCrossfadeChange(4)
+                        android.widget.Toast.makeText(settingsContext, "Crossfade set to 4s", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f56_crossfade_8s" -> {
+                        callbacks.onCrossfadeChange(8)
+                        android.widget.Toast.makeText(settingsContext, "Crossfade set to 8s", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f57_speed_075" -> {
+                        onSetPlaybackSpeed(0.75f)
+                        android.widget.Toast.makeText(settingsContext, "Playback speed: 0.75x", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f58_speed_125" -> {
+                        onSetPlaybackSpeed(1.25f)
+                        android.widget.Toast.makeText(settingsContext, "Playback speed: 1.25x", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f59_speed_150" -> {
+                        onSetPlaybackSpeed(1.50f)
+                        android.widget.Toast.makeText(settingsContext, "Playback speed: 1.50x", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f60_sleep_timer_15" -> {
+                        onSetSleepTimer(15)
+                        android.widget.Toast.makeText(settingsContext, "Sleep timer set: 15 min", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f61_sleep_timer_30" -> {
+                        onSetSleepTimer(30)
+                        android.widget.Toast.makeText(settingsContext, "Sleep timer set: 30 min", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f62_live_tamil_radio" -> { showGlassLab40 = false; onQuickSearch("Tamil live music radio") }
+                    "f63_live_hindi_radio" -> { showGlassLab40 = false; onQuickSearch("Hindi 24/7 live music") }
+                    "f64_live_lofi_radio" -> { showGlassLab40 = false; onQuickSearch("lofi hip hop live radio") }
+                    "f65_mood_workout" -> { showGlassLab40 = false; onQuickSearch("high energy workout gym songs") }
+                    "f66_mood_chill" -> { showGlassLab40 = false; onQuickSearch("chill late night acoustic vibes") }
+                    "f67_mood_melody" -> { showGlassLab40 = false; onQuickSearch("evergreen tamil melody hits") }
+                    "f68_mood_devotional" -> { showGlassLab40 = false; onQuickSearch("peaceful devotional morning songs") }
+                    "f69_open_charts" -> { showGlassLab40 = false; onQuickSearch("top trending india songs") }
+                    "f70_open_new_releases" -> { showGlassLab40 = false; onQuickSearch("latest new music releases 2026") }
+                    "f71_open_podcasts" -> { showGlassLab40 = false; onQuickSearch("music podcast india") }
+                    "f75_copy_track_meta" -> {
+                        val t = activeTrack
+                        if (t != null) {
+                            val txt = "${t.title} — ${t.artist}\nAlbum: ${t.album.ifBlank { "Single" }}\nID: ${t.id}"
+                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(txt))
+                            android.widget.Toast.makeText(settingsContext, "Copied active track info!", android.widget.Toast.LENGTH_SHORT).show()
+                        } else {
+                            android.widget.Toast.makeText(settingsContext, "Play a track first to copy its info", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    "f76_copy_diag_report" -> {
+                        val report = callbacks.onExportDiagnosticsReport()
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(report))
+                        android.widget.Toast.makeText(settingsContext, "Diagnostics report copied!", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f77_lyrics_font_up" -> {
+                        val next = (prefs.lyricFontScale + 0.1f).coerceAtMost(1.8f)
+                        callbacks.onLyricFontScaleChange(next)
+                        android.widget.Toast.makeText(settingsContext, "Lyrics scale: ${(next * 100).toInt()}%", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f78_lyrics_font_down" -> {
+                        val next = (prefs.lyricFontScale - 0.1f).coerceAtLeast(0.7f)
+                        callbacks.onLyricFontScaleChange(next)
+                        android.widget.Toast.makeText(settingsContext, "Lyrics scale: ${(next * 100).toInt()}%", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f79_lyrics_reset_offset" -> {
+                        callbacks.onLyricOffsetChange(0L)
+                        android.widget.Toast.makeText(settingsContext, "Lyrics sync offset reset to 0 ms", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f80_toggle_karaoke" -> {
+                        val next = !prefs.karaokeWordSync
+                        callbacks.onKaraokeSyncChange(next)
+                        android.widget.Toast.makeText(settingsContext, "Karaoke Word-Sync: ${if (next) "ON" else "OFF"}", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    "f83_clear_stream_cache" -> {
+                        onClearStreamCache()
+                        android.widget.Toast.makeText(settingsContext, "Stream URL cache cleared!", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    else -> {
+                        android.widget.Toast.makeText(
+                            settingsContext,
+                            "Activated: ${actionId.substringAfter('_').replace('_', ' ')}",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             },
             onOpenFeedback = { showFeedbackDialog = true },
             onDismiss = { showGlassLab40 = false }
