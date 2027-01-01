@@ -162,32 +162,33 @@ fun LiquidGlassCard(
     content: @Composable () -> Unit
 ) {
     val glass = LocalSkyWaveGlass.current
+    // Pure Liquid Glass translucent layering with crystal specular rim and guaranteed readability
     val fillBrush = if (glass.isDark) {
-        val topA = if (strong) 0.90f else 0.72f
-        val botA = if (strong) 0.84f else 0.62f
+        val topA = if (strong) 0.78f else 0.56f
+        val botA = if (strong) 0.68f else 0.44f
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF102A46).copy(alpha = topA),
-                Color(0xFF071628).copy(alpha = botA)
+                Color(0xFF143558).copy(alpha = topA),
+                Color(0xFF071A30).copy(alpha = botA)
             )
         )
     } else {
-        val topA = if (strong) 0.94f else 0.78f
-        val botA = if (strong) 0.88f else 0.70f
+        val topA = if (strong) 0.84f else 0.66f
+        val botA = if (strong) 0.74f else 0.52f
         Brush.verticalGradient(
             colors = listOf(
                 Color.White.copy(alpha = topA),
-                Color(0xFFE6F4FE).copy(alpha = botA)
+                Color(0xFFE0F2FE).copy(alpha = botA)
             )
         )
     }
     val borderBrush = Brush.linearGradient(
         colors = listOf(
-            Color.White.copy(alpha = if (glass.isDark) (if (strong) 0.42f else 0.28f) else 0.88f),
-            glass.accentBright.copy(alpha = if (glass.isDark) (if (strong) 0.46f else 0.30f) else 0.42f),
-            glass.glassBorder,
-            Color(0xFFA78BFA).copy(alpha = if (glass.isDark && strong) 0.20f else 0.06f),
-            glass.accentBright.copy(alpha = if (glass.isDark) 0.22f else 0.26f)
+            Color.White.copy(alpha = if (glass.isDark) (if (strong) 0.50f else 0.36f) else 0.94f),
+            glass.accentBright.copy(alpha = if (glass.isDark) (if (strong) 0.52f else 0.36f) else 0.48f),
+            Color.White.copy(alpha = if (glass.isDark) 0.14f else 0.35f),
+            Color(0xFFA78BFA).copy(alpha = if (glass.isDark && strong) 0.24f else 0.08f),
+            glass.accentBright.copy(alpha = if (glass.isDark) 0.28f else 0.32f)
         )
     )
     Box(
@@ -205,8 +206,8 @@ fun LiquidGlassCard(
                     Brush.horizontalGradient(
                         listOf(
                             Color.Transparent,
-                            Color.White.copy(alpha = if (glass.isDark) 0.34f else 0.75f),
-                            glass.accentBright.copy(alpha = if (glass.isDark) 0.26f else 0.35f),
+                            Color.White.copy(alpha = if (glass.isDark) 0.48f else 0.85f),
+                            glass.accentBright.copy(alpha = if (glass.isDark) 0.34f else 0.45f),
                             Color.Transparent
                         )
                     )
@@ -402,72 +403,148 @@ fun MediaShelfCard(
     track: TrackItem,
     isVideoStyle: Boolean,
     onClick: () -> Unit,
+    badgeLabel: String? = null,
     modifier: Modifier = Modifier
 ) {
-    val cardWidth: Dp = if (isVideoStyle) 224.dp else 148.dp
+    val cardWidth: Dp = if (isVideoStyle) 232.dp else 156.dp
     val glass = LocalSkyWaveGlass.current
+    val cardShape = RoundedCornerShape(22.dp)
+    val artShape = if (track.type == MediaItemType.ARTIST) CircleShape else RoundedCornerShape(16.dp)
 
-    Column(
+    Box(
         modifier = modifier
             .width(cardWidth)
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(if (isVideoStyle) 16f / 9f else 1f)
-        ) {
-            ArtworkImage(
-                url = track.highResThumbnail,
-                contentDescription = track.title,
-                modifier = Modifier.fillMaxSize(),
-                shape = if (track.type == MediaItemType.ARTIST) CircleShape else RoundedCornerShape(16.dp)
+            .clip(cardShape)
+            .background(
+                if (glass.isDark) {
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF15385E).copy(alpha = 0.62f),
+                            Color(0xFF071A30).copy(alpha = 0.76f)
+                        )
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.80f),
+                            Color(0xFFE0F2FE).copy(alpha = 0.68f)
+                        )
+                    )
+                }
             )
-            if (isVideoStyle || track.isVideo) {
-                Surface(
-                    color = Color.Black.copy(alpha = 0.65f),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (glass.isDark) 0.42f else 0.90f),
+                        glass.accentBright.copy(alpha = 0.34f),
+                        glass.glassBorder.copy(alpha = 0.4f)
+                    )
+                ),
+                shape = cardShape
+            )
+            .clickable(onClick = onClick)
+            .padding(8.dp)
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(if (isVideoStyle) 16f / 9f else 1f)
+            ) {
+                ArtworkImage(
+                    url = track.highResThumbnail,
+                    contentDescription = track.title,
+                    modifier = Modifier.fillMaxSize(),
+                    shape = artShape
+                )
+                // Top-left Pure Glass badge (NEW / PLAYLIST / ARTIST)
+                val pillText = badgeLabel ?: when (track.type) {
+                    MediaItemType.PLAYLIST -> "PLAYLIST"
+                    MediaItemType.ALBUM -> "ALBUM"
+                    else -> null
+                }
+                if (pillText != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFF061B33).copy(alpha = 0.76f))
+                            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(50))
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = pillText,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = glass.accentBright
+                        )
+                    }
+                }
+                // Floating Glass Play Orb or Video Duration Badge
+                if (isVideoStyle || track.isVideo) {
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.68f),
+                        shape = RoundedCornerShape(50),
+                        border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Videocam,
+                                contentDescription = null,
+                                tint = glass.accentBright,
+                                modifier = Modifier.size(11.dp)
+                            )
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                text = if (track.durationSec > 0) formatDuration(track.durationSec) else "MV",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
+                        }
+                    }
+                } else if (track.type != MediaItemType.ARTIST) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(6.dp)
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF0A2440).copy(alpha = 0.76f))
+                            .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Videocam,
+                            imageVector = Icons.Filled.PlayArrow,
                             contentDescription = null,
                             tint = glass.accentBright,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(Modifier.width(3.dp))
-                        Text(
-                            text = if (track.durationSec > 0) formatDuration(track.durationSec) else "MV",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = track.title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = track.displaySubtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (glass.isDark) Color(0xFFC4E1FA) else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = track.title,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = track.displaySubtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
@@ -1050,39 +1127,56 @@ fun GlassFilterChip(
     modifier: Modifier = Modifier
 ) {
     val glass = LocalSkyWaveGlass.current
-    val bg by animateColorAsState(
-        targetValue = if (selected) glass.accent else glass.glassSurface,
-        label = "chip_bg"
-    )
-    val fg by animateColorAsState(
-        targetValue = if (selected) Color(0xFF031926) else MaterialTheme.colorScheme.onSurface,
-        label = "chip_fg"
-    )
     val chipScale by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (selected) 1.04f else 1.0f,
         animationSpec = spring(
-            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessHigh
         ),
         label = "chip_bounce"
     )
-    val borderColor = if (selected) glass.accentBright else glass.glassBorder
+    val bgBrush = if (selected) {
+        Brush.horizontalGradient(listOf(Color(0xFF0EA5E9), Color(0xFF38BDF8), Color(0xFF7DD3FC)))
+    } else if (glass.isDark) {
+        Brush.verticalGradient(listOf(Color(0xFF173A60).copy(alpha = 0.62f), Color(0xFF091E36).copy(alpha = 0.62f)))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.80f), Color(0xFFE0F2FE).copy(alpha = 0.72f)))
+    }
+    val borderBrush = if (selected) {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.75f), Color(0xFFBAE6FD)))
+    } else {
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = if (glass.isDark) 0.36f else 0.90f),
+                glass.accentBright.copy(alpha = 0.30f)
+            )
+        )
+    }
+    val fg = when {
+        selected -> Color(0xFF021626)
+        glass.isDark -> Color(0xFFE0F2FE)
+        else -> Color(0xFF062033)
+    }
 
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = bg,
-        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
-        modifier = modifier.graphicsLayer {
-            scaleX = chipScale
-            scaleY = chipScale
-        }
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = chipScale
+                scaleY = chipScale
+            }
+            .clip(RoundedCornerShape(50))
+            .background(bgBrush)
+            .border(1.dp, borderBrush, RoundedCornerShape(50))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
+            ),
             color = fg,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
             maxLines = 1
         )
     }
