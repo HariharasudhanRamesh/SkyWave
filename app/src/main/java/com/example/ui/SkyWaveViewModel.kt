@@ -218,6 +218,10 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     private var suggestionJob: Job? = null
     private var searchJob: Job? = null
     private var playlistObserveJob: Job? = null
+    private var homeLoadJob: Job? = null
+    private var cachedAllSections: List<HomeSection> = emptyList()
+    private var cachedAllTimestampMs: Long = 0L
+    private val moodCache = mutableMapOf<String, List<HomeSection>>()
 
     init {
         com.example.playback.SkyWaveMediaEngine.isLikedProvider = { id -> id in likedIds.value }
@@ -235,37 +239,99 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
                 }
             }
         }
-        loadHome()
+        loadHome(forceRefresh = false)
     }
 
     fun setStatsRange(range: StatsRange) { _statsRange.value = range }
 
-    fun loadHome() {
-        viewModelScope.launch {
-            _homeState.update { it.copy(isLoading = true, error = null) }
-            innerTube.fetchHomeSections()
-                .onSuccess { secs ->
-                    _homeState.update { it.copy(sections = secs, isLoading = false, error = null, selectedMood = "All") }
+    fun loadHome(forceRefresh: Boolean = false) {
+        homeLoadJob?.cancel()
+        val now = System.currentTimeMillis()
+        val isCacheFresh = cachedAllSections.isNotEmpty() && (now - cachedAllTimestampMs) < 20 * 60_000L
+
+        if (!forceRefresh && isCacheFresh) {
+            // INSTANT 0ms return when tapping "All" after Tamil / Telugu / Hindi!
+            _homeState.update {
+                it.copy(
+                    sections = cachedAllSections,
+                    selectedMood = "All",
+                    isLoading = false,
+                    error = null
+                )
+            }
+            return
+        }
+
+        val topArtistHint = listeningStats.value.topArtists.firstOrNull()?.first
+            ?: historyTracks.value.firstOrNull()?.artist.orEmpty()
+
+        homeLoadJob = viewModelScope.launch {
+            _homeState.update {
+                it.copy(
+                    selectedMood = "All",
+                    isLoading = cachedAllSections.isEmpty() || forceRefresh,
+                    error = null
+                )
+            }
+
+            // Phase 1: Fast priority shelves (Recommended, Live YouTube New Releases, Hits, Tamil)
+            innerTube.fetchHomePrioritySections(topArtistHint)
+                .onSuccess { priority ->
+                    if (_homeState.value.selectedMood != "All") return@onSuccess
+                    cachedAllSections = priority
+                    cachedAllTimestampMs = System.currentTimeMillis()
+                    _homeState.update {
+                        it.copy(sections = priority, isLoading = false, error = null, selectedMood = "All")
+                    }
+
+                    // Phase 2: Silently append discovery, community playlists, Drive, regional & mood shelves
+                    val extended = innerTube.fetchHomeExtendedSections(topArtistHint)
+                    if (extended.isNotEmpty()) {
+                        val merged = (priority + extended).distinctBy { it.id }
+                        cachedAllSections = merged
+                        cachedAllTimestampMs = System.currentTimeMillis()
+                        if (_homeState.value.selectedMood == "All") {
+                            _homeState.update { it.copy(sections = merged, isLoading = false) }
+                        }
+                    }
                 }
                 .onFailure { e ->
-                    _homeState.update { it.copy(isLoading = false, error = e.message ?: "Unable to connect.") }
+                    if (_homeState.value.selectedMood == "All") {
+                        _homeState.update {
+                            it.copy(
+                                isLoading = false,
+                                error = if (it.sections.isEmpty()) e.message ?: "Unable to connect." else null
+                            )
+                        }
+                    }
                 }
         }
     }
 
     fun selectHomeMood(mood: String) {
-        if (mood == "All") { loadHome(); return }
-        viewModelScope.launch {
+        if (mood == "All") {
+            loadHome(forceRefresh = false)
+            return
+        }
+        homeLoadJob?.cancel()
+        val cached = moodCache[mood]
+        if (!cached.isNullOrEmpty()) {
+            _homeState.update { it.copy(selectedMood = mood, sections = cached, isLoading = false, error = null) }
+            return
+        }
+
+        homeLoadJob = viewModelScope.launch {
             _homeState.update { it.copy(selectedMood = mood, isLoading = true, error = null) }
+            val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
             val (query, subtitle) = when (mood) {
-                "Tamil" -> "latest tamil hit songs anirudh ar rahman" to "Kollywood hits & evergreens"
-                "Malayalam" -> "latest malayalam hit songs feel good" to "Mollywood melodies & hits"
-                "Hindi" -> "latest hindi bollywood hit songs" to "Bollywood top charts"
-                "Telugu" -> "latest telugu hit songs tollywood" to "Tollywood trending"
-                "Kannada" -> "latest kannada hit songs sandalwood" to "Sandalwood picks"
-                "Punjabi" -> "latest punjabi hit songs trending" to "Punjabi chartbusters"
-                "English" -> "top english pop hit songs" to "Global pop & indie"
-                "Trending" -> "trending music india 2026" to "India's biggest hits"
+                "Tamil" -> "latest tamil hit songs $year anirudh ar rahman" to "Kollywood hits & evergreens"
+                "Malayalam" -> "latest malayalam hit songs $year feel good" to "Mollywood melodies & hits"
+                "Hindi" -> "latest hindi bollywood hit songs $year" to "Bollywood top charts"
+                "Telugu" -> "latest telugu hit songs $year tollywood" to "Tollywood trending"
+                "Kannada" -> "latest kannada hit songs $year sandalwood" to "Sandalwood picks"
+                "Punjabi" -> "latest punjabi hit songs $year trending" to "Punjabi chartbusters"
+                "English" -> "top english pop hit songs $year" to "Global pop & indie"
+                "Trending" -> "trending music india $year" to "India's biggest hits"
                 "Positive Vibes" -> "positive vibes uplifting feel good songs" to "Brighten your mood"
                 "Feel Good" -> "feel good happy songs playlist" to "Instant energy"
                 "Chill" -> "chill lofi beats relaxing music" to "Calm & ambient"
@@ -276,33 +342,27 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
                 "Late Night Drive" -> "late night drive vibe songs" to "Midnight cruising"
                 "Sad / Soulful" -> "sad soulful emotional songs" to "Deep feels"
                 "Devotional / Peaceful" -> "devotional peaceful morning bhajan mantra" to "Serene & spiritual"
-                "Videos" -> "official music video tamil malayalam hindi" to "Official HD streams"
+                "Videos" -> "official music video tamil malayalam hindi $year" to "Official HD streams"
                 else -> mood to "Live catalog"
             }
             val filter = if (mood == "Videos") SearchFilter.VIDEOS else SearchFilter.SONGS
             innerTube.search(query, filter)
                 .onSuccess { list ->
-                    if (list.isNotEmpty()) {
-                        _homeState.update {
-                            it.copy(
-                                sections = listOf(HomeSection("mood_$mood", "$mood Mix", subtitle, list, isVideoRow = mood == "Videos")),
-                                isLoading = false, error = null
-                            )
-                        }
+                    if (_homeState.value.selectedMood != mood) return@onSuccess
+                    val items = list.ifEmpty { innerTube.searchSaavnTracks(query) }
+                    if (items.isNotEmpty()) {
+                        val built = listOf(HomeSection("mood_$mood", "$mood Mix", subtitle, items, isVideoRow = mood == "Videos"))
+                        moodCache[mood] = built
+                        _homeState.update { it.copy(sections = built, isLoading = false, error = null) }
                     } else {
-                        val saavn = innerTube.searchSaavnTracks(query)
-                        _homeState.update {
-                            it.copy(
-                                sections = if (saavn.isNotEmpty()) {
-                                    listOf(HomeSection("mood_$mood", "$mood Mix", subtitle, saavn))
-                                } else it.sections,
-                                isLoading = false,
-                                error = if (saavn.isEmpty()) "No songs found for $mood." else null
-                            )
-                        }
+                        _homeState.update { it.copy(isLoading = false, error = "No songs found for $mood.") }
                     }
                 }
-                .onFailure { e -> _homeState.update { it.copy(isLoading = false, error = e.message) } }
+                .onFailure { e ->
+                    if (_homeState.value.selectedMood == mood) {
+                        _homeState.update { it.copy(isLoading = false, error = e.message) }
+                    }
+                }
         }
     }
 
