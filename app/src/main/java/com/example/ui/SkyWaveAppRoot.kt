@@ -128,13 +128,14 @@ fun SkyWaveAppRoot(
     var playlistPickerTrack by remember { mutableStateOf<TrackItem?>(null) }
 
     // Continuous spring morph progress: 0f = floating Mini-Player, 1f = full Now Playing
+    // Always use DampingRatioNoBouncy + coerceIn(0f, 1f) so corner radii can NEVER go negative!
     val playerExpansion = remember { Animatable(0f) }
     LaunchedEffect(showFullPlayer, playerState.currentTrack) {
         val target = if (showFullPlayer && playerState.currentTrack != null) 1f else 0f
         playerExpansion.animateTo(
             targetValue = target,
             animationSpec = spring(
-                dampingRatio = if (target == 1f) Spring.DampingRatioLowBouncy else Spring.DampingRatioNoBouncy,
+                dampingRatio = Spring.DampingRatioNoBouncy,
                 stiffness = Spring.StiffnessMediumLow
             )
         )
@@ -260,7 +261,7 @@ fun SkyWaveAppRoot(
                 else -> 96.dp
             }
         )
-        val p = playerExpansion.value
+        val p = playerExpansion.value.coerceIn(0f, 1f)
 
         SkyWaveBackdrop {
             // 40 Curated Hardware-Accelerated Live Animated Backgrounds
@@ -580,20 +581,20 @@ fun SkyWaveAppRoot(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = p * 0.58f))
+                    .background(Color.Black.copy(alpha = (p * 0.58f).coerceIn(0f, 1f)))
             )
-            val cornerDp = ((1f - p) * 28f).dp
+            val cornerDp = ((1f - p) * 28f).coerceAtLeast(0f).dp
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        translationY = (1f - p) * maxHeightPx * 0.88f
-                        val sc = 0.93f + 0.07f * p
+                        translationY = ((1f - p) * maxHeightPx * 0.88f).coerceAtLeast(0f)
+                        val sc = (0.93f + 0.07f * p).coerceIn(0.9f, 1f)
                         scaleX = sc
                         scaleY = sc
                         alpha = (p * 1.4f).coerceIn(0f, 1f)
                     }
-                    .clip(RoundedCornerShape(topStart = cornerDp, topEnd = cornerDp))
+                    .clip(RoundedCornerShape(topStart = cornerDp.coerceAtLeast(0.dp), topEnd = cornerDp.coerceAtLeast(0.dp)))
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
                             onDragEnd = {
