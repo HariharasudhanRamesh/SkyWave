@@ -300,6 +300,7 @@ class SkyWavePlaybackService : MediaSessionService() {
                     isLiked = track?.let { SkyWaveMediaEngine.isLikedProvider?.invoke(it.id) } ?: false
                 )
             }
+            com.example.widget.SkyWaveWidgetProvider.updateAll(this@SkyWavePlaybackService)
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
@@ -499,16 +500,17 @@ class SkyWavePlaybackService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val player = mediaSession?.player
-        val keepAlive = player != null &&
-            player.playWhenReady &&
-            player.isPlaying &&
-            player.mediaItemCount > 0 &&
-            !SkyWaveMediaEngine.stopOnTaskClear
-
-        if (!keepAlive) {
-            OriginIslandManager.dismiss(this)
+        // Mandatory: swiping SkyWave away from Recent Apps stops playback cleanly,
+        // dismisses notification & Origin Island, and releases the foreground service.
+        runCatching {
+            val player = mediaSession?.player
+            player?.playWhenReady = false
+            player?.pause()
             player?.stop()
+            player?.clearMediaItems()
+            OriginIslandManager.dismiss(this)
+            com.example.widget.SkyWaveWidgetProvider.updateAll(this)
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
     }
