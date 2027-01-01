@@ -103,6 +103,7 @@ fun SkyWaveAppRoot(
     val listeningStats by viewModel.listeningStats.collectAsStateWithLifecycle()
     val statsRange by viewModel.statsRange.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val playlistMeta by viewModel.playlistMeta.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     val downloadStatuses by viewModel.downloadStatuses.collectAsStateWithLifecycle()
     val localTracks by viewModel.localTracks.collectAsStateWithLifecycle()
@@ -243,6 +244,9 @@ fun SkyWaveAppRoot(
             onLiveBgEnabledChange = { viewModel.setLiveBgEnabled(it) },
             onLiveBgThemeChange = { viewModel.setLiveBgThemeId(it) },
             onLiveBgOpacityChange = { viewModel.setLiveBgOpacity(it) },
+            onUpdateProfile = { name, handle, badge, avatarUri ->
+                viewModel.setProfile(name, handle, badge, avatarUri)
+            },
             onClearDownloads = { viewModel.clearAllDownloads() },
             onClearHistory = { viewModel.clearHistory() },
             onClearDiagnostics = { viewModel.clearDiagnostics() },
@@ -464,6 +468,7 @@ fun SkyWaveAppRoot(
                                 likedTracks = likedTracks,
                                 downloads = downloads,
                                 playlists = playlists,
+                                playlistMeta = playlistMeta,
                                 historyTracks = historyTracks,
                                 localTracks = localTracks,
                                 localFolderLinked = prefs.localMusicTreeUri.isNotBlank(),
@@ -824,6 +829,7 @@ fun SkyWaveAppRoot(
             if (release != null &&
                 release.versionCode > BuildConfig.VERSION_CODE &&
                 release.versionCode != UpdateNotificationHelper.dismissedVersionCode &&
+                release.versionCode != prefs.skippedUpdateVersionCode &&
                 release.downloadUrl.isNotBlank()
             ) {
                 availableUpdate = release
@@ -870,7 +876,8 @@ fun SkyWaveAppRoot(
     availableUpdate?.let { release ->
         AppUpdateAvailableSheet(
             release = release,
-            onDismiss = { availableUpdate = null }
+            onDismiss = { availableUpdate = null },
+            onSkipVersion = { code -> viewModel.setSkippedUpdateVersionCode(code) }
         )
     }
 }
