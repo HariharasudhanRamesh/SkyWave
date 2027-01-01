@@ -80,6 +80,16 @@ jobs:
           ./gradlew assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk SkyWave.apk
 
+      - name: Verify APK version matches tag
+        run: |
+          TAG_VER="${{ steps.meta.outputs.tag }}"
+          TAG_VER="${TAG_VER#v}"
+          if [ "$TAG_VER" != "${{ steps.meta.outputs.version_name }}" ]; then
+            echo "ERROR: Tag version ($TAG_VER) != app/build.gradle.kts versionName (${{ steps.meta.outputs.version_name }}). Refusing to overwrite release with mismatched APK."
+            exit 1
+          fi
+          echo "OK: Tag $TAG_VER matches versionName ${{ steps.meta.outputs.version_name }} (code ${{ steps.meta.outputs.version_code }})."
+
       - name: Verify APK signature matches permanent keystore
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n1)
