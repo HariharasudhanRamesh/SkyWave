@@ -401,7 +401,7 @@ fun SkyWaveAppRoot(
                 ) {
                     androidx.compose.foundation.pager.HorizontalPager(
                         state = pagerState,
-                        beyondViewportPageCount = 1,
+                        beyondViewportPageCount = 2,
                         pageSpacing = 0.dp,
                         contentPadding = PaddingValues(0.dp),
                         flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
@@ -415,6 +415,7 @@ fun SkyWaveAppRoot(
                             SkyWaveTab.HOME -> HomeScreen(
                                 sections = homeState.sections,
                                 recentlyPlayed = historyTracks,
+                                topTracks = listeningStats.topTracks.map { it.first },
                                 stats = listeningStats,
                                 selectedMood = homeState.selectedMood,
                                 isLoading = homeState.isLoading,
@@ -445,7 +446,7 @@ fun SkyWaveAppRoot(
                                     settingsInitialCategory = null
                                     showSettings = true
                                 },
-                                onRetry = { viewModel.loadHome() }
+                                onRetry = { viewModel.loadHome(forceRefresh = true) }
                             )
 
                             SkyWaveTab.STATS -> StatsScreen(
@@ -808,13 +809,16 @@ fun SkyWaveAppRoot(
         )
     }
 
-    // Global 5-Card Interactive 3D Wrapped Deck (auto-plays #1 song + WhatsApp Status PNG!)
+    // Global 7-Slide Animated Story Wrapped Deck (auto-plays #1 song + Share with Song + WhatsApp Status!)
     if (showWrappedDeck) {
+        val topId = listeningStats.topTracks.firstOrNull()?.first?.id
+        val topLocalPath = topId?.let { id -> downloads.firstOrNull { it.id == id }?.localFilePath }
         SkyWaveWrappedDialog(
             stats = listeningStats,
             rangeLabel = statsRange.label,
             isPlaying = playerState.isPlaying,
             currentTrackId = playerState.currentTrack?.id,
+            topTrackLocalAudioPath = topLocalPath,
             onPlayTopTrack = { top ->
                 viewModel.playerController.playTrack(top, listeningStats.topTracks.map { it.first }, preferVideo = false)
             },
