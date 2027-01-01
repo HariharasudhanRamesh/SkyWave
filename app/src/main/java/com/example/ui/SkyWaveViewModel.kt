@@ -96,6 +96,7 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlayerPreferences())
 
     val playerState: StateFlow<PlayerUiState> = playerController.state
+    val networkStatus: StateFlow<com.example.data.NetworkStatus> = app.networkMonitor.status
     val downloadStatuses: StateFlow<Map<String, DownloadStatus>> = downloader.statusMap
     val activeDownloads: StateFlow<Map<String, TrackItem>> = downloader.activeTracks
     val diagnosticsLog: StateFlow<List<StreamDiagnosticEntry>> = StreamDiagnosticsLog.entries
@@ -232,6 +233,13 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     private var activeContinuationToken: String? = null
 
     init {
+        app.networkMonitor.onReconnected = {
+            viewModelScope.launch {
+                if (_homeState.value.sections.isEmpty() || _homeState.value.error != null) {
+                    loadHome(forceRefresh = true)
+                }
+            }
+        }
         com.example.playback.SkyWaveMediaEngine.isLikedProvider = { id -> id in likedIds.value }
         com.example.playback.SkyWaveMediaEngine.onToggleLikeRequested = { trackId ->
             val current = playerState.value.currentTrack
@@ -262,6 +270,13 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     }
 
     fun setStatsRange(range: StatsRange) { _statsRange.value = range }
+
+    fun retryConnectivity() {
+        val status = app.networkMonitor.refreshNow()
+        if (status.isOnline) {
+            loadHome(forceRefresh = true)
+        }
+    }
 
     fun loadHome(forceRefresh: Boolean = false) {
         homeLoadJob?.cancel()

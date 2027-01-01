@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val openNowPlayingTrigger = MutableStateFlow(0)
+    private val openTabTrigger = MutableStateFlow<String?>(null)
     private val isInPipMode = MutableStateFlow(false)
 
     @OptIn(UnstableApi::class)
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
             val playerState by viewModel.playerState.collectAsStateWithLifecycle()
             val authState by app.authRepository.authState.collectAsStateWithLifecycle(initialValue = AuthState())
             val deepLinkCount by openNowPlayingTrigger.collectAsStateWithLifecycle()
+            val requestedTab by openTabTrigger.collectAsStateWithLifecycle()
             val inPip by isInPipMode.collectAsStateWithLifecycle()
             val scope = rememberCoroutineScope()
             var showSplash by rememberSaveable { mutableStateOf(true) }
@@ -144,7 +146,9 @@ class MainActivity : ComponentActivity() {
                             )
                             else -> SkyWaveAppRoot(
                                 viewModel = viewModel,
-                                openNowPlayingTrigger = deepLinkCount
+                                openNowPlayingTrigger = deepLinkCount,
+                                openTabRoute = requestedTab,
+                                onTabRouteConsumed = { openTabTrigger.value = null }
                             )
                         }
                     }
@@ -186,6 +190,10 @@ class MainActivity : ComponentActivity() {
             openNowPlayingTrigger.value += 1
         }
         val data = intent?.data ?: return
+        if (data.scheme == "skywave" && data.host == "tab") {
+            openTabTrigger.value = data.path?.trimStart('/')
+            return
+        }
         if (data.scheme == "skywave" && data.host == "auth-callback") {
             val fragment = data.fragment.orEmpty()
             val query = data.encodedQuery.orEmpty()

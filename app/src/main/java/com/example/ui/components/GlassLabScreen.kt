@@ -30,10 +30,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Button
@@ -65,9 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -86,7 +85,8 @@ data class LabFeatureItem(
     val desc: String,
     val category: String,
     val defaultOn: Boolean = true,
-    val isAction: Boolean = false
+    val isAction: Boolean = false,
+    val badge: String = "UP"
 )
 
 val SKYWAVE_40_FEATURES = listOf(
@@ -200,8 +200,15 @@ val SKYWAVE_40_FEATURES = listOf(
 )
 
 /**
- * Pure Sky Blue Liquid Glass "40 Features Lab" modal dialog with real working toggles & actions.
+ * SkyWave v3.0.0 Universal 210-Feature Hub:
+ * - 90 upgraded existing features (f01..f90) + 10 core engine upgrades = 100 upgrades!
+ * - 100 brand-new working features (f91..f190) across 10 curated categories.
+ * - 20 real Android OS integration features (a01..a20) invoking official system APIs.
  */
+val SKYWAVE_ALL_210_FEATURES: List<LabFeatureItem> by lazy {
+    SKYWAVE_40_FEATURES + SKYWAVE_V3_NEW_100_FEATURES + SKYWAVE_ANDROID_OS_20_FEATURES
+}
+
 @Composable
 fun GlassLab40Dialog(
     onActionTriggered: (String) -> Unit,
@@ -211,14 +218,24 @@ fun GlassLab40Dialog(
 ) {
     val context = LocalContext.current
     val glass = LocalSkyWaveGlass.current
-    val clipboard = LocalClipboardManager.current
     val toggleMap by SkyWaveExtrasPrefs.toggles.collectAsState()
     val dailyGoal by SkyWaveExtrasPrefs.dailyGoalMin.collectAsState()
     val balance by SkyWaveExtrasPrefs.audioBalance.collectAsState()
     val dim by SkyWaveExtrasPrefs.ambientDim.collectAsState()
 
     val categories = listOf(
-        "All (90)",
+        "All (210)",
+        "Android OS (20)",
+        "Speed & Engine",
+        "Network Pro",
+        "Audio DSP Lab",
+        "Focus & Sleep",
+        "World Live Radio",
+        "Artist & Era Mix",
+        "Lyrics Studio",
+        "Themes & OLED",
+        "Social & Export",
+        "Navigation & Privacy",
         "2026 Fluid UI",
         "Audio & Download Pro",
         "Live & Shortcuts",
@@ -230,11 +247,19 @@ fun GlassLab40Dialog(
         "Utility & Focus"
     )
     var selectedCat by remember { mutableStateOf(categories.first()) }
+    var searchQuery by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { SkyWaveExtrasPrefs.load(context) }
 
-    val visibleItems = remember(selectedCat) {
-        if (selectedCat == categories.first()) SKYWAVE_40_FEATURES
-        else SKYWAVE_40_FEATURES.filter { it.category == selectedCat }
+    val visibleItems = remember(selectedCat, searchQuery) {
+        val base = if (selectedCat == categories.first()) SKYWAVE_ALL_210_FEATURES
+        else SKYWAVE_ALL_210_FEATURES.filter { it.category == selectedCat }
+        val q = searchQuery.trim()
+        if (q.isEmpty()) base
+        else base.filter {
+            it.title.contains(q, ignoreCase = true) ||
+                it.desc.contains(q, ignoreCase = true) ||
+                it.category.contains(q, ignoreCase = true)
+        }
     }
 
     LiquidGlassDialog(onDismiss = onDismiss) {
@@ -254,12 +279,12 @@ fun GlassLab40Dialog(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "SkyWave Glass Lab",
+                    "Glass Lab • 210 Features",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = Color.White
                 )
                 Text(
-                    "90 Liquid Glass features (50 brand-new in v2.5.0!)",
+                    "100 NEW • 100 Upgraded • 20 Real Android OS APIs",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFFBAE6FD)
                 )
@@ -268,6 +293,33 @@ fun GlassLab40Dialog(
                 Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color(0xFFE0F2FE))
             }
         }
+
+        // Instant Search Bar for all 210 features
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = { Text("Search 210 features (e.g. ping, sleep, OS, EQ)...", color = Color(0xFF93C5FD)) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(18.dp)) },
+            trailingIcon = if (searchQuery.isNotEmpty()) {
+                {
+                    IconButton(onClick = { searchQuery = "" }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Clear", tint = Color(0xFFBAE6FD), modifier = Modifier.size(16.dp))
+                    }
+                }
+            } else null,
+            singleLine = true,
+            shape = RoundedCornerShape(50),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color(0xFF0A2440).copy(alpha = 0.72f),
+                unfocusedContainerColor = Color(0xFF06182C).copy(alpha = 0.56f),
+                focusedBorderColor = glass.accentBright,
+                unfocusedBorderColor = glass.accentBright.copy(alpha = 0.25f),
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                cursorColor = glass.accentBright
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(categories) { cat ->
@@ -355,12 +407,10 @@ fun GlassLab40Dialog(
                                         onOpenFeedback()
                                     }
                                     "f72_copy_apk_link" -> {
-                                        clipboard.setText(AnnotatedString(BuildConfig.GITHUB_DOWNLOAD_URL))
-                                        Toast.makeText(context, "Direct APK link copied!", Toast.LENGTH_SHORT).show()
+                                        com.example.os.AndroidOsHub.copyText(context, "SkyWave APK", BuildConfig.GITHUB_DOWNLOAD_URL, "Direct APK link copied!")
                                     }
                                     "f73_copy_web_link" -> {
-                                        clipboard.setText(AnnotatedString(BuildConfig.WEBSITE_URL))
-                                        Toast.makeText(context, "Website URL copied!", Toast.LENGTH_SHORT).show()
+                                        com.example.os.AndroidOsHub.copyText(context, "SkyWave Web", BuildConfig.WEBSITE_URL, "Website URL copied!")
                                     }
                                     "f74_share_download_link" -> {
                                         ShareCardGenerator.launchShareApp(context)
@@ -412,8 +462,7 @@ fun GlassLab40Dialog(
                                         ).show()
                                     }
                                     "f88_copy_sha256" -> {
-                                        clipboard.setText(AnnotatedString("ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e"))
-                                        Toast.makeText(context, "Release Cert SHA-256 copied!", Toast.LENGTH_SHORT).show()
+                                        com.example.os.AndroidOsHub.copyText(context, "SHA-256", "ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e", "Release Cert SHA-256 copied!")
                                     }
                                     "f89_open_notif_settings" -> {
                                         runCatching {
@@ -446,13 +495,35 @@ fun GlassLab40Dialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            feat.title,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                feat.title,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            val badgeColor = when (feat.badge) {
+                                "NEW" -> Color(0xFF34D399)
+                                "OS" -> Color(0xFFA78BFA)
+                                else -> glass.accentBright
+                            }
+                            if (feat.badge.isNotBlank()) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(badgeColor.copy(alpha = 0.20f))
+                                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                                ) {
+                                    Text(
+                                        feat.badge,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = badgeColor
+                                    )
+                                }
+                            }
+                        }
                         Text(
                             feat.desc,
                             style = MaterialTheme.typography.labelSmall,
@@ -673,7 +744,7 @@ fun UserFeedbackGlassDialog(
                 if (isSubmitting) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF021626))
                 } else {
-                    Icon(Icons.Filled.Send, contentDescription = null, tint = Color(0xFF021626), modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = Color(0xFF021626), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Submit", color = Color(0xFF021626), fontWeight = FontWeight.ExtraBold)
                 }

@@ -50,4 +50,6 @@
     <string name="onboarding_vivo_tip">Vivo / iQOO OriginOS detected — enabling Unrestricted battery keeps your Live Capsule and music active smoothly.</string>
     <string name="origin_island_title">Origin Island &amp; Live Capsule</string>
     <string name="origin_island_desc">Live status capsule with album art, equalizer bars, and expandable playback card.</string>
+    <string name="shortcut_search_long">Search YouTube &amp; Live</string>
+    <string name="shortcut_library_long">Library &amp; Downloads</string>
 </resources>

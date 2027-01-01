@@ -130,7 +130,7 @@ fun SplashIntroScreen(
             delay(320L)
             lineFraction.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
         }
-        delay(1750L)
+        delay(1050L)
         onFinished()
     }
 

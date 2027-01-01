@@ -549,7 +549,7 @@ class PlayerController(
                 fallbackAttemptIndex = 0
                 val videoCandidate = streamRes.videoStream
                 val useVideo = mode == PlaybackMode.VIDEO && videoCandidate != null
-                val target = if (useVideo && videoCandidate != null) {
+                val target = if (useVideo) {
                     videoCandidate
                 } else {
                     streamRes.audioStream ?: videoCandidate

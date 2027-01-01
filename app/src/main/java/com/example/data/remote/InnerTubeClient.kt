@@ -35,9 +35,38 @@ import java.util.concurrent.TimeUnit
  */
 class InnerTubeClient(
     val okHttpClient: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(18, TimeUnit.SECONDS)
+        .connectionPool(okhttp3.ConnectionPool(10, 5, TimeUnit.MINUTES))
+        .dispatcher(okhttp3.Dispatcher().apply {
+            maxRequests = 48
+            maxRequestsPerHost = 12
+        })
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(14, TimeUnit.SECONDS)
         .followRedirects(true)
+        .followSslRedirects(true)
+        .retryOnConnectionFailure(true)
+        .addInterceptor { chain ->
+            val req = chain.request()
+            var lastErr: java.io.IOException? = null
+            var resp: okhttp3.Response? = null
+            for (attempt in 0..1) {
+                try {
+                    resp?.close()
+                    resp = chain.proceed(req)
+                    if (resp.code in listOf(502, 503, 504) && attempt == 0) {
+                        Thread.sleep(160L)
+                        continue
+                    }
+                    return@addInterceptor resp
+                } catch (io: java.io.IOException) {
+                    lastErr = io
+                    if (attempt == 0) {
+                        runCatching { Thread.sleep(160L) }
+                    }
+                }
+            }
+            throw (lastErr ?: java.io.IOException("Network request failed"))
+        }
         .build()
 ) {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()

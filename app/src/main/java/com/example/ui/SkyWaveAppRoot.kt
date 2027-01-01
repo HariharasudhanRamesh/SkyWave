@@ -91,10 +91,13 @@ import kotlinx.coroutines.launch
 @Composable
 fun SkyWaveAppRoot(
     viewModel: SkyWaveViewModel,
-    openNowPlayingTrigger: Int = 0
+    openNowPlayingTrigger: Int = 0,
+    openTabRoute: String? = null,
+    onTabRouteConsumed: () -> Unit = {}
 ) {
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
+    val networkStatus by viewModel.networkStatus.collectAsStateWithLifecycle()
     val homeState by viewModel.homeState.collectAsStateWithLifecycle()
     val searchState by viewModel.searchState.collectAsStateWithLifecycle()
     val likedTracks by viewModel.likedTracks.collectAsStateWithLifecycle()
@@ -294,7 +297,7 @@ fun SkyWaveAppRoot(
                             targetValue = if (collapse) 1f else 0f,
                             animationSpec = spring(
                                 dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMedium
+                                stiffness = Spring.StiffnessHigh
                             )
                         )
                     }
@@ -577,6 +580,45 @@ fun SkyWaveAppRoot(
                         )
                     }
 
+                    LaunchedEffect(openTabRoute) {
+                        when (openTabRoute) {
+                            "search" -> { navigateToTab(SkyWaveTab.SEARCH); onTabRouteConsumed() }
+                            "library" -> { navigateToTab(SkyWaveTab.LIBRARY); onTabRouteConsumed() }
+                            "stats" -> { navigateToTab(SkyWaveTab.STATS); onTabRouteConsumed() }
+                            "feed", "home" -> { navigateToTab(SkyWaveTab.HOME); onTabRouteConsumed() }
+                        }
+                    }
+
+                    // Live Offline Connectivity Liquid Glass Pill Banner with 1-Tap Retry
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = !networkStatus.isOnline,
+                        enter = fadeIn() + slideInVertically { -it },
+                        exit = fadeOut() + slideOutVertically { -it },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                            .padding(top = 8.dp, start = 16.dp, end = 16.dp)
+                    ) {
+                        com.example.ui.components.LiquidGlassCard(
+                            shape = RoundedCornerShape(50),
+                            strong = true,
+                            onClick = { viewModel.retryConnectivity() }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Offline • Saved tracks ready • Tap to retry",
+                                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                    ),
+                                    color = Color(0xFFFDE68A)
+                                )
+                            }
+                        }
+                    }
+
                     // Floating Liquid Glass Mini-Player + Sliding Iridescent Bottom Bar (GPU-only zero-jank dock!)
                     val navCollapse = navCollapseAnim.value.coerceIn(0f, 1f)
                     val livePagerPos = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
@@ -792,7 +834,13 @@ fun SkyWaveAppRoot(
                     },
                     onSetPlaybackSpeed = { viewModel.playerController.setPlaybackSpeed(it) },
                     onSetSleepTimer = { viewModel.playerController.setSleepTimerMinutes(it) },
-                    onClearStreamCache = { viewModel.playerController.clearStreamCache() }
+                    onClearStreamCache = { viewModel.playerController.clearStreamCache() },
+                    onQuickTab = { tab ->
+                        showSettings = false
+                        settingsInitialCategory = null
+                        currentTab = tab
+                    },
+                    networkStatus = networkStatus
                 )
             }
         }
@@ -922,7 +970,6 @@ fun SkyWaveAppRoot(
         }
     }
     lastCrashReport?.let { report ->
-        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
         com.example.ui.components.LiquidGlassDialog(
             onDismiss = {
                 runCatching { java.io.File(updateContext.filesDir, "last_crash.txt").delete() }
@@ -959,8 +1006,7 @@ fun SkyWaveAppRoot(
                 ) { Text("Dismiss", color = Color(0xFFBAE6FD)) }
                 androidx.compose.material3.TextButton(
                     onClick = {
-                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(report))
-                        android.widget.Toast.makeText(updateContext, "Crash log copied", android.widget.Toast.LENGTH_SHORT).show()
+                        com.example.os.AndroidOsHub.copyText(updateContext, "SkyWave Crash Log", report, "Crash log copied")
                     }
                 ) { Text("Copy", color = Color(0xFF7DD3FC), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
             }

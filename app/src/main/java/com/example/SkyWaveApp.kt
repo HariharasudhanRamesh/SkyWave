@@ -2,8 +2,13 @@ package com.example
 
 import android.app.Application
 import android.util.Log
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import com.example.data.BackupHelper
 import com.example.data.DownloadManagerHelper
+import com.example.data.NetworkConnectivityMonitor
 import com.example.data.local.AuthRepository
 import com.example.data.local.PreferencesRepository
 import com.example.data.local.SkyWaveDatabase
@@ -11,6 +16,7 @@ import com.example.data.remote.InnerTubeClient
 import com.example.data.remote.LrcLibClient
 import com.example.data.remote.NewPipeBridge
 import com.example.data.remote.SupabaseClient
+import com.example.os.AndroidOsHub
 import com.example.playback.PlayerController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +27,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class SkyWaveApp : Application() {
+class SkyWaveApp : Application(), ImageLoaderFactory {
     lateinit var innerTubeClient: InnerTubeClient
         private set
     lateinit var lrcLibClient: LrcLibClient
@@ -40,10 +46,34 @@ class SkyWaveApp : Application() {
         private set
     lateinit var playerController: PlayerController
         private set
+    lateinit var networkMonitor: NetworkConnectivityMonitor
+        private set
+
+    override fun newImageLoader(): ImageLoader {
+        // High-speed tuned Coil ImageLoader: 25% RAM cache + 128 MB disk cache + RGB_565 + fast crossfade
+        return ImageLoader.Builder(this)
+            .memoryCache {
+                MemoryCache.Builder(this)
+                    .maxSizePercent(0.25)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(File(cacheDir, "skywave_image_cache"))
+                    .maxSizeBytes(128L * 1024L * 1024L)
+                    .build()
+            }
+            .okHttpClient { innerTubeClient.okHttpClient }
+            .crossfade(120)
+            .allowRgb565(true)
+            .respectCacheHeaders(false)
+            .build()
+    }
 
     override fun onCreate() {
         super.onCreate()
         installCrashLogger()
+        networkMonitor = NetworkConnectivityMonitor(this).apply { start() }
         innerTubeClient = InnerTubeClient()
         lrcLibClient = LrcLibClient()
         supabaseClient = SupabaseClient()
@@ -63,14 +93,16 @@ class SkyWaveApp : Application() {
             lrcLibClient = lrcLibClient,
             dao = database.skyWaveDao()
         )
-        // Asynchronously fetch remote InnerTube client config & warm NewPipeExtractor without blocking frame 1
+        // Asynchronously fetch remote InnerTube config, warm NewPipeExtractor & register dynamic shortcuts
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { AndroidOsHub.registerDynamicShortcuts(this@SkyWaveApp) }
             runCatching { NewPipeBridge.ensureInitialized(innerTubeClient.okHttpClient) }
             runCatching { supabaseClient.fetchAppConfigAndApply() }
         }
     }
 
     override fun onTerminate() {
+        networkMonitor.stop()
         playerController.release()
         super.onTerminate()
     }
