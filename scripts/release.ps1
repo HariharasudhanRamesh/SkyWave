@@ -8,9 +8,9 @@ $ErrorActionPreference = "Stop"
 $Repo = "HariharasudhanRamesh/SkyWave"
 $ExpectedAppId = "com.aistudio.skywave.mkrxqz"
 $ExpectedSha256 = "ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e"
-$ApkUrl = "https://github.com/$Repo/releases/latest/download/SkyWave.apk"
 $Tag = if ($VersionName.StartsWith("v")) { $VersionName } else { "v$VersionName" }
 $CleanVer = $VersionName.TrimStart("v", "V")
+$ApkUrl = "https://github.com/$Repo/releases/download/$Tag/SkyWave.apk"
 
 # 1. Safety checks on applicationId & versionCode
 $GradleText = Get-Content "app\build.gradle.kts" -Raw
