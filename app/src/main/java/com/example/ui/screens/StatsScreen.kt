@@ -2,7 +2,10 @@ package com.example.ui.screens
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +32,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
@@ -36,8 +43,11 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -425,6 +435,7 @@ fun SkyWaveWrappedDialog(
     rangeLabel: String,
     isPlaying: Boolean = false,
     currentTrackId: String? = null,
+    topTrackLocalAudioPath: String? = null,
     onPlayTopTrack: ((TrackItem) -> Unit)? = null,
     onTogglePlayPause: (() -> Unit)? = null,
     onDismiss: () -> Unit
@@ -434,17 +445,65 @@ fun SkyWaveWrappedDialog(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
+    val year = remember { java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) }
     val topTrackPair = stats.topTracks.firstOrNull()
     val topTrack = topTrackPair?.first
-    val pagerState = rememberPagerState(pageCount = { 5 })
+    val topArtistPair = stats.topArtists.firstOrNull()
+    val topArtistName = topArtistPair?.first ?: "Explore Artists"
+    val topArtistPlays = topArtistPair?.second ?: 0
+    val topArtistSharePct = if (stats.totalPlays > 0) {
+        (topArtistPlays * 100f / stats.totalPlays.toFloat()).coerceIn(1f, 100f)
+    } else 0f
+    val topArtistMins = if (stats.totalPlays > 0) {
+        (stats.totalMinutes * (topArtistPlays.toFloat() / stats.totalPlays.toFloat())).toInt().coerceAtLeast(1)
+    } else 0
+    val playfulQuote = remember(topTrackPair?.second, stats.totalPlays) {
+        when {
+            (topTrackPair?.second ?: 0) >= 15 -> "Commitment issues? Apparently, they don't apply to music."
+            (topTrackPair?.second ?: 0) >= 6 -> "You didn't just play this track — you lived inside it."
+            stats.totalPlays >= 10 -> "A fresh wave every day. Your vibe never stands still."
+            else -> "Every great soundtrack starts with a single play."
+        }
+    }
+
+    val slideTitles = remember(year) {
+        listOf(
+            "Your Year in Sound",
+            "Most Played Song",
+            "Artist of the Year",
+            "Top Five Artists",
+            "$year in One Frame",
+            "The Final Verdict",
+            "Share Your Sound"
+        )
+    }
+    val pagerState = rememberPagerState(pageCount = { slideTitles.size })
     var isSharingCard by remember { mutableStateOf(false) }
 
-    // Auto-play the user's #1 most-played song when Wrapped opens (Spotify Wrapped style!)
+    // Auto-play the user's #1 most-played song on open (mirrors video_20270101_112337!)
     LaunchedEffect(topTrack?.id) {
         if (topTrack != null && onPlayTopTrack != null && currentTrackId != topTrack.id) {
             onPlayTopTrack(topTrack)
         }
     }
+
+    val isTopPlaying = topTrack != null && currentTrackId == topTrack.id && isPlaying
+    val animTracks by animateIntAsState(
+        targetValue = if (pagerState.currentPage == 0 || pagerState.currentPage == 4) stats.uniqueTracks else stats.uniqueTracks,
+        animationSpec = tween(750), label = "roll_tracks"
+    )
+    val animArtists by animateIntAsState(
+        targetValue = stats.uniqueArtists,
+        animationSpec = tween(750), label = "roll_artists"
+    )
+    val animMinutes by animateIntAsState(
+        targetValue = stats.totalMinutes.toInt(),
+        animationSpec = tween(850), label = "roll_mins"
+    )
+    val animAge by animateIntAsState(
+        targetValue = stats.musicAge,
+        animationSpec = tween(800), label = "roll_age"
+    )
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
@@ -452,101 +511,134 @@ fun SkyWaveWrappedDialog(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF030B1A), Color(0xFF072240), Color(0xFF041226), Color(0xFF020712))
+                        listOf(Color(0xFF030B1A), Color(0xFF082747), Color(0xFF041428), Color(0xFF020712))
                     )
                 )
-                .padding(horizontal = 18.dp, vertical = 20.dp)
+                .padding(horizontal = 16.dp, vertical = 18.dp)
         ) {
-            // Top bar: Auto-playing #1 song capsule + Close button
-            Row(
+            // Top segmented story progress bars + header (logo, slide title, mute/unmute, share, close)
+            Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(top = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(top = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (topTrack != null) {
-                    val isThisPlaying = currentTrackId == topTrack.id && isPlaying
-                    Surface(
-                        onClick = {
-                            if (currentTrackId == topTrack.id) onTogglePlayPause?.invoke()
-                            else onPlayTopTrack?.invoke(topTrack)
-                        },
-                        color = Color(0xFF0C2744).copy(alpha = 0.85f),
-                        shape = RoundedCornerShape(50),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, glass.accentBright.copy(alpha = 0.45f)),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            ArtworkImage(
-                                url = topTrack.thumbnailUrl,
-                                contentDescription = topTrack.title,
-                                modifier = Modifier.size(28.dp),
-                                shape = CircleShape
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = topTrack.title,
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = if (isThisPlaying) "Playing #1 song" else "Tap to play #1 song",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = glass.accentBright,
-                                    maxLines = 1
-                                )
-                            }
-                            if (isThisPlaying) {
-                                EqualizerBarsIndicator(isPlaying = true, color = glass.accentBright, modifier = Modifier.size(16.dp))
-                            }
-                            Icon(
-                                imageVector = if (isThisPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = "Toggle playback",
-                                tint = glass.accentBright,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
-                        .border(1.dp, Color(0xFFBAE6FD).copy(alpha = 0.35f), CircleShape)
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(20.dp))
+                    slideTitles.indices.forEach { idx ->
+                        val active = idx <= pagerState.currentPage
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (active) Brush.horizontalGradient(listOf(glass.accentBright, Color.White))
+                                    else Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.24f)))
+                                )
+                                .clickable { scope.launch { pagerState.animateScrollToPage(idx) } }
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_skywave_fg),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(30.dp).clip(CircleShape)
+                    )
+                    Text(
+                        text = slideTitles[pagerState.currentPage],
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = Color.White,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    // Speaker Mute/Play toggle (for auto-playing #1 song!)
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                            .clickable {
+                                if (topTrack != null) {
+                                    if (currentTrackId == topTrack.id) onTogglePlayPause?.invoke()
+                                    else onPlayTopTrack?.invoke(topTrack)
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isTopPlaying) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                            contentDescription = "Mute or play #1 song",
+                            tint = if (isTopPlaying) glass.accentBright else Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    // Direct Share Story + Song button
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                            .clickable(enabled = !isSharingCard) {
+                                isSharingCard = true
+                                scope.launch {
+                                    ShareCardGenerator.shareWrappedStoryCard(
+                                        context = context,
+                                        stats = stats,
+                                        rangeLabel = rangeLabel,
+                                        preferWhatsApp = false,
+                                        localAudioPath = topTrackLocalAudioPath
+                                    )
+                                    isSharingCard = false
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Share, contentDescription = "Share Wrapped with Song", tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
+                    // Close button
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
 
-            // Interactive 3D Perspective Story Card Pager
+            // 7 Animated Story Slides (Pure Liquid Glass + 3D tilt depth!)
             HorizontalPager(
                 state = pagerState,
-                contentPadding = PaddingValues(horizontal = 10.dp),
-                pageSpacing = 14.dp,
+                contentPadding = PaddingValues(horizontal = 4.dp),
+                pageSpacing = 12.dp,
                 modifier = Modifier
                     .align(Alignment.Center)
                     .fillMaxWidth()
-                    .height(500.dp)
+                    .fillMaxHeight(0.76f)
             ) { page ->
                 val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).coerceIn(-1f, 1f)
                 var tiltX by remember { mutableFloatStateOf(0f) }
                 var tiltY by remember { mutableFloatStateOf(0f) }
                 val animTiltX by animateFloatAsState(tiltX, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium), label = "tx")
                 val animTiltY by animateFloatAsState(tiltY, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium), label = "ty")
-                val cardShape = RoundedCornerShape(34.dp)
+                val cardShape = RoundedCornerShape(32.dp)
 
                 Box(
                     modifier = Modifier
@@ -554,21 +646,20 @@ fun SkyWaveWrappedDialog(
                         .graphicsLayer {
                             cameraDistance = 14f * density.density
                             val absOff = pageOffset.absoluteValue
-                            rotationY = (pageOffset * -22f) + animTiltY
+                            rotationY = (pageOffset * -18f) + animTiltY
                             rotationX = animTiltX
-                            val scale = 1f - absOff * 0.11f
+                            val scale = 1f - absOff * 0.08f
                             scaleX = scale
                             scaleY = scale
-                            alpha = (1f - absOff * 0.32f).coerceIn(0.6f, 1f)
-                            shadowElevation = (1f - absOff) * 28f
+                            alpha = (1f - absOff * 0.28f).coerceIn(0.65f, 1f)
                         }
                         .pointerInput(page) {
                             detectDragGestures(
                                 onDragEnd = { tiltX = 0f; tiltY = 0f },
                                 onDragCancel = { tiltX = 0f; tiltY = 0f },
                                 onDrag = { _, drag ->
-                                    tiltY = (tiltY + drag.x * 0.06f).coerceIn(-12f, 12f)
-                                    tiltX = (tiltX - drag.y * 0.06f).coerceIn(-10f, 10f)
+                                    tiltY = (tiltY + drag.x * 0.05f).coerceIn(-10f, 10f)
+                                    tiltX = (tiltX - drag.y * 0.05f).coerceIn(-8f, 8f)
                                 }
                             )
                         }
@@ -576,97 +667,132 @@ fun SkyWaveWrappedDialog(
                         .background(
                             Brush.linearGradient(
                                 when (page) {
-                                    0 -> listOf(Color(0xFF0E3A63), Color(0xFF061B33), Color(0xFF040E1F))
-                                    1 -> listOf(Color(0xFF10325A), Color(0xFF0B2142), Color(0xFF050F21))
-                                    2 -> listOf(Color(0xFF0B3F5E), Color(0xFF06233D), Color(0xFF04101E))
-                                    3 -> listOf(Color(0xFF1D2B5E), Color(0xFF0A2444), Color(0xFF051122))
-                                    else -> listOf(Color(0xFF0B4154), Color(0xFF08243E), Color(0xFF041120))
+                                    0 -> listOf(Color(0xFF0E3964).copy(alpha = 0.85f), Color(0xFF05182E).copy(alpha = 0.92f))
+                                    1 -> listOf(Color(0xFF103F6E).copy(alpha = 0.84f), Color(0xFF061B33).copy(alpha = 0.92f))
+                                    2 -> listOf(Color(0xFF143563).copy(alpha = 0.84f), Color(0xFF071A30).copy(alpha = 0.92f))
+                                    3 -> listOf(Color(0xFF172F5F).copy(alpha = 0.85f), Color(0xFF051326).copy(alpha = 0.92f))
+                                    4 -> listOf(Color(0xFF0C3A60).copy(alpha = 0.88f), Color(0xFF041428).copy(alpha = 0.94f))
+                                    5 -> listOf(Color(0xFF1C2D61).copy(alpha = 0.85f), Color(0xFF051326).copy(alpha = 0.93f))
+                                    else -> listOf(Color(0xFF0C4159).copy(alpha = 0.86f), Color(0xFF041529).copy(alpha = 0.94f))
                                 }
                             )
                         )
                         .border(
-                            width = 1.6.dp,
+                            width = 1.4.dp,
                             brush = Brush.sweepGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.75f),
+                                    Color.White.copy(alpha = 0.72f),
                                     Color(0xFF7DD3FC).copy(alpha = 0.85f),
-                                    Color(0xFFA78BFA).copy(alpha = 0.60f),
+                                    Color(0xFFA78BFA).copy(alpha = 0.52f),
                                     Color(0xFF34D399).copy(alpha = 0.45f),
                                     Color(0xFF38BDF8).copy(alpha = 0.80f),
-                                    Color.White.copy(alpha = 0.75f)
+                                    Color.White.copy(alpha = 0.72f)
                                 )
                             ),
                             shape = cardShape
                         )
-                        .padding(24.dp)
+                        .padding(22.dp)
                 ) {
                     when (page) {
-                        // Card 0: Hero #1 Most-Played Track 3D Visual Card
+                        // Slide 0: Your Year in Sound (mirrors s_04.jpg!)
                         0 -> Column(
                             modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Surface(color = Color(0xFF38BDF8).copy(alpha = 0.22f), shape = RoundedCornerShape(50)) {
+                            Spacer(Modifier.height(10.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Your", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFCFE8FF))
+                                Text("$year", style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Black), color = Color.White)
                                 Text(
-                                    text = "SKYWAVE WRAPPED • ${rangeLabel.uppercase()}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = Color(0xFFE0F2FE),
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                    "Wrapped ✦",
+                                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = Color(0xFF7DD3FC)
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    "Every year has a soundtrack.\nThis was yours.",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color(0xFFE0F2FE)
                                 )
                             }
-                            Box(
-                                modifier = Modifier
-                                    .size(210.dp)
-                                    .clip(RoundedCornerShape(28.dp))
-                                    .border(2.dp, Color(0xFFBAE6FD).copy(alpha = 0.65f), RoundedCornerShape(28.dp))
-                            ) {
-                                ArtworkImage(
-                                    url = topTrack?.highResThumbnail.orEmpty(),
-                                    contentDescription = topTrack?.title ?: "Top Song",
-                                    modifier = Modifier.fillMaxSize(),
-                                    shape = RoundedCornerShape(28.dp)
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("YOUR #1 SONG ON REPEAT", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFF7DD3FC))
-                                Text(
-                                    text = topTrack?.title ?: "Start Listening!",
-                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = Color.White,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = topTrack?.artist ?: "Your top track appears here",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFFBAE6FD),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Surface(color = Color(0xFF7DD3FC).copy(alpha = 0.2f), shape = RoundedCornerShape(50)) {
-                                    Text(
-                                        text = "${topTrackPair?.second ?: 0} Plays • Auto-Playing",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                                    )
-                                }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                WrappedGlassTile(value = "$animTracks", label = "tracks", modifier = Modifier.weight(1f))
+                                WrappedGlassTile(value = "$animArtists", label = "artists", modifier = Modifier.weight(1f))
                             }
                         }
 
-                        // Card 1: Top Artist 3D Halo Card
+                        // Slide 1: Most Played Song (mirrors s_07.jpg!)
                         1 -> Column(
                             modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("SIGNATURE ARTIST", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold), color = Color(0xFF7DD3FC))
+                            Text("Your song of the year", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = Color(0xFFBAE6FD))
                             Box(
                                 modifier = Modifier
-                                    .size(200.dp)
+                                    .size(216.dp)
+                                    .clip(RoundedCornerShape(28.dp))
+                                    .border(2.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(28.dp))
+                            ) {
+                                ArtworkImage(
+                                    url = topTrack?.highResThumbnail.orEmpty(),
+                                    contentDescription = topTrack?.title ?: "Top song",
+                                    modifier = Modifier.fillMaxSize(),
+                                    shape = RoundedCornerShape(28.dp)
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = topTrack?.title ?: "Start listening!",
+                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = Color.White,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2
+                                )
+                                Text(
+                                    text = topTrack?.artist ?: "Your #1 song unlocks automatically",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color(0xFFBAE6FD),
+                                    maxLines = 1
+                                )
+                                Surface(
+                                    color = glass.accentBright,
+                                    shape = RoundedCornerShape(50)
+                                ) {
+                                    Text(
+                                        text = "${topTrackPair?.second ?: 0} plays",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = Color(0xFF021626),
+                                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                color = Color.White.copy(alpha = 0.10f),
+                                shape = RoundedCornerShape(18.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "“$playfulQuote”",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = Color(0xFFE0F2FE),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                                )
+                            }
+                        }
+
+                        // Slide 2: Artist of the Year (mirrors s_10.jpg!)
+                        2 -> Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Artist of the year", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = Color(0xFFBAE6FD))
+                            Box(
+                                modifier = Modifier
+                                    .size(196.dp)
                                     .clip(CircleShape)
                                     .border(3.dp, Brush.linearGradient(listOf(Color.White, Color(0xFF7DD3FC), Color(0xFFA78BFA))), CircleShape)
                                     .padding(6.dp)
@@ -674,198 +800,281 @@ fun SkyWaveWrappedDialog(
                             ) {
                                 ArtworkImage(
                                     url = topTrack?.highResThumbnail.orEmpty(),
-                                    contentDescription = "Top Artist",
+                                    contentDescription = topArtistName,
                                     modifier = Modifier.fillMaxSize(),
                                     shape = CircleShape
                                 )
                             }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = stats.topArtists.firstOrNull()?.first ?: "Explore Artists",
-                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = Color.White,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2
-                                )
-                                Text(
-                                    text = "${stats.topArtists.firstOrNull()?.second ?: 0} plays • ${stats.uniqueArtists} artists explored",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFFBAE6FD)
-                                )
-                                if (stats.topArtists.size >= 2) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
-                                        stats.topArtists.drop(1).take(2).forEach { (artist, _) ->
-                                            Surface(color = Color.White.copy(alpha = 0.12f), shape = RoundedCornerShape(50)) {
-                                                Text(artist.take(14), style = MaterialTheme.typography.labelSmall, color = Color(0xFFE0F2FE), modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                            Text(
+                                text = topArtistName,
+                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color.White,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
+                            )
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                WrappedGlassTile(value = "$topArtistMins", label = "minutes together", modifier = Modifier.weight(1f))
+                                WrappedGlassTile(value = String.format(java.util.Locale.US, "%.1f%%", topArtistSharePct), label = "of listening time", modifier = Modifier.weight(1f))
+                            }
+                        }
+
+                        // Slide 3: Top Five Artists Ranked Glass Card
+                        3 -> Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Your Top 5 Artists", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
+                            val maxP = stats.topArtists.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f).padding(vertical = 12.dp)) {
+                                if (stats.topArtists.isEmpty()) {
+                                    Text("Play songs across artists to unlock your personal Top 5.", style = MaterialTheme.typography.bodyLarge, color = Color(0xFFBAE6FD))
+                                } else {
+                                    stats.topArtists.take(5).forEachIndexed { idx, (name, plays) ->
+                                        LiquidGlassCard(shape = RoundedCornerShape(18.dp), strong = idx == 0) {
+                                            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                    Text("${idx + 1}. $name", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+                                                    Text("$plays plays", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = glass.accentBright)
+                                                }
+                                                Box(modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.14f))) {
+                                                    Box(modifier = Modifier.fillMaxWidth(plays.toFloat() / maxP.toFloat()).fillMaxHeight().clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Color(0xFF0EA5E9), Color(0xFF7DD3FC)))))
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
+                            Text("Personalized automatically from your listening history.", style = MaterialTheme.typography.labelSmall, color = Color(0xFFBAE6FD))
                         }
 
-                        // Card 2: Total Listening Time Visual Glass Card
-                        2 -> Column(
+                        // Slide 4: "2027 in one frame" Bento Card (mirrors s_16.jpg!)
+                        4 -> Column(
                             modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.SpaceEvenly
+                            verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("TOTAL LISTENING TIME", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold), color = Color(0xFF7DD3FC))
-                            Box(
-                                modifier = Modifier
-                                    .size(190.dp)
-                                    .clip(CircleShape)
-                                    .background(Brush.radialGradient(listOf(Color(0xFF38BDF8).copy(alpha = 0.42f), Color(0xFF0A223D).copy(alpha = 0.7f))))
-                                    .border(3.dp, Color(0xFF7DD3FC), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("${stats.totalMinutes}", style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
-                                    Text("MINUTES", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Color(0xFFBAE6FD))
-                                }
+                            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("$year", style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black), color = glass.accentBright)
+                                Text("in one frame", style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.padding(bottom = 4.dp))
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                StatMetricCard("Plays", "${stats.totalPlays}", Modifier.weight(1f))
-                                StatMetricCard("Tracks", "${stats.uniqueTracks}", Modifier.weight(1f))
-                                StatMetricCard("Days", "${stats.activeDaysCount}", Modifier.weight(1f))
-                            }
-                        }
-
-                        // Card 3: Sound Personality & Top 3 Visual Collage Card
-                        3 -> Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color(0xFF7DD3FC), modifier = Modifier.size(42.dp))
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("SOUND PERSONALITY", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = Color(0xFF7DD3FC))
-                                Text(
-                                    text = stats.musicPersonality,
-                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = Color.White,
-                                    textAlign = TextAlign.Center
-                                )
-                                Surface(color = Color(0xFFA78BFA).copy(alpha = 0.25f), shape = RoundedCornerShape(50)) {
-                                    Text("Music Age: ${stats.musicAge}", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = Color.White, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1.2f)
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(Brush.linearGradient(listOf(Color(0xFF38BDF8), Color(0xFF7DD3FC))))
+                                        .padding(14.dp)
+                                ) {
+                                    Column {
+                                        Text("$animMinutes", style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Black), color = Color(0xFF021626))
+                                        Text("minutes listened", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFF062033))
+                                    }
                                 }
+                                WrappedGlassTile(value = rangeLabel, label = "time window", modifier = Modifier.weight(1f))
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                stats.topTracks.take(3).forEach { (tr, _) ->
-                                    ArtworkImage(
-                                        url = tr.thumbnailUrl,
-                                        contentDescription = tr.title,
-                                        modifier = Modifier.size(84.dp).border(1.5.dp, Color(0xFFBAE6FD).copy(alpha = 0.6f), RoundedCornerShape(18.dp)),
-                                        shape = RoundedCornerShape(18.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Card 4: Active Streak & Weekly 3D Bar Chart Card
-                        else -> Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = Color(0xFFFBBF24), modifier = Modifier.size(34.dp))
-                                Text("${stats.streakDays} Day Streak", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
-                            }
-                            val days = listOf("M", "T", "W", "T", "F", "S", "S")
-                            val maxDay = stats.weekdayCounts.maxOrNull()?.coerceAtLeast(1) ?: 1
-                            Row(
-                                modifier = Modifier.fillMaxWidth().height(170.dp).padding(horizontal = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.Bottom
-                            ) {
-                                days.forEachIndexed { idx, d ->
-                                    val c = stats.weekdayCounts.getOrElse(idx) { 0 }
-                                    val frac = (c.toFloat() / maxDay.toFloat()).coerceIn(0.12f, 1f)
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom, modifier = Modifier.fillMaxHeight()) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(22.dp)
-                                                .fillMaxHeight(frac * 0.80f)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(Brush.verticalGradient(listOf(Color(0xFF7DD3FC), Color(0xFF0EA5E9))))
-                                        )
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(d, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFFBAE6FD))
+                            LiquidGlassCard(shape = RoundedCornerShape(20.dp), strong = true) {
+                                Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    ArtworkImage(url = topTrack?.thumbnailUrl.orEmpty(), contentDescription = null, modifier = Modifier.size(56.dp), shape = RoundedCornerShape(14.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Song of the year", style = MaterialTheme.typography.labelSmall, color = Color(0xFFBAE6FD))
+                                        Text(topTrack?.title ?: "Start listening", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(topTrack?.artist ?: "SkyWave", style = MaterialTheme.typography.bodySmall, color = Color(0xFFCFE8FF), maxLines = 1)
                                     }
                                 }
                             }
+                            LiquidGlassCard(shape = RoundedCornerShape(20.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(modifier = Modifier.size(48.dp).clip(CircleShape).background(glass.accent.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
+                                        Text(topArtistName.take(1).uppercase(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black), color = glass.accentBright)
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Artist of the year", style = MaterialTheme.typography.labelSmall, color = Color(0xFFBAE6FD))
+                                        Text(topArtistName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 1)
+                                        Text("$topArtistMins minutes together", style = MaterialTheme.typography.labelSmall, color = Color(0xFFCFE8FF))
+                                    }
+                                }
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                WrappedGlassTile(value = "$animTracks", label = "tracks", modifier = Modifier.weight(1f))
+                                WrappedGlassTile(value = "$animArtists", label = "artists", modifier = Modifier.weight(1f))
+                                WrappedGlassTile(value = stats.musicPersonality.substringBefore(" "), label = "listener", modifier = Modifier.weight(1.25f))
+                            }
+                        }
+
+                        // Slide 5: The Final Verdict — Music Age (mirrors s_17.jpg!)
+                        5 -> Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(
-                                text = "Drag cards to tilt in 3D • Share as WhatsApp Status",
+                                "We ran the numbers.\nHere's what we found.",
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color.White
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("MUSIC AGE", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = Color(0xFF7DD3FC))
+                                Text("$animAge", style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Black), color = Color.White)
+                                Text("YEARS", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = Color(0xFFBAE6FD))
+                            }
+                            LiquidGlassCard(shape = RoundedCornerShape(22.dp), strong = true) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(Icons.Filled.LocalFireDepartment, null, tint = Color(0xFFFBBF24), modifier = Modifier.size(30.dp))
+                                    Column {
+                                        Text(stats.musicPersonality, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
+                                        Text("${stats.streakDays}-day listening streak • ${stats.activeDaysCount} active days", style = MaterialTheme.typography.labelSmall, color = Color(0xFFBAE6FD))
+                                    }
+                                }
+                            }
+                        }
+
+                        // Slide 6: 3D Shareable Story Card + WhatsApp Status & Share w/ Song!
+                        else -> Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Share Your Soundtrack", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, textAlign = TextAlign.Center)
+                            Box(
+                                modifier = Modifier
+                                    .size(164.dp)
+                                    .clip(RoundedCornerShape(26.dp))
+                                    .border(2.dp, Brush.linearGradient(listOf(Color.White, glass.accentBright)), RoundedCornerShape(26.dp))
+                            ) {
+                                ArtworkImage(
+                                    url = topTrack?.highResThumbnail.orEmpty(),
+                                    contentDescription = topTrack?.title,
+                                    modifier = Modifier.fillMaxSize(),
+                                    shape = RoundedCornerShape(26.dp)
+                                )
+                            }
+                            Text(
+                                text = if (topTrackLocalAudioPath != null) {
+                                    "Drag to tilt 3D! Shares your Bento Story PNG + offline audio song file + playable link."
+                                } else {
+                                    "Drag to tilt 3D! Shares your personalized Story PNG + direct playable link to ${topTrack?.title ?: "your #1 song"}."
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFFCFE8FF),
                                 textAlign = TextAlign.Center
                             )
+                            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Button(
+                                    enabled = !isSharingCard,
+                                    onClick = {
+                                        isSharingCard = true
+                                        scope.launch {
+                                            ShareCardGenerator.shareWrappedStoryCard(context, stats, rangeLabel, preferWhatsApp = true, localAudioPath = topTrackLocalAudioPath)
+                                            isSharingCard = false
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                                ) {
+                                    if (isSharingCard) {
+                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF02200D))
+                                    } else {
+                                        Icon(Icons.Filled.Share, contentDescription = null, tint = Color(0xFF02200D), modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Post to WhatsApp Status", color = Color(0xFF02200D), fontWeight = FontWeight.ExtraBold)
+                                    }
+                                }
+                                Button(
+                                    enabled = !isSharingCard,
+                                    onClick = {
+                                        isSharingCard = true
+                                        scope.launch {
+                                            ShareCardGenerator.shareWrappedStoryCard(context, stats, rangeLabel, preferWhatsApp = false, localAudioPath = topTrackLocalAudioPath)
+                                            isSharingCard = false
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright),
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                                ) {
+                                    Text("Share Card + Song", color = Color(0xFF021626), fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // Bottom indicator dots + WhatsApp Status PNG Share + Share Card controls
-            Column(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            // Bottom Story Controls: Circular Back Arrow + Primary Action Pill (mirrors s_04–s_17!)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    repeat(5) { i ->
-                        Box(
-                            modifier = Modifier
-                                .height(6.dp)
-                                .width(if (i == pagerState.currentPage) 30.dp else 10.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (i == pagerState.currentPage) glass.accentBright else Color.White.copy(alpha = 0.25f))
-                                .clickable { scope.launch { pagerState.animateScrollToPage(i) } }
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = if (pagerState.currentPage > 0) 0.16f else 0.06f))
+                        .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                        .clickable(enabled = pagerState.currentPage > 0) {
+                            scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) }
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Button(
-                        enabled = !isSharingCard,
-                        onClick = {
-                            isSharingCard = true
-                            scope.launch {
-                                ShareCardGenerator.shareWrappedStoryCard(context, stats, rangeLabel, preferWhatsApp = true)
-                                isSharingCard = false
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier.weight(1.35f).height(50.dp)
-                    ) {
-                        if (isSharingCard) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF02200D))
-                        } else {
-                            Icon(Icons.Filled.Share, contentDescription = null, tint = Color(0xFF02200D), modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("WhatsApp Status", color = Color(0xFF02200D), fontWeight = FontWeight.ExtraBold)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = if (pagerState.currentPage > 0) Color.White else Color.White.copy(alpha = 0.35f)
+                    )
+                }
+
+                val isLast = pagerState.currentPage == slideTitles.lastIndex
+                val ctaLabel = when (pagerState.currentPage) {
+                    0 -> "Let's go"
+                    4 -> "Verdict"
+                    slideTitles.lastIndex -> "Replay"
+                    else -> "Next"
+                }
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val next = if (isLast) 0 else pagerState.currentPage + 1
+                            pagerState.animateScrollToPage(next)
                         }
-                    }
-                    Button(
-                        enabled = !isSharingCard,
-                        onClick = {
-                            isSharingCard = true
-                            scope.launch {
-                                ShareCardGenerator.shareWrappedStoryCard(context, stats, rangeLabel, preferWhatsApp = false)
-                                isSharingCard = false
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright),
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier.weight(1f).height(50.dp)
-                    ) {
-                        Text("Share Card", color = Color(0xFF021626), fontWeight = FontWeight.ExtraBold)
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBAE6FD)),
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.height(50.dp)
+                ) {
+                    Text(ctaLabel, color = Color(0xFF021626), fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = 6.dp))
+                    Icon(
+                        imageVector = if (isLast) Icons.Filled.Refresh else Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = Color(0xFF021626),
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WrappedGlassTile(value: String, label: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.White.copy(alpha = 0.12f))
+            .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(20.dp))
+            .padding(horizontal = 14.dp, vertical = 14.dp)
+    ) {
+        Column {
+            Text(value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black), color = Color.White, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFFBAE6FD), maxLines = 1)
         }
     }
 }
