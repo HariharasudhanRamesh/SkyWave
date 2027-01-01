@@ -200,18 +200,21 @@ object SkyWaveMediaEngine {
             .setAudioAttributes(audioAttrs, true)
             .setLoadControl(loadControl)
             .setHandleAudioBecomingNoisy(handleNoisy)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
     }
 
     fun ensureServiceStarted(context: Context) {
         val appCtx = context.applicationContext
         val intent = Intent(appCtx, SkyWavePlaybackService::class.java)
-        runCatching {
+        try {
             appCtx.startService(intent)
-        }.onFailure {
-            runCatching {
+        } catch (_: Throwable) {
+            try {
+                intent.putExtra(SkyWavePlaybackService.EXTRA_STARTED_FOREGROUND, true)
                 ContextCompat.startForegroundService(appCtx, intent)
+            } catch (_: Throwable) {
+                // Safe fallback: ExoPlayer still plays audio while foregrounded in-app
             }
         }
     }
@@ -437,37 +440,40 @@ class SkyWavePlaybackService : MediaSessionService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Immediately satisfy Android 12-16 foreground service contract without crashing
-        // if launched from restricted background state or on strict OEM ROMs (Vivo/OriginOS).
-        try {
-            ensureNotificationChannel()
-            val stub = androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle(
-                    SkyWaveMediaEngine.currentTrackProvider?.invoke()?.title
-                        ?: getString(R.string.app_name)
-                )
-                .setContentText(
-                    SkyWaveMediaEngine.currentTrackProvider?.invoke()?.artist
-                        ?: "Preparing playback…"
-                )
-                .setOngoing(false)
-                .setSilent(true)
-                .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
-                .setContentIntent(createNowPlayingPendingIntent(this))
-                .build()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    NOTIFICATION_ID,
-                    stub,
-                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                )
-            } else {
-                startForeground(NOTIFICATION_ID, stub)
+        // Only post the stub foreground notification when explicitly started via
+        // startForegroundService() so regular in-app startService() lets Media3 promote
+        // smoothly with its real MediaStyle notification without colliding on NOTIFICATION_ID.
+        val startedForeground = intent?.getBooleanExtra(EXTRA_STARTED_FOREGROUND, false) == true
+        if (startedForeground) {
+            try {
+                ensureNotificationChannel()
+                val stub = androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.ic_media_play)
+                    .setContentTitle(
+                        SkyWaveMediaEngine.currentTrackProvider?.invoke()?.title
+                            ?: getString(R.string.app_name)
+                    )
+                    .setContentText(
+                        SkyWaveMediaEngine.currentTrackProvider?.invoke()?.artist
+                            ?: "Preparing playback…"
+                    )
+                    .setOngoing(false)
+                    .setSilent(true)
+                    .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
+                    .setContentIntent(createNowPlayingPendingIntent(this))
+                    .build()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(
+                        NOTIFICATION_ID,
+                        stub,
+                        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                    )
+                } else {
+                    startForeground(NOTIFICATION_ID, stub)
+                }
+            } catch (_: Throwable) {
+                // Ignore OEM/background FGS restriction; Media3 promotes once audio plays.
             }
-        } catch (_: Throwable) {
-            // Do not crash the app process if OS restricts immediate startForeground promotion;
-            // Media3 MediaSessionService will promote automatically once audio starts playing.
         }
         return try {
             super.onStartCommand(intent, flags, startId)
@@ -537,6 +543,7 @@ class SkyWavePlaybackService : MediaSessionService() {
         const val CHANNEL_ID = "skywave_playback_channel"
         const val NOTIFICATION_ID = 4201
         const val EXTRA_OPEN_NOW_PLAYING = "extra_open_now_playing"
+        const val EXTRA_STARTED_FOREGROUND = "extra_started_foreground"
         const val ACTION_TOGGLE_LIKE = "com.example.skywave.ACTION_TOGGLE_LIKE"
         const val ACTION_STOP_CLOSE = "com.example.skywave.ACTION_STOP_CLOSE"
 
