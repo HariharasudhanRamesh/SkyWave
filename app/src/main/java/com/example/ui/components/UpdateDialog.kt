@@ -34,13 +34,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,8 +54,13 @@ import com.example.R
 import com.example.data.remote.SupabaseReleaseInfo
 import com.example.ui.theme.LocalSkyWaveGlass
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -69,9 +71,27 @@ import java.io.FileOutputStream
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
+data class UpdateDownloadState(
+    val isDownloading: Boolean = false,
+    val progress: Float = 0f,
+    val downloadedMb: Float = 0f,
+    val totalMb: Float = 0f,
+    val downloadedApk: File? = null,
+    val needsInstallPerm: Boolean = false,
+    val errorMsg: String? = null
+)
+
 object UpdateNotificationHelper {
     private const val CHANNEL_UPDATES_ID = "skywave_updates_channel"
     private const val UPDATE_NOTIFICATION_ID = 4299
+
+    // Persistent process-wide scope so modal recompositions never cancel active APK downloads
+    private val downloaderScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var downloadJob: Job? = null
+    private var activeCall: Call? = null
+
+    private val _downloadState = MutableStateFlow(UpdateDownloadState())
+    val downloadState: StateFlow<UpdateDownloadState> = _downloadState.asStateFlow()
 
     /**
      * Strips raw markdown tokens (headings, bold, italics, inline code, link syntax)
@@ -109,7 +129,6 @@ object UpdateNotificationHelper {
             manager?.createNotificationChannel(channel)
         }
 
-        // Open SkyWave in-app so user sees the seamless In-App Update Popup instead of leaving to a browser
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -152,18 +171,118 @@ object UpdateNotificationHelper {
         }
     }
 
+    fun startInAppDownload(context: Context, url: String) {
+        val appCtx = context.applicationContext
+        if (_downloadState.value.isDownloading) return
+
+        downloadJob?.cancel()
+        _downloadState.value = UpdateDownloadState(
+            isDownloading = true,
+            progress = 0f,
+            downloadedMb = 0f,
+            totalMb = 0f,
+            downloadedApk = null,
+            needsInstallPerm = false,
+            errorMsg = null
+        )
+
+        downloadJob = downloaderScope.launch {
+            val result = downloadApkToCache(
+                context = appCtx,
+                url = url,
+                onCallCreated = { activeCall = it },
+                onProgress = { frac, dl, tot ->
+                    _downloadState.value = _downloadState.value.copy(
+                        isDownloading = true,
+                        progress = frac,
+                        downloadedMb = dl,
+                        totalMb = tot
+                    )
+                }
+            )
+            activeCall = null
+            result.onSuccess { apkFile ->
+                _downloadState.value = UpdateDownloadState(
+                    isDownloading = false,
+                    progress = 1f,
+                    downloadedMb = apkFile.length() / (1024f * 1024f),
+                    totalMb = apkFile.length() / (1024f * 1024f),
+                    downloadedApk = apkFile,
+                    errorMsg = null
+                )
+                withContext(Dispatchers.Main) {
+                    launchApkInstaller(appCtx, apkFile)
+                        .onSuccess { launched ->
+                            _downloadState.value = _downloadState.value.copy(needsInstallPerm = !launched)
+                            if (!launched) {
+                                Toast.makeText(
+                                    appCtx,
+                                    "Allow Install unknown apps for SkyWave, then tap Install Now",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                        .onFailure { e ->
+                            val msg = e.localizedMessage ?: "Could not launch installer"
+                            _downloadState.value = _downloadState.value.copy(errorMsg = msg)
+                            Toast.makeText(appCtx, msg, Toast.LENGTH_LONG).show()
+                        }
+                }
+            }.onFailure { e ->
+                val detail = "${e.javaClass.simpleName}: ${e.localizedMessage ?: "Download failed"}"
+                _downloadState.value = UpdateDownloadState(
+                    isDownloading = false,
+                    progress = 0f,
+                    downloadedMb = 0f,
+                    totalMb = 0f,
+                    downloadedApk = null,
+                    errorMsg = detail
+                )
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(appCtx, "Update failed: $detail", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    fun cancelDownload(context: Context) {
+        activeCall?.cancel()
+        downloadJob?.cancel()
+        activeCall = null
+        downloadJob = null
+        _downloadState.value = UpdateDownloadState()
+        cleanupOldApks(context.applicationContext)
+    }
+
+    fun retryInstall(context: Context) {
+        val ready = _downloadState.value.downloadedApk?.takeIf { it.exists() && it.length() > 500_000L } ?: return
+        launchApkInstaller(context, ready)
+            .onSuccess { launched ->
+                _downloadState.value = _downloadState.value.copy(needsInstallPerm = !launched, errorMsg = null)
+                if (!launched) {
+                    Toast.makeText(
+                        context,
+                        "Allow Install unknown apps for SkyWave, then tap Install Now",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            .onFailure { e ->
+                _downloadState.value = _downloadState.value.copy(errorMsg = e.localizedMessage ?: "Install failed")
+            }
+    }
+
     fun launchApkInstaller(context: Context, apkFile: File): Result<Boolean> = runCatching {
         if (!apkFile.exists() || apkFile.length() < 500_000L) {
-            error("Downloaded APK is incomplete or corrupted.")
+            error("Downloaded APK is incomplete (${apkFile.length()} bytes).")
         }
-        // Android 8.0+ requires "Install unknown apps" permission before launching package installer
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
             val permIntent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:${context.packageName}")
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(permIntent)
-            return@runCatching false // Permission settings opened; user taps "Install Now" after granting
+            return@runCatching false
         }
 
         val apkUri = FileProvider.getUriForFile(
@@ -193,26 +312,49 @@ object UpdateNotificationHelper {
             apkFile = target
 
             val client = OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(90, TimeUnit.SECONDS)
-                .followRedirects(true)
-                .followSslRedirects(true)
+                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(120, TimeUnit.SECONDS)
+                .followRedirects(false)
+                .followSslRedirects(false)
                 .build()
 
-            val req = Request.Builder()
-                .url(url)
-                .header("User-Agent", "SkyWave-InApp-Updater")
-                .header("Accept", "application/vnd.android.package-archive, application/octet-stream, */*")
-                .build()
+            var currentUrl = url.trim()
+            if (currentUrl.isBlank()) error("Download URL is empty.")
 
-            val call = client.newCall(req)
-            onCallCreated(call)
+            // Manually follow up to 10 HTTP 301/302/303/307/308 redirects (GitHub Releases uses 2x 302)
+            var hops = 0
+            var finalResp: okhttp3.Response? = null
+            while (hops < 10) {
+                val req = Request.Builder()
+                    .url(currentUrl)
+                    .header("User-Agent", "SkyWave-InApp-Updater/1.0")
+                    .header("Accept", "application/vnd.android.package-archive, application/octet-stream, */*")
+                    .build()
+                val call = client.newCall(req)
+                onCallCreated(call)
+                val resp = call.execute()
+                if (resp.code in listOf(301, 302, 303, 307, 308)) {
+                    val location = resp.header("Location")
+                    resp.close()
+                    if (location.isNullOrBlank()) {
+                        error("Redirect HTTP ${resp.code} missing Location header")
+                    }
+                    currentUrl = location
+                    hops++
+                } else {
+                    finalResp = resp
+                    break
+                }
+            }
 
-            call.execute().use { resp ->
-                if (!resp.isSuccessful) error("Download failed (HTTP ${resp.code})")
-                val body = resp.body ?: error("Empty download response")
+            val resp = finalResp ?: error("Too many redirects while downloading APK")
+            resp.use {
+                if (!it.isSuccessful) {
+                    error("HTTP ${it.code} ${it.message}")
+                }
+                val body = it.body ?: error("Empty download response body")
                 val totalBytes = body.contentLength()
-                val totalMb = if (totalBytes > 0) totalBytes / (1024f * 1024f) else 0f
+                val totalMb = if (totalBytes > 0L) totalBytes / (1024f * 1024f) else 0f
 
                 body.byteStream().use { input ->
                     FileOutputStream(target).use { output ->
@@ -225,18 +367,26 @@ object UpdateNotificationHelper {
                             output.write(buffer, 0, n)
                             copied += n
                             val now = System.currentTimeMillis()
-                            if (now - lastReport > 100L || copied == totalBytes) {
+                            if (now - lastReport > 100L || (totalBytes > 0L && copied == totalBytes)) {
                                 lastReport = now
                                 val dlMb = copied / (1024f * 1024f)
-                                val frac = if (totalBytes > 0) (copied.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else -1f
-                                withContext(Dispatchers.Main) { onProgress(frac, dlMb, totalMb) }
+                                val frac = if (totalBytes > 0L) {
+                                    (copied.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                                } else -1f
+                                onProgress(frac, dlMb, totalMb)
                             }
                         }
                     }
                 }
-                if (totalBytes > 0 && target.length() != totalBytes) {
+                if (totalBytes > 0L && target.length() != totalBytes) {
+                    val got = target.length()
                     target.delete()
-                    error("APK download incomplete. Please retry.")
+                    error("Incomplete download ($got / $totalBytes bytes)")
+                }
+                if (target.length() < 500_000L) {
+                    val got = target.length()
+                    target.delete()
+                    error("Downloaded file is too small ($got bytes)")
                 }
             }
             Result.success(target)
@@ -257,32 +407,11 @@ fun AppUpdateAvailableSheet(
 ) {
     val context = LocalContext.current
     val glass = LocalSkyWaveGlass.current
-    val scope = rememberCoroutineScope()
-
-    var downloadJob by remember { mutableStateOf<Job?>(null) }
-    var activeCall by remember { mutableStateOf<Call?>(null) }
-    var isDownloading by remember { mutableStateOf(false) }
-    var downloadedApk by remember { mutableStateOf<File?>(null) }
-    var needsInstallPerm by remember { mutableStateOf(false) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    var downloadedMb by remember { mutableFloatStateOf(0f) }
-    var totalMb by remember { mutableFloatStateOf(0f) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    fun cancelDownload() {
-        activeCall?.cancel()
-        downloadJob?.cancel()
-        activeCall = null
-        downloadJob = null
-        isDownloading = false
-        progress = 0f
-        downloadedMb = 0f
-        UpdateNotificationHelper.cleanupOldApks(context)
-    }
+    val state by UpdateNotificationHelper.downloadState.collectAsState()
 
     LiquidGlassModalSheet(
         onDismiss = {
-            if (!release.forceUpdate && !isDownloading) onDismiss()
+            if (!release.forceUpdate && !state.isDownloading) onDismiss()
         }
     ) {
         Column(
@@ -335,11 +464,11 @@ fun AppUpdateAvailableSheet(
                 }
             }
 
-            if (isDownloading) {
+            if (state.isDownloading) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (progress >= 0f) {
+                    if (state.progress >= 0f) {
                         LinearProgressIndicator(
-                            progress = { progress },
+                            progress = { state.progress },
                             color = glass.accent,
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
                         )
@@ -349,16 +478,22 @@ fun AppUpdateAvailableSheet(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
                         )
                     }
-                    val statusText = if (totalMb > 0f) {
-                        String.format(Locale.US, "Downloading inside app… %.1f / %.1f MB (%d%%)", downloadedMb, totalMb, (progress * 100).toInt())
+                    val statusText = if (state.totalMb > 0f) {
+                        String.format(
+                            Locale.US,
+                            "Downloading inside app… %.1f / %.1f MB (%d%%)",
+                            state.downloadedMb,
+                            state.totalMb,
+                            (state.progress * 100).toInt().coerceIn(0, 100)
+                        )
                     } else {
-                        String.format(Locale.US, "Downloading inside app… %.1f MB", downloadedMb)
+                        String.format(Locale.US, "Downloading inside app… %.1f MB", state.downloadedMb)
                     }
                     Text(statusText, style = MaterialTheme.typography.labelSmall, color = glass.accent)
                 }
             }
 
-            if (needsInstallPerm) {
+            if (state.needsInstallPerm) {
                 Text(
                     text = "Allow \"Install unknown apps\" for SkyWave in Settings, then return and tap Install Now.",
                     style = MaterialTheme.typography.labelSmall,
@@ -366,21 +501,35 @@ fun AppUpdateAvailableSheet(
                 )
             }
 
-            errorMsg?.let { err ->
-                Text(
-                    text = "$err — tap Retry to download again.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error
-                )
+            state.errorMsg?.let { err ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "$err — tap Retry or open in browser.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(release.downloadUrl)).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(intent)
+                            }
+                        }
+                    ) {
+                        Text("Open Download in Browser", color = glass.accent)
+                    }
+                }
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (isDownloading) {
+                if (state.isDownloading) {
                     OutlinedButton(
-                        onClick = { cancelDownload() },
+                        onClick = { UpdateNotificationHelper.cancelDownload(context) },
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Cancel", color = MaterialTheme.colorScheme.error)
@@ -399,65 +548,22 @@ fun AppUpdateAvailableSheet(
 
                 Button(
                     onClick = {
-                        // If already downloaded (e.g., returning from "Install unknown apps" permission screen)
-                        val readyFile = downloadedApk?.takeIf { it.exists() && it.length() > 500_000L }
+                        val readyFile = state.downloadedApk?.takeIf { it.exists() && it.length() > 500_000L }
                         if (readyFile != null) {
-                            UpdateNotificationHelper.launchApkInstaller(context, readyFile)
-                                .onSuccess { launched ->
-                                    needsInstallPerm = !launched
-                                    if (!launched) {
-                                        Toast.makeText(context, "Please allow Install unknown apps, then tap Install Now", Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                                .onFailure { e ->
-                                    errorMsg = e.localizedMessage ?: "Install failed"
-                                }
-                            return@Button
-                        }
-
-                        isDownloading = true
-                        errorMsg = null
-                        needsInstallPerm = false
-                        downloadJob = scope.launch {
-                            UpdateNotificationHelper.downloadApkToCache(
-                                context = context,
-                                url = release.downloadUrl,
-                                onCallCreated = { activeCall = it },
-                                onProgress = { frac, dl, tot ->
-                                    progress = frac
-                                    downloadedMb = dl
-                                    totalMb = tot
-                                }
-                            ).onSuccess { apkFile ->
-                                isDownloading = false
-                                activeCall = null
-                                downloadedApk = apkFile
-                                UpdateNotificationHelper.launchApkInstaller(context, apkFile)
-                                    .onSuccess { launched ->
-                                        needsInstallPerm = !launched
-                                        if (!launched) {
-                                            Toast.makeText(context, "Enable Install unknown apps, then tap Install Now", Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                    .onFailure { e ->
-                                        errorMsg = e.localizedMessage ?: "Could not launch installer"
-                                    }
-                            }.onFailure { e ->
-                                isDownloading = false
-                                activeCall = null
-                                errorMsg = e.localizedMessage ?: "Download failed"
-                            }
+                            UpdateNotificationHelper.retryInstall(context)
+                        } else {
+                            UpdateNotificationHelper.startInAppDownload(context, release.downloadUrl)
                         }
                     },
-                    enabled = !isDownloading,
+                    enabled = !state.isDownloading,
                     colors = ButtonDefaults.buttonColors(containerColor = glass.accent),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
                         text = when {
-                            isDownloading -> "Downloading…"
-                            downloadedApk?.exists() == true -> "Install Now"
-                            errorMsg != null -> "Retry"
+                            state.isDownloading -> "Downloading…"
+                            state.downloadedApk?.exists() == true -> "Install Now"
+                            state.errorMsg != null -> "Retry"
                             else -> "Update Now"
                         },
                         color = Color(0xFF031926),
