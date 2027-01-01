@@ -449,8 +449,8 @@ fun SettingsScreen(
                                         item {
                                             SettingsCategoryCard(
                                                 icon = Icons.Filled.AutoAwesome,
-                                                title = "Glass Lab • 210 Features",
-                                                subtitle = "100 NEW • 100 Upgraded • 20 Real Android OS APIs",
+                                                title = "SkyWave 2027 Lab • 710 Features",
+                                                subtitle = "500 NEW 2027 Studio & Low-Data controls • 190 Lab • 20 OS",
                                                 tag = "settings_glass_lab_40",
                                                 onClick = { showGlassLab40 = true }
                                             )

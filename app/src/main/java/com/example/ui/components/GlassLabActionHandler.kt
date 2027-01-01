@@ -373,7 +373,21 @@ object GlassLabActionHandler {
             "a19_haptic_test" -> { AndroidOsHub.triggerHapticPulse(context, 48L); toast("VibratorManager pulse fired!") }
             "a20_quick_tile" -> toast("Pull down Quick Settings -> Edit -> drag SkyWave tile!", true)
 
-            else -> toast("Activated: ${actionId.substringAfter('_').replace('_', ' ')}")
+            else -> {
+                if (!SkyWave2027Catalog.handleAction(
+                        id = actionId,
+                        context = context,
+                        callbacks = callbacks,
+                        networkStatus = networkStatus,
+                        onQuickSearch = onQuickSearch,
+                        onSetPlaybackSpeed = onSetPlaybackSpeed,
+                        onSetSleepTimer = onSetSleepTimer,
+                        onCloseDialog = onCloseDialog
+                    )
+                ) {
+                    toast("Activated: ${actionId.substringAfter('_').replace('_', ' ')}")
+                }
+            }
         }
     }
 }

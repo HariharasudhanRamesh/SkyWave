@@ -34,40 +34,7 @@ import java.util.concurrent.TimeUnit
  * Piped/Invidious mirrors, custom lossless addon hook, and JioSaavn 320 kbps AAC fallback.
  */
 class InnerTubeClient(
-    val okHttpClient: OkHttpClient = OkHttpClient.Builder()
-        .connectionPool(okhttp3.ConnectionPool(10, 5, TimeUnit.MINUTES))
-        .dispatcher(okhttp3.Dispatcher().apply {
-            maxRequests = 48
-            maxRequestsPerHost = 12
-        })
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(14, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .followSslRedirects(true)
-        .retryOnConnectionFailure(true)
-        .addInterceptor { chain ->
-            val req = chain.request()
-            var lastErr: java.io.IOException? = null
-            var resp: okhttp3.Response? = null
-            for (attempt in 0..1) {
-                try {
-                    resp?.close()
-                    resp = chain.proceed(req)
-                    if (resp.code in listOf(502, 503, 504) && attempt == 0) {
-                        Thread.sleep(160L)
-                        continue
-                    }
-                    return@addInterceptor resp
-                } catch (io: java.io.IOException) {
-                    lastErr = io
-                    if (attempt == 0) {
-                        runCatching { Thread.sleep(160L) }
-                    }
-                }
-            }
-            throw (lastErr ?: java.io.IOException("Network request failed"))
-        }
-        .build()
+    val okHttpClient: OkHttpClient = buildOptimizedClient(null)
 ) {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
     private val baseMusicUrl = "https://music.youtube.com/youtubei/v1"
@@ -2542,5 +2509,55 @@ class InnerTubeClient(
 
     companion object {
         fun encodeQuery(value: String): String = URLEncoder.encode(value, "UTF-8")
+
+        /**
+         * 2027 Low-Data Ultra-Fast OkHttp Engine:
+         * - HTTP/2 multiplexing + 12-connection warm pool
+         * - 20 MB persistent HTTP response disk cache (cuts mobile data consumption sharply!)
+         * - Fast 7s/12s failover + 1x automatic transient error retry
+         */
+        fun buildOptimizedClient(cacheDir: java.io.File?): OkHttpClient {
+            val builder = OkHttpClient.Builder()
+                .protocols(listOf(okhttp3.Protocol.HTTP_2, okhttp3.Protocol.HTTP_1_1))
+                .connectionPool(okhttp3.ConnectionPool(12, 5, TimeUnit.MINUTES))
+                .dispatcher(okhttp3.Dispatcher().apply {
+                    maxRequests = 48
+                    maxRequestsPerHost = 12
+                })
+                .connectTimeout(7, TimeUnit.SECONDS)
+                .readTimeout(12, TimeUnit.SECONDS)
+                .followRedirects(true)
+                .followSslRedirects(true)
+                .retryOnConnectionFailure(true)
+                .addInterceptor { chain ->
+                    val req = chain.request()
+                    var lastErr: java.io.IOException? = null
+                    var resp: okhttp3.Response? = null
+                    for (attempt in 0..1) {
+                        try {
+                            resp?.close()
+                            resp = chain.proceed(req)
+                            if (resp.code in listOf(502, 503, 504) && attempt == 0) {
+                                Thread.sleep(140L)
+                                continue
+                            }
+                            return@addInterceptor resp
+                        } catch (io: java.io.IOException) {
+                            lastErr = io
+                            if (attempt == 0) {
+                                runCatching { Thread.sleep(140L) }
+                            }
+                        }
+                    }
+                    throw (lastErr ?: java.io.IOException("Network request failed"))
+                }
+            if (cacheDir != null) {
+                runCatching {
+                    cacheDir.mkdirs()
+                    builder.cache(okhttp3.Cache(cacheDir, 20L * 1024L * 1024L))
+                }
+            }
+            return builder.build()
+        }
     }
 }

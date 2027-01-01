@@ -50,11 +50,11 @@ class SkyWaveApp : Application(), ImageLoaderFactory {
         private set
 
     override fun newImageLoader(): ImageLoader {
-        // High-speed tuned Coil ImageLoader: 25% RAM cache + 128 MB disk cache + RGB_565 + fast crossfade
+        // 2027 Ultra-Fast Low-Data Coil ImageLoader: 28% RAM cache + 128 MB disk cache + RGB_565 + 90ms fade
         return ImageLoader.Builder(this)
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(0.25)
+                    .maxSizePercent(0.28)
                     .build()
             }
             .diskCache {
@@ -64,7 +64,7 @@ class SkyWaveApp : Application(), ImageLoaderFactory {
                     .build()
             }
             .okHttpClient { innerTubeClient.okHttpClient }
-            .crossfade(120)
+            .crossfade(90)
             .allowRgb565(true)
             .respectCacheHeaders(false)
             .build()
@@ -74,7 +74,10 @@ class SkyWaveApp : Application(), ImageLoaderFactory {
         super.onCreate()
         installCrashLogger()
         networkMonitor = NetworkConnectivityMonitor(this).apply { start() }
-        innerTubeClient = InnerTubeClient()
+        val httpCacheDir = File(cacheDir, "skywave_http_cache")
+        innerTubeClient = InnerTubeClient(
+            okHttpClient = InnerTubeClient.buildOptimizedClient(httpCacheDir)
+        )
         lrcLibClient = LrcLibClient()
         supabaseClient = SupabaseClient()
         database = SkyWaveDatabase.getInstance(this)

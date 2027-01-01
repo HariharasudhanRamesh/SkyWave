@@ -206,7 +206,7 @@ val SKYWAVE_40_FEATURES = listOf(
  * - 20 real Android OS integration features (a01..a20) invoking official system APIs.
  */
 val SKYWAVE_ALL_210_FEATURES: List<LabFeatureItem> by lazy {
-    SKYWAVE_40_FEATURES + SKYWAVE_V3_NEW_100_FEATURES + SKYWAVE_ANDROID_OS_20_FEATURES
+    SKYWAVE_40_FEATURES + SKYWAVE_V3_NEW_100_FEATURES + SKYWAVE_ANDROID_OS_20_FEATURES + SkyWave2027Catalog.ITEMS
 }
 
 @Composable
@@ -224,7 +224,8 @@ fun GlassLab40Dialog(
     val dim by SkyWaveExtrasPrefs.ambientDim.collectAsState()
 
     val categories = listOf(
-        "All (210)",
+        "All (710)"
+    ) + SkyWave2027Catalog.CATEGORY_NAMES + listOf(
         "Android OS (20)",
         "Speed & Engine",
         "Network Pro",
@@ -279,12 +280,12 @@ fun GlassLab40Dialog(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Glass Lab • 210 Features",
+                    "SkyWave 2027 Lab • 710",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = Color.White
                 )
                 Text(
-                    "100 NEW • 100 Upgraded • 20 Real Android OS APIs",
+                    "500 NEW 2027 Features • 190 Glass Lab • 20 Android OS",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFFBAE6FD)
                 )
@@ -298,7 +299,7 @@ fun GlassLab40Dialog(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Search 210 features (e.g. ping, sleep, OS, EQ)...", color = Color(0xFF93C5FD)) },
+            placeholder = { Text("Search 710 features (radio, tempo, pitch, 2027, OS)...", color = Color(0xFF93C5FD)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(18.dp)) },
             trailingIcon = if (searchQuery.isNotEmpty()) {
                 {
@@ -505,6 +506,7 @@ fun GlassLab40Dialog(
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                             val badgeColor = when (feat.badge) {
+                                "2027" -> Color(0xFF38BDF8)
                                 "NEW" -> Color(0xFF34D399)
                                 "OS" -> Color(0xFFA78BFA)
                                 else -> glass.accentBright

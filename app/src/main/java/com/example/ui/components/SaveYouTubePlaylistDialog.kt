@@ -18,10 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LibraryAdd
-import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -277,7 +277,7 @@ fun SaveYouTubePlaylistDialog(
                 Text("Saving…", color = Color(0xFF021626), fontWeight = FontWeight.ExtraBold)
             } else {
                 Icon(
-                    imageVector = if (saveModeNew) Icons.Filled.PlaylistAdd else Icons.Filled.LibraryAdd,
+                    imageVector = if (saveModeNew) Icons.AutoMirrored.Filled.PlaylistAdd else Icons.Filled.LibraryAdd,
                     contentDescription = null,
                     tint = Color(0xFF021626),
                     modifier = Modifier.size(18.dp)

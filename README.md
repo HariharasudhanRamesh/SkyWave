@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave v3.1.0 — Music-to-Video Fix, Save YouTube Playlists & 210 Features" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 Edition (v4.0.0) — Pure Liquid Glass, 710 Features & Low-Data HTTP/2 Engine" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v3.1.0)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v3.1.0/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.0.0 • 2027 Edition)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.0.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -50,13 +50,14 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in v3.1.0 — Music → Video Revert Fix, Save/Merge Any YouTube Playlist & Auto-Sync!**
+## 🚀 **What's New in SkyWave 2027 Edition (`v4.0.0`) — Pure Liquid Glass 2027, 710 Live Features & Low-Data HTTP/2 Engine!**
 
 | Feature / Upgrade | Details |
 |---|---|
-| **🎬 Permanently Fixed Music → Video Switching Bug** | Fixed all root causes causing Video mode to snap back to Music: locked **`isSwitchingToVideo`** UI state with loading overlay, explicit **`trackSelectionParameters.setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !videoActive)`**, preserved exact `currentPosition` & `playWhenReady`, retried once before ever reverting, and added **`resolveOfficialVideoId()`** so JioSaavn & audio-only Art Tracks automatically match & play their official YouTube Music Video! |
-| **📥 Save / Merge Any YouTube Playlist to My Library** | Tap **`Save to My Playlists`** on any YouTube / YouTube Music / Piped / JioSaavn playlist detail screen to **Save as New Playlist** (editable name + cover) OR **Merge into Existing Playlist(s)** with smart **`videoId` deduplication** and live progress (`"Adding 24/50 songs…"`). |
-| **🔄 Large Playlist Pagination, Sync & Android Share Intent** | Added InnerTube **continuation pagination** (100+ songs!), Room **`MIGRATION_3_4`** (`sourceYoutubePlaylistId` + `coverUrl`), 1-tap **Sync / Refresh** button in Library to pull newly added songs, and **`ACTION_SEND`** support to share playlist URLs straight from YouTube/Spotify into SkyWave! |
+| **✨ Pure Liquid Glass 2027 Redesign** | Upgraded **`SkyWaveBackdrop`** with **triple-orb iridescent aurora depth** (arctic blue + electric cyan + soft violet lenses), organic **`34.dp` pebble cards**, whisper-thin dissolving borders, crisp high-contrast text, and **AutoMirrored 2027 icon polish**! |
+| **🧪 710 LIVE Interactive Features (`500 NEW` 2027!)** | Added **`SkyWave2027Catalog.kt`** with **500 brand-new working features (`p001`–`p500`)** across **10 collections × 50 entries**: **2027 Live Radio (50)**, **Artist Mix (50)**, **Mood Spaces (50)**, **Tempo `0.50x–1.97x` (50)**, **Pitch `0.75–1.24` (50)**, **Timers `2m–100m` (50)**, **Sync Lab (50)**, **Lyrics Pro `70%–168%` (50)**, **Glass UI Optics (50)**, and **Low-Data Tools (50)** — combined with existing `210` Lab/OS features = **`710` live features**! |
+| **📡 Low-Data HTTP/2 Engine & 90ms Coil Turbo** | Upgraded **`InnerTubeClient`** with **HTTP/2 multiplexing**, **`20 MB` persistent HTTP response disk cache (`skywave_http_cache`)**, `12`-connection warm pool, fast `7s/12s` failover, and **`Coil` `28%` RAM cache + `90ms` instant artwork crossfade** — slashing mobile data use while boosting speed! |
+| **📢 Full Features Declaration in In-App Update Popup** | Pushed `SkyWave-4.0.0` (`400`) to Supabase with a complete **`FEATURES DECLARATION`** so every user receives the push notification & popup showcasing every new feature! |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -103,25 +104,25 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v3.1.0/SkyWave.apk)** | `v3.1.0` (`versionCode 301`) • Android 7.0+ • In-Place Update |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.0.0/SkyWave.apk)** | `v4.0.0` (`versionCode 400`) • 2027 Edition • In-Place Update |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v3.1.0`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v4.0.0`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
 ## 🛡️ **Supported Versions**
 
-Only the **latest release (`3.1.0`)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+Only the **latest release (`4.0.0` • 2027 Edition)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `3.1.0` (Latest) | :white_check_mark: | Only supported & downloadable release |
-| `< 3.1.0` (All older versions) | :x: | Retired & removed • Upgrade to `3.1.0` |
+| `4.0.0` (2027 Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 4.0.0` (All older versions) | :x: | Retired & removed • Upgrade to `4.0.0` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting, and **[SUPPORT.md](./SUPPORT.md)** for troubleshooting and help.
 
@@ -158,7 +159,8 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
-- **`v3.1.0`** — Permanently fixed **Music → Video switching revert bug** (`isSwitchingToVideo` lock, explicit `C.TRACK_TYPE_VIDEO` track selection, `resolveOfficialVideoId()` for JioSaavn & audio-only Art Tracks, preserved timestamp/`playWhenReady`, video retry before fallback); added full **Save / Merge / Sync YouTube Playlists to Library** (`SaveYouTubePlaylistDialog`, continuation pagination, `MIGRATION_3_4`, duplicate skipping, Android `ACTION_SEND` share-to-import).
+- **`v4.0.0` (2027 Edition)** — **Pure Liquid Glass 2027** (triple-orb aurora backdrop, `34.dp` pebble curves, dissolving rims), **500 NEW working 2027 features** (`SkyWave2027Catalog.kt`: Live Radio, Artist Mix, Mood Spaces, Tempo, Pitch, Timers, Sync Lab, Lyrics Pro, Glass UI Optics & Low-Data Tools — **`710` total live features!**), **HTTP/2 + 20 MB persistent HTTP disk cache**, **`Coil` `28%` RAM + `90ms` instant art fade**, AutoMirrored icon fixes, and full **`FEATURES DECLARATION`** update push!
+- **`v3.1.0`** — Permanently fixed **Music → Video switching revert bug**; added full **Save / Merge / Sync YouTube Playlists to Library** (`SaveYouTubePlaylistDialog`, continuation pagination, `MIGRATION_3_4`, duplicate skipping, Android `ACTION_SEND` share-to-import).
 - **`v3.0.0`** — Major milestone: **210 live features in Glass Lab** (**100 NEW `f91`–`f190` + 100 Upgraded + 20 real Android OS `a01`–`a20`**), live Search Bar + `NEW`/`OS`/`UP` badges, **`SkyWaveQuickTileService`** QS Tile, static & dynamic App Shortcuts, **`NetworkConnectivityMonitor`**, **`Coil ImageLoaderFactory`**, tuned OkHttp `ConnectionPool`, and upgraded Vercel website with AI showcase images + 60 FPS Canvas Feature Reel!
 - **`v2.5.0`** — Fixed **offline download `HTTP 403`** with **1 MB chunked HTTP `Range` downloading** + full headers + **4-layer fallback** (NewPipe + JioSaavn 320k AAC); hardened playback auto-recovery on IO/HTTP errors; redesigned **2026 Fluid Non-Boxy Liquid Glass**; added 50 Glass Lab features (`90` total).
 - **`v2.4.0`** — Fixed `"No results found"` globally across every tab & language via a **6-layer multi-source search pipeline** (YTM `WEB_REMIX` w/ `X-YouTube-Client-Name: 67` + `visitorData` + `API key` + `musicCardShelfRenderer`, Smart Query Normalization, Standard YouTube InnerTube `WEB`, `NewPipeExtractor v0.27.3` Search, live-verified `Piped` & `JioSaavn Direct` Multi-Type), added **`All`** & **`Live`** tabs (9 tabs total!), real-time **`Live & Broadcasts`** section on Home Feed with red `● LIVE` badge, **HLS live-edge playback**, **Liquid Glass Skeleton Shimmer loaders**, and full Artist/Album/Playlist fallback loading!

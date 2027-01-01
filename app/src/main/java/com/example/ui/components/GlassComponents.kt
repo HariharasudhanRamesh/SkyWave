@@ -117,8 +117,9 @@ fun SkyWaveBackdrop(
     content: @Composable () -> Unit
 ) {
     val glass = LocalSkyWaveGlass.current
-    val glow = (accentOverride ?: glass.accent).copy(alpha = if (glass.isDark) 0.24f else 0.16f)
-    val glowSecondary = glass.accentBright.copy(alpha = if (glass.isDark) 0.12f else 0.10f)
+    val glow = (accentOverride ?: glass.accent).copy(alpha = if (glass.isDark) 0.28f else 0.18f)
+    val glowSecondary = glass.accentBright.copy(alpha = if (glass.isDark) 0.16f else 0.12f)
+    val glowPrism = Color(0xFFA78BFA).copy(alpha = if (glass.isDark) 0.13f else 0.08f)
 
     Box(
         modifier = modifier
@@ -129,24 +130,34 @@ fun SkyWaveBackdrop(
                 )
             )
     ) {
+        // 2027 Pure Liquid Glass Triple-Orb Aurora Depth (lightweight GPU radial lenses)
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(glow, Color.Transparent),
-                    center = Offset(size.width * 0.18f, size.height * 0.08f),
-                    radius = size.width * 0.85f
+                    center = Offset(size.width * 0.16f, size.height * 0.06f),
+                    radius = size.width * 0.90f
                 ),
-                center = Offset(size.width * 0.18f, size.height * 0.08f),
-                radius = size.width * 0.85f
+                center = Offset(size.width * 0.16f, size.height * 0.06f),
+                radius = size.width * 0.90f
             )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(glowSecondary, Color.Transparent),
-                    center = Offset(size.width * 0.92f, size.height * 0.36f),
-                    radius = size.width * 0.7f
+                    center = Offset(size.width * 0.94f, size.height * 0.34f),
+                    radius = size.width * 0.78f
                 ),
-                center = Offset(size.width * 0.92f, size.height * 0.36f),
-                radius = size.width * 0.7f
+                center = Offset(size.width * 0.94f, size.height * 0.34f),
+                radius = size.width * 0.78f
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(glowPrism, Color.Transparent),
+                    center = Offset(size.width * 0.26f, size.height * 0.88f),
+                    radius = size.width * 0.80f
+                ),
+                center = Offset(size.width * 0.26f, size.height * 0.88f),
+                radius = size.width * 0.80f
             )
         }
         content()
@@ -156,7 +167,7 @@ fun SkyWaveBackdrop(
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(30.dp),
+    shape: Shape = RoundedCornerShape(34.dp),
     strong: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit

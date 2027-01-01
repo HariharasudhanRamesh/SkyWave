@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -36,7 +37,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
@@ -231,7 +231,7 @@ fun CollectionDetailScreen(
                                 )
                                 if (onSavePlaylistClick != null && !detail.browseId.startsWith("local_")) {
                                     GlassCircleAction(
-                                        icon = Icons.Filled.PlaylistAdd,
+                                        icon = Icons.AutoMirrored.Filled.PlaylistAdd,
                                         desc = "Save to My Playlists",
                                         tag = "collection_save_to_library",
                                         onClick = { onSavePlaylistClick(detail) }
