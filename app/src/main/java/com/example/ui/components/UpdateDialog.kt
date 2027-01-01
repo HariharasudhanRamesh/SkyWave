@@ -12,7 +12,10 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,28 +26,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -433,78 +444,122 @@ object UpdateNotificationHelper {
 @Composable
 fun AppUpdateAvailableSheet(
     release: SupabaseReleaseInfo,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onSkipVersion: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     val glass = LocalSkyWaveGlass.current
     val state by UpdateNotificationHelper.downloadState.collectAsState()
+    var skipChecked by remember { mutableStateOf(false) }
 
-    LiquidGlassModalSheet(
-        onDismiss = {
-            if (!release.forceUpdate && !state.isDownloading) onDismiss()
-        }
+    val displayVersion = release.versionName
+        .removePrefix("SkyWave-")
+        .let { if (it.startsWith("v", ignoreCase = true)) it else "v$it" }
+    val dateLabel = release.publishedAt.take(10).ifBlank { "Latest" }
+
+    Dialog(
+        onDismissRequest = {
+            if (!release.forceUpdate && !state.isDownloading) {
+                if (skipChecked) onSkipVersion(release.versionCode)
+                onDismiss()
+            }
+        },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = !release.forceUpdate && !state.isDownloading,
+            dismissOnClickOutside = !release.forceUpdate && !state.isDownloading
+        )
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .clip(RoundedCornerShape(30.dp))
+                .background(if (glass.isDark) Color(0xF50B1624) else Color(0xF8F0F9FF))
+                .border(1.dp, glass.accentBright.copy(alpha = 0.34f), RoundedCornerShape(30.dp))
+                .padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(glass.accent.copy(alpha = 0.18f))
+                    .border(1.dp, glass.accentBright.copy(alpha = 0.42f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
                     imageVector = Icons.Filled.SystemUpdate,
                     contentDescription = null,
-                    tint = glass.accent,
+                    tint = glass.accentBright,
                     modifier = Modifier.size(30.dp)
                 )
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = "Update Available!",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                    Text(
-                        text = "${release.versionName} • Build ${release.versionCode}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = glass.accent
-                    )
-                }
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "Update available",
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = displayVersion,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = glass.accentBright
+                )
+                Text(
+                    text = "You have v${com.example.BuildConfig.VERSION_NAME} • $dateLabel",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             if (release.releaseNotes.isNotBlank()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(glass.accent.copy(alpha = 0.08f))
-                        .padding(12.dp)
+                        .border(1.dp, glass.glassBorder, RoundedCornerShape(18.dp))
+                        .padding(14.dp)
+                        .heightIn(max = 220.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "What's New / Reason for Update",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = glass.accent
+                        text = "[${displayVersion.removePrefix("v")}] - $dateLabel",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "🔥 Hot Features",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = glass.accentBright
+                    )
                     Text(
                         text = UpdateNotificationHelper.formatCleanReleaseNotes(release.releaseNotes),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .heightIn(max = 180.dp)
-                            .verticalScroll(rememberScrollState())
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             if (state.isDownloading) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     if (state.progress >= 0f) {
                         LinearProgressIndicator(
                             progress = { state.progress },
-                            color = glass.accent,
+                            color = glass.accentBright,
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
                         )
                     } else {
                         LinearProgressIndicator(
-                            color = glass.accent,
+                            color = glass.accentBright,
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
                         )
                     }
@@ -519,86 +574,118 @@ fun AppUpdateAvailableSheet(
                     } else {
                         String.format(Locale.US, "Downloading inside app… %.1f MB", state.downloadedMb)
                     }
-                    Text(statusText, style = MaterialTheme.typography.labelSmall, color = glass.accent)
+                    Text(
+                        statusText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = glass.accentBright,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
             if (state.needsInstallPerm) {
                 Text(
-                    text = "Allow \"Install unknown apps\" for SkyWave in Settings, then return and tap Install Now.",
+                    text = "Allow \"Install unknown apps\" for SkyWave in Settings, then return and tap Install now.",
                     style = MaterialTheme.typography.labelSmall,
-                    color = glass.accent
+                    color = glass.accentBright,
+                    textAlign = TextAlign.Center
                 )
             }
 
             state.errorMsg?.let { err ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "$err — tap Retry or open in browser.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    TextButton(
-                        onClick = {
-                            runCatching {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(release.downloadUrl)).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                                context.startActivity(intent)
-                            }
-                        }
-                    ) {
-                        Text("Open Download in Browser", color = glass.accent)
+                Text(
+                    text = err,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Text(
+                text = "SkyWave.apk • Build ${release.versionCode}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Button(
+                onClick = {
+                    val readyFile = state.downloadedApk?.takeIf { it.exists() && it.length() > 500_000L }
+                    if (readyFile != null) {
+                        UpdateNotificationHelper.retryInstall(context)
+                    } else {
+                        UpdateNotificationHelper.startInAppDownload(context, release)
                     }
-                }
+                },
+                enabled = !state.isDownloading,
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(containerColor = glass.accentBright),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Text(
+                    text = when {
+                        state.isDownloading -> "Downloading…"
+                        state.downloadedApk?.exists() == true -> "Install now"
+                        state.errorMsg != null -> "Retry update"
+                        else -> "Update now"
+                    },
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color(0xFF031926)
+                )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 if (state.isDownloading) {
-                    OutlinedButton(
-                        onClick = { UpdateNotificationHelper.cancelDownload(context) },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Cancel", color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { UpdateNotificationHelper.cancelDownload(context) }) {
+                        Text("Cancel download", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                     }
-                } else if (!release.forceUpdate) {
-                    OutlinedButton(
+                } else {
+                    if (!release.forceUpdate) {
+                        TextButton(
+                            onClick = {
+                                if (skipChecked) onSkipVersion(release.versionCode)
+                                UpdateNotificationHelper.dismissedVersionCode = release.versionCode
+                                UpdateNotificationHelper.cleanupOldApks(context)
+                                onDismiss()
+                            }
+                        ) {
+                            Text("Later", color = glass.accentBright, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    TextButton(
                         onClick = {
-                            UpdateNotificationHelper.dismissedVersionCode = release.versionCode
-                            UpdateNotificationHelper.cleanupOldApks(context)
-                            onDismiss()
-                        },
-                        modifier = Modifier.weight(1f)
+                            runCatching {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/HariharasudhanRamesh/SkyWave/releases/latest")
+                                ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                                context.startActivity(intent)
+                            }
+                        }
                     ) {
-                        Text("Later", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("View on GitHub", color = glass.accentBright, fontWeight = FontWeight.SemiBold)
                     }
                 }
+            }
 
-                Button(
-                    onClick = {
-                        val readyFile = state.downloadedApk?.takeIf { it.exists() && it.length() > 500_000L }
-                        if (readyFile != null) {
-                            UpdateNotificationHelper.retryInstall(context)
-                        } else {
-                            UpdateNotificationHelper.startInAppDownload(context, release)
-                        }
-                    },
-                    enabled = !state.isDownloading,
-                    colors = ButtonDefaults.buttonColors(containerColor = glass.accent),
-                    modifier = Modifier.weight(1f)
+            if (!release.forceUpdate && !state.isDownloading) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable { skipChecked = !skipChecked }
                 ) {
+                    Checkbox(
+                        checked = skipChecked,
+                        onCheckedChange = { skipChecked = it },
+                        colors = CheckboxDefaults.colors(checkedColor = glass.accentBright)
+                    )
                     Text(
-                        text = when {
-                            state.isDownloading -> "Downloading…"
-                            state.downloadedApk?.exists() == true -> "Install Now"
-                            state.errorMsg != null -> "Retry"
-                            else -> "Update Now"
-                        },
-                        color = Color(0xFF031926),
-                        fontWeight = FontWeight.Bold
+                        text = "Skip this version",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
