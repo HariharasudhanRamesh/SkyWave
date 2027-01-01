@@ -22,7 +22,10 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.example.model.ListeningStats
 import com.example.model.TrackItem
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -33,6 +36,49 @@ import kotlin.math.sin
  * and shares them directly to WhatsApp Status or the Android Share Sheet via FileProvider.
  */
 object ShareCardGenerator {
+
+    // Persistent scope so dismissing modal sheets never cancels card generation or WhatsApp launch!
+    private val shareScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun launchShareTrackCard(
+        context: Context,
+        track: TrackItem,
+        preferWhatsApp: Boolean,
+        localAudioPath: String? = null
+    ) {
+        val appCtx = context.applicationContext
+        Toast.makeText(
+            appCtx,
+            if (preferWhatsApp) "Preparing WhatsApp Status card…" else "Preparing SkyWave Story card…",
+            Toast.LENGTH_SHORT
+        ).show()
+        shareScope.launch {
+            shareTrackStoryCard(appCtx, track, preferWhatsApp, localAudioPath)
+        }
+    }
+
+    fun launchShareWrappedCard(
+        context: Context,
+        stats: ListeningStats,
+        rangeLabel: String,
+        preferWhatsApp: Boolean,
+        localAudioPath: String? = null,
+        onDone: (() -> Unit)? = null
+    ) {
+        val appCtx = context.applicationContext
+        Toast.makeText(
+            appCtx,
+            if (preferWhatsApp) "Preparing WhatsApp Status card…" else "Preparing Wrapped Story card…",
+            Toast.LENGTH_SHORT
+        ).show()
+        shareScope.launch {
+            try {
+                shareWrappedStoryCard(appCtx, stats, rangeLabel, preferWhatsApp, localAudioPath)
+            } finally {
+                withContext(Dispatchers.Main) { onDone?.invoke() }
+            }
+        }
+    }
 
     private suspend fun loadArtworkBitmap(context: Context, url: String): Bitmap? = withContext(Dispatchers.IO) {
         if (url.isBlank()) return@withContext null
@@ -58,21 +104,40 @@ object ShareCardGenerator {
         preferWhatsApp: Boolean,
         localAudioPath: String? = null
     ) {
-        val dir = File(context.cacheDir, "share_cards").apply { mkdirs() }
+        val appCtx = context.applicationContext
+        val dir = File(appCtx.cacheDir, "share_cards").apply { mkdirs() }
         dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(4)?.forEach { it.delete() }
         val file = File(dir, "${fileNamePrefix}_${System.currentTimeMillis()}.png")
         FileOutputStream(file).use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 95, out)
         }
         val imageUri: Uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
+            appCtx,
+            "${appCtx.packageName}.fileprovider",
             file
         )
 
-        val audioFile = localAudioPath?.let { File(it) }?.takeIf { it.exists() && it.length() > 10_000L }
-        val shareIntent = if (audioFile != null && !preferWhatsApp) {
-            val audioUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", audioFile)
+        val audioUri: Uri? = runCatching {
+            val raw = localAudioPath?.trim().orEmpty()
+            when {
+                raw.isBlank() -> null
+                raw.startsWith("content://") -> Uri.parse(raw)
+                raw.startsWith("file://") -> {
+                    val f = File(Uri.parse(raw).path.orEmpty())
+                    if (f.exists() && f.length() > 10_000L && f.canonicalPath.startsWith(appCtx.filesDir.canonicalPath)) {
+                        FileProvider.getUriForFile(appCtx, "${appCtx.packageName}.fileprovider", f)
+                    } else null
+                }
+                else -> {
+                    val f = File(raw)
+                    if (f.exists() && f.length() > 10_000L && f.canonicalPath.startsWith(appCtx.filesDir.canonicalPath)) {
+                        FileProvider.getUriForFile(appCtx, "${appCtx.packageName}.fileprovider", f)
+                    } else null
+                }
+            }
+        }.getOrNull()
+
+        val shareIntent = if (audioUri != null && !preferWhatsApp) {
             Intent(Intent.ACTION_SEND_MULTIPLE).apply {
                 type = "*/*"
                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(imageUri, audioUri))
@@ -89,25 +154,29 @@ object ShareCardGenerator {
         }
 
         if (preferWhatsApp) {
-            val pm = context.packageManager
+            val pm = appCtx.packageManager
             val waPkg = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { pkg ->
                 runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
             }
             if (waPkg != null) {
-                val waIntent = Intent(shareIntent).apply { setPackage(waPkg) }
+                val waIntent = Intent(shareIntent).apply {
+                    setPackage(waPkg)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
                 runCatching {
-                    context.startActivity(waIntent)
+                    appCtx.grantUriPermission(waPkg, imageUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    appCtx.startActivity(waIntent)
                     return
                 }
             } else {
-                Toast.makeText(context, "WhatsApp not found — opening Share Sheet", Toast.LENGTH_SHORT).show()
+                Toast.makeText(appCtx, "WhatsApp not found — opening Share Sheet", Toast.LENGTH_SHORT).show()
             }
         }
 
         val chooser = Intent.createChooser(shareIntent, "Share SkyWave Story Card + Song").apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(chooser)
+        appCtx.startActivity(chooser)
     }
 
     private fun drawSkyBackdropAndGlassCard(canvas: Canvas, w: Float, h: Float) {
