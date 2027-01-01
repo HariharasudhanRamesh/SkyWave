@@ -183,6 +183,31 @@ class PlayerController(
                 return
             }
 
+            if (track != null && _state.value.playbackMode == PlaybackMode.VIDEO) {
+                val audioFallback = cachedStreamResult?.audioStream ?: fallbacks.firstOrNull()
+                if (audioFallback != null && _state.value.activeStreamFormat?.isVideoOnly == true) {
+                    StreamDiagnosticsLog.record(
+                        trackId = track.id,
+                        trackTitle = track.title,
+                        stage = "VIDEO_FALLBACK",
+                        source = audioFallback.sourceName,
+                        detail = "Adaptive video failed; falling back to audio",
+                        isSuccess = true
+                    )
+                    _state.update { it.copy(playbackMode = PlaybackMode.AUDIO) }
+                    startExoPlayer(
+                        track = track,
+                        url = audioFallback.url,
+                        format = audioFallback,
+                        pairedAudio = null,
+                        startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                        sourceClient = audioFallback.sourceName,
+                        hasVideo = false
+                    )
+                    return
+                }
+            }
+
             if (track != null && _state.value.playbackMode == PlaybackMode.AUDIO && fallbackAttemptIndex + 1 < fallbacks.size) {
                 fallbackAttemptIndex += 1
                 val nextFmt = fallbacks[fallbackAttemptIndex]
