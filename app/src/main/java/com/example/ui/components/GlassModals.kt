@@ -521,9 +521,7 @@ fun TrackActionModalSheet(
                 tint = Color(0xFF34D399),
                 modifier = Modifier.weight(1f)
             ) {
-                scope.launch {
-                    ShareCardGenerator.shareTrackStoryCard(context, track, preferWhatsApp = true)
-                }
+                ShareCardGenerator.launchShareTrackCard(context, track, preferWhatsApp = true)
                 onDismiss()
             }
         }
@@ -568,9 +566,7 @@ fun TrackActionModalSheet(
                 }
                 HorizontalDivider(color = glass.glassBorder.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 16.dp))
                 SheetActionRow(Icons.Filled.Share, "Share Story Card (WhatsApp Status)", "Spotify-style 3D SkyWave card PNG") {
-                    scope.launch {
-                        ShareCardGenerator.shareTrackStoryCard(context, track, preferWhatsApp = false)
-                    }
+                    ShareCardGenerator.launchShareTrackCard(context, track, preferWhatsApp = true)
                     onDismiss()
                 }
                 HorizontalDivider(color = glass.glassBorder.copy(alpha = 0.45f), modifier = Modifier.padding(horizontal = 16.dp))
