@@ -243,23 +243,48 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
         if (mood == "All") { loadHome(); return }
         viewModelScope.launch {
             _homeState.update { it.copy(selectedMood = mood, isLoading = true, error = null) }
-            val query = when (mood) {
-                "Tamil" -> "latest tamil hit songs"
-                "Trending" -> "trending music 2025"
-                "Chill" -> "chill lofi music"
-                "Workout" -> "workout gym music"
-                "Focus" -> "deep focus instrumental"
-                "Videos" -> "official music video 2025"
-                else -> mood
+            val (query, subtitle) = when (mood) {
+                "Tamil" -> "latest tamil hit songs anirudh ar rahman" to "Kollywood hits & evergreens"
+                "Malayalam" -> "latest malayalam hit songs feel good" to "Mollywood melodies & hits"
+                "Hindi" -> "latest hindi bollywood hit songs" to "Bollywood top charts"
+                "Telugu" -> "latest telugu hit songs tollywood" to "Tollywood trending"
+                "Kannada" -> "latest kannada hit songs sandalwood" to "Sandalwood picks"
+                "English" -> "top english pop hit songs" to "Global pop & indie"
+                "Trending" -> "trending music india 2026" to "India's biggest hits"
+                "Positive Vibes" -> "positive vibes uplifting feel good songs" to "Brighten your mood"
+                "Feel Good" -> "feel good happy songs playlist" to "Instant energy"
+                "Chill" -> "chill lofi beats relaxing music" to "Calm & ambient"
+                "Melody / Romance" -> "romantic melody love songs tamil malayalam hindi" to "Heartfelt melodies"
+                "Workout" -> "workout gym pump high energy songs" to "High BPM power"
+                "Party / Energy" -> "party dance bass hit songs" to "Turn up the volume"
+                "Focus / Study" -> "deep focus study instrumental lofi" to "Zero distraction flow"
+                "Late Night Drive" -> "late night drive vibe songs" to "Midnight cruising"
+                "Sad / Soulful" -> "sad soulful emotional songs" to "Deep feels"
+                "Devotional / Peaceful" -> "devotional peaceful morning bhajan mantra" to "Serene & spiritual"
+                "Videos" -> "official music video tamil malayalam hindi" to "Official HD streams"
+                else -> mood to "Live catalog"
             }
             val filter = if (mood == "Videos") SearchFilter.VIDEOS else SearchFilter.SONGS
             innerTube.search(query, filter)
                 .onSuccess { list ->
-                    _homeState.update {
-                        it.copy(
-                            sections = listOf(HomeSection("mood_$mood", "$mood Picks", "Live catalog", list, isVideoRow = mood == "Videos")),
-                            isLoading = false, error = null
-                        )
+                    if (list.isNotEmpty()) {
+                        _homeState.update {
+                            it.copy(
+                                sections = listOf(HomeSection("mood_$mood", "$mood Mix", subtitle, list, isVideoRow = mood == "Videos")),
+                                isLoading = false, error = null
+                            )
+                        }
+                    } else {
+                        val saavn = innerTube.searchSaavnTracks(query)
+                        _homeState.update {
+                            it.copy(
+                                sections = if (saavn.isNotEmpty()) {
+                                    listOf(HomeSection("mood_$mood", "$mood Mix", subtitle, saavn))
+                                } else it.sections,
+                                isLoading = false,
+                                error = if (saavn.isEmpty()) "No songs found for $mood." else null
+                            )
+                        }
                     }
                 }
                 .onFailure { e -> _homeState.update { it.copy(isLoading = false, error = e.message) } }
