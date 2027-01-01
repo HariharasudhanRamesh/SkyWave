@@ -101,18 +101,39 @@ fun LiquidGlassModalSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-        containerColor = glass.glassSurfaceStrong.copy(alpha = if (glass.isDark) 0.96f else 0.98f),
-        scrimColor = Color.Black.copy(alpha = 0.56f),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        containerColor = if (glass.isDark) Color(0xFF0A1D33).copy(alpha = 0.96f) else Color(0xFFF3FAFF).copy(alpha = 0.98f),
+        scrimColor = Color(0xFF020814).copy(alpha = 0.64f),
         dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 6.dp)
-                    .width(42.dp)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(glass.accent.copy(alpha = 0.45f))
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.2.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = if (glass.isDark) 0.50f else 0.90f),
+                                    glass.accentBright.copy(alpha = 0.60f),
+                                    Color(0xFFA78BFA).copy(alpha = 0.30f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(top = 12.dp, bottom = 6.dp)
+                        .width(44.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(glass.accentBright.copy(alpha = 0.58f))
+                )
+            }
         }
     ) {
         Column(
