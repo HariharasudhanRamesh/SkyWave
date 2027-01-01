@@ -84,10 +84,13 @@ class SupabaseClient(
                 val body = resp.body?.string().orEmpty()
                 val arr = JSONArray(body)
                 val obj = arr.optJSONObject(0) ?: return@use null
-                val resolvedUrl = obj.optString("apk_url").ifBlank { obj.optString("download_url") }
+                val rawUrl = obj.optString("apk_url").ifBlank { obj.optString("download_url") }
+                val versionCode = obj.optInt("version_code", 0)
+                val rawVersionName = obj.optString("version_name")
+                val resolvedUrl = rawUrl.ifBlank { BuildConfig.GITHUB_DOWNLOAD_URL }
                 SupabaseReleaseInfo(
-                    versionName = obj.optString("version_name"),
-                    versionCode = obj.optInt("version_code", 0),
+                    versionName = rawVersionName,
+                    versionCode = versionCode,
                     downloadUrl = resolvedUrl,
                     releaseNotes = obj.optString("release_notes"),
                     publishedAt = obj.optString("created_at").ifBlank { obj.optString("published_at") },
@@ -106,7 +109,14 @@ class SupabaseClient(
             val supa = fetchLatestAppRelease(flavor).getOrNull()
             val gh = fetchLatestFromGitHubReleases().getOrNull()
             val winner = when {
-                supa != null && gh != null -> if (gh.versionCode > supa.versionCode) gh else supa
+                supa != null && gh != null -> {
+                    when {
+                        gh.versionCode > supa.versionCode -> gh
+                        gh.versionCode == supa.versionCode && gh.downloadUrl.contains("/releases/download/") ->
+                            supa.copy(downloadUrl = gh.downloadUrl)
+                        else -> supa
+                    }
+                }
                 supa != null -> supa
                 else -> gh
             }
