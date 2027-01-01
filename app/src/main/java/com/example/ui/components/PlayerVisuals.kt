@@ -358,7 +358,7 @@ fun MorphingPlayPauseButton(
     val cornerRadius by animateDpAsState(
         targetValue = if (isPlaying) 22.dp else 36.dp,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
         label = "play_morph_corner"
@@ -366,12 +366,12 @@ fun MorphingPlayPauseButton(
     val buttonWidth by animateDpAsState(
         targetValue = if (isPlaying) 82.dp else 72.dp,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
         label = "play_morph_width"
     )
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = RoundedCornerShape(cornerRadius.coerceAtLeast(0.dp))
 
     Box(
         modifier = modifier
