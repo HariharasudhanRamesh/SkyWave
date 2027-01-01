@@ -13,6 +13,8 @@ import com.example.model.StreamSourcePriority
 import com.example.model.TrackItem
 import com.example.model.VideoQuality
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -160,22 +162,65 @@ class InnerTubeClient(
     suspend fun fetchHomeSections(): Result<List<HomeSection>> = withContext(Dispatchers.IO) {
         runCatching {
             ensureVisitorData()
-            val payload = webRemixContext().apply { put("browseId", "FEmusic_home") }
-            val json = postJson("$baseMusicUrl/browse?prettyPrint=false", payload)
-            val sections = if (json != null) parseBrowseSections(json) else emptyList()
-            if (sections.isNotEmpty()) {
-                sections
-            } else {
-                val trending = search("trending hits songs", SearchFilter.SONGS).getOrDefault(emptyList())
-                val videos = search("official music video", SearchFilter.VIDEOS).getOrDefault(emptyList())
-                val saavnFallback = if (trending.isEmpty()) searchSaavnTracks("trending tamil english hits") else emptyList()
+            coroutineScope {
+                val browseJob = async {
+                    val payload = webRemixContext().apply { put("browseId", "FEmusic_home") }
+                    val json = postJson("$baseMusicUrl/browse?prettyPrint=false", payload)
+                    if (json != null) parseBrowseSections(json) else emptyList()
+                }
+                val tamilJob = async {
+                    search("latest tamil hit songs anirudh ar rahman", SearchFilter.SONGS).getOrDefault(emptyList())
+                        .ifEmpty { searchSaavnTracks("latest tamil hits") }
+                }
+                val malayalamJob = async {
+                    search("latest malayalam hit songs feel good", SearchFilter.SONGS).getOrDefault(emptyList())
+                        .ifEmpty { searchSaavnTracks("latest malayalam hits") }
+                }
+                val positiveJob = async {
+                    search("positive vibes feel good songs", SearchFilter.SONGS).getOrDefault(emptyList())
+                        .ifEmpty { searchSaavnTracks("feel good uplifting hits") }
+                }
+                val moodJob = async {
+                    search("chill lofi late night drive songs", SearchFilter.SONGS).getOrDefault(emptyList())
+                }
+                val indiaHitsJob = async {
+                    search("india top trending songs 2026", SearchFilter.SONGS).getOrDefault(emptyList())
+                }
+                val videosJob = async {
+                    search("official music video tamil malayalam hindi", SearchFilter.VIDEOS).getOrDefault(emptyList())
+                }
+
+                val baseSections = browseJob.await()
+                val tamil = tamilJob.await()
+                val malayalam = malayalamJob.await()
+                val positive = positiveJob.await()
+                val moods = moodJob.await()
+                val indiaHits = indiaHitsJob.await()
+                val videos = videosJob.await()
+
                 buildList {
-                    val primarySongs = trending.ifEmpty { saavnFallback }
-                    if (primarySongs.isNotEmpty()) {
-                        add(HomeSection("quick_picks", "Quick Picks", "Fresh music ready to stream", primarySongs))
+                    if (baseSections.isNotEmpty()) {
+                        addAll(baseSections.take(3))
+                    } else if (indiaHits.isNotEmpty()) {
+                        add(HomeSection("quick_picks", "India's Biggest Hits", "Trending right now", indiaHits))
+                    }
+                    if (tamil.isNotEmpty()) {
+                        add(HomeSection("tamil_mix", "Tamil Songs Mix", "Kollywood hits, Anirudh & AR Rahman", tamil))
+                    }
+                    if (malayalam.isNotEmpty()) {
+                        add(HomeSection("malayalam_mix", "Malayalam Songs Mix", "Mollywood feel-good & melody", malayalam))
+                    }
+                    if (positive.isNotEmpty()) {
+                        add(HomeSection("positive_vibes", "Positive Vibes & Good Mood", "Uplifting energy picks", positive))
+                    }
+                    if (moods.isNotEmpty()) {
+                        add(HomeSection("mood_mixes", "Chill & Late Night Vibes", "Lo-Fi, focus & midnight drives", moods))
                     }
                     if (videos.isNotEmpty()) {
-                        add(HomeSection("music_videos", "Music Videos", "Official HD streams", videos, isVideoRow = true))
+                        add(HomeSection("music_videos", "Fresh Music Videos", "Official HD streams", videos, isVideoRow = true))
+                    }
+                    if (baseSections.size > 3) {
+                        addAll(baseSections.drop(3).take(4))
                     }
                 }.also { if (it.isEmpty()) error("Unable to reach music catalog. Check your internet.") }
             }
@@ -564,6 +609,28 @@ class InnerTubeClient(
                 extraFields = mapOf("deviceMake" to "Apple", "deviceModel" to "iPhone16,2", "osName" to "iPhone", "osVersion" to "18.3.2.22D82")
             ),
             PlayerClientSpec(
+                name = "ANDROID_MUSIC",
+                clientName = "ANDROID_MUSIC",
+                clientNameId = "21",
+                clientVersion = "7.27.52",
+                userAgent = "com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14; en_IN) gzip",
+                endpoint = "https://music.youtube.com/youtubei/v1/player?prettyPrint=false",
+                origin = "https://music.youtube.com",
+                sendRefererOnStream = false,
+                extraFields = mapOf("androidSdkVersion" to 34, "osName" to "Android", "osVersion" to "14")
+            ),
+            PlayerClientSpec(
+                name = "TV_EMBED",
+                clientName = "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+                clientNameId = "85",
+                clientVersion = "2.0",
+                userAgent = "Mozilla/5.0 (SMART-TV; Linux; Tizen 7.0) AppleWebKit/537.36 Chrome/114.0.0.0 TV Safari/537.36",
+                endpoint = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+                origin = "https://www.youtube.com",
+                sendRefererOnStream = false,
+                extraFields = mapOf("thirdParty" to mapOf("embedUrl" to "https://www.youtube.com/"))
+            ),
+            PlayerClientSpec(
                 name = "MWEB",
                 clientName = "MWEB",
                 clientNameId = "2",
@@ -728,11 +795,13 @@ class InnerTubeClient(
             )
         }
 
-        val validVideo = adaptiveCandidate?.takeIf {
+        val validVideo = muxedCandidate?.takeIf {
             probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName)
-        } ?: muxedCandidate?.takeIf {
+        } ?: adaptiveCandidate?.takeIf {
             probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName)
         } ?: hlsCandidate
+            ?: muxedCandidate
+            ?: adaptiveCandidate
 
         if (validAudio == null && validVideo == null) return null
 
