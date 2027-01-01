@@ -293,10 +293,10 @@ fun SkyWaveAppRoot(
                 tabScrollJob?.cancel()
                 tabScrollJob = scope.launch {
                     val target = tab.ordinal
-                    if (pagerState.currentPage != target) {
+                    if (pagerState.currentPage != target || pagerState.currentPageOffsetFraction != 0f) {
                         val distance = kotlin.math.abs(pagerState.currentPage - target)
-                        if (distance > 1) {
-                            // Jump cleanly when crossing multiple tabs (e.g. Home -> Search/Library)
+                        if (distance > 1 || pagerState.currentPageOffsetFraction != 0f) {
+                            // Snap cleanly when jumping across multiple tabs or recovering from a partial swipe
                             // so intermediate pages never interrupt or stall the transition.
                             pagerState.scrollToPage(target)
                         } else {
@@ -311,12 +311,18 @@ fun SkyWaveAppRoot(
                     }
                 }
             }
-            // Only sync user-initiated swipes once the pager settles so programmatic jumps never cancel.
-            LaunchedEffect(pagerState.settledPage) {
-                val target = SkyWaveTab.entries.getOrNull(pagerState.settledPage)
-                if (target != null && target != currentTab && tabScrollJob?.isActive != true) {
-                    currentTab = target
-                    bottomBarExpanded = true
+            // Only sync user-initiated swipes once the pager is completely idle and settled.
+            LaunchedEffect(pagerState.settledPage, pagerState.isScrollInProgress) {
+                if (!pagerState.isScrollInProgress && tabScrollJob?.isActive != true) {
+                    val settled = pagerState.settledPage
+                    if (pagerState.currentPageOffsetFraction != 0f) {
+                        pagerState.scrollToPage(settled)
+                    }
+                    val target = SkyWaveTab.entries.getOrNull(settled)
+                    if (target != null && target != currentTab) {
+                        currentTab = target
+                        bottomBarExpanded = true
+                    }
                 }
             }
 
@@ -362,6 +368,12 @@ fun SkyWaveAppRoot(
                     androidx.compose.foundation.pager.HorizontalPager(
                         state = pagerState,
                         beyondViewportPageCount = 1,
+                        pageSpacing = 0.dp,
+                        contentPadding = PaddingValues(0.dp),
+                        flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
+                            state = pagerState,
+                            pagerSnapDistance = androidx.compose.foundation.pager.PagerSnapDistance.atMost(1)
+                        ),
                         key = { SkyWaveTab.entries[it].name },
                         modifier = Modifier.fillMaxSize()
                     ) { page ->
