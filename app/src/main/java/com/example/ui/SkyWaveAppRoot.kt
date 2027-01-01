@@ -134,8 +134,14 @@ fun SkyWaveAppRoot(
         )
     }
     LaunchedEffect(personalizedProfile, listeningStats.totalPlays, listeningStats.totalMinutes) {
-        com.example.data.PersonalizationEngine.persistSnapshot(rootContext, listeningStats, personalizedProfile)
-        com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(rootContext)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val changed = com.example.data.PersonalizationEngine.persistSnapshot(
+                rootContext, listeningStats, personalizedProfile
+            )
+            if (changed) {
+                com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(rootContext)
+            }
+        }
     }
 
     var currentTab by remember { mutableStateOf(SkyWaveTab.HOME) }
@@ -423,7 +429,7 @@ fun SkyWaveAppRoot(
                 ) {
                     androidx.compose.foundation.pager.HorizontalPager(
                         state = pagerState,
-                        beyondViewportPageCount = 2,
+                        beyondViewportPageCount = 1,
                         pageSpacing = 0.dp,
                         contentPadding = PaddingValues(0.dp),
                         flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(

@@ -508,8 +508,16 @@ class PlayerController(
         resolveJob?.cancel()
         lyricsJob?.cancel()
         queueJob?.cancel()
-        _exoPlayer.stop()
-        _exoPlayer.clearMediaItems()
+        sleepJob?.cancel()
+        cachedStreamResult = null
+        forbiddenRetryUsedForTrackId = null
+        fallbackAttemptIndex = 0
+        runCatching {
+            _exoPlayer.playWhenReady = false
+            _exoPlayer.pause()
+            _exoPlayer.stop()
+            _exoPlayer.clearMediaItems()
+        }
         OriginIslandManager.dismiss(context)
         _state.update {
             PlayerUiState(
@@ -1026,18 +1034,24 @@ class PlayerController(
     private fun startProgressTicker() {
         progressJob?.cancel()
         progressJob = scope.launch {
+            var lastPosMs = -1L
+            var lastDurMs = -1L
             while (isActive) {
-                val dur = _exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: _state.value.durationMs
-                val pos = _exoPlayer.currentPosition.coerceAtLeast(0L)
                 if (_exoPlayer.isPlaying) {
-                    _state.update { it.copy(positionMs = pos, durationMs = dur) }
+                    val dur = _exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: _state.value.durationMs
+                    val pos = _exoPlayer.currentPosition.coerceAtLeast(0L)
+                    if (pos != lastPosMs || dur != lastDurMs) {
+                        lastPosMs = pos
+                        lastDurMs = dur
+                        _state.update { it.copy(positionMs = pos, durationMs = dur) }
+                    }
                     islandTickCounter += 1
                     if (islandTickCounter % 5 == 0) {
                         pushOriginIslandUpdate(isPlayingOverride = true)
                     }
                     if (currentPrefs.musicHapticsEnabled && hapticsEngine.isAvailable) {
                         hapticTickCounter += 1
-                        if (hapticTickCounter % 3 == 0) {
+                        if (hapticTickCounter % 2 == 0) {
                             hapticsEngine.musicBeatTick(currentPrefs.hapticStrength)
                         }
                     }
@@ -1055,7 +1069,8 @@ class PlayerController(
                         _exoPlayer.volume = 1f
                     }
                 }
-                delay(200L)
+                // 400ms ticker halves root recomposition overhead while keeping progress & lyrics smooth
+                delay(400L)
             }
         }
     }

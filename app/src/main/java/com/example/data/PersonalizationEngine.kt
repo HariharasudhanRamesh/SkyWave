@@ -113,7 +113,13 @@ object PersonalizationEngine {
         )
     }
 
-    fun persistSnapshot(context: Context, stats: ListeningStats, profile: PersonalizedProfile) {
+    @Volatile
+    private var lastSnapshotSignature: String = ""
+
+    fun persistSnapshot(context: Context, stats: ListeningStats, profile: PersonalizedProfile): Boolean {
+        val sig = "${stats.totalPlays}|${stats.totalMinutes}|${stats.streakDays}|${profile.topArtist}|${profile.jumpBackTrackTitle}|${profile.vibeTitle}|${profile.primaryLanguage}"
+        if (sig == lastSnapshotSignature) return false
+        lastSnapshotSignature = sig
         runCatching {
             val sp = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             sp.edit()
@@ -127,6 +133,7 @@ object PersonalizationEngine {
                 .putString(K_LANG, profile.primaryLanguage)
                 .apply()
         }
+        return true
     }
 
     data class Snapshot(

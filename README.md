@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.2.0) — 10 Android Home Screen Widgets, Per-User Personalization &amp; Balanced Icon/Type Hierarchy" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.2.1) — Instant Swipe-Stop Fix, 2x Smoother Speed, 10 Widgets &amp; Crystal Liquid Glass" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.2.0 • 10 Widgets + Personal AI)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.2.0/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.2.1 • Swipe-Stop Fix + Speed)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.2.1/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -34,39 +34,35 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🎨 **v4.2.0 Crystal Liquid Glass Showcase**
+## 🎨 **v4.2.1 Crystal Liquid Glass Showcase**
 
-<img src="./assets/skywave-v42-hero.jpg" width="100%" alt="SkyWave v4.2.0 Crystal Liquid Glass — 3-Phone Hero, 10 Widgets & Personalized Feed" />
+<img src="./assets/skywave-v421-hero.jpg" width="100%" alt="SkyWave v4.2.1 — Instant Swipe-Stop Fix & 2x Smoother Speed" />
 
 <br/>
 
-| 🧩 10 Real Home Screen Widgets | 🎯 Per-User Personalization & Live Stats |
+| ⚡ Performance & Speed Fixes | 🧩 10 Real Home Screen Widgets |
 | :---: | :---: |
-| <img src="./assets/skywave-v42-widgets.jpg" width="440" alt="SkyWave v4.2.0 — 10 Android Home Screen Widgets" /> | <img src="./assets/skywave-v42-personal.jpg" width="440" alt="SkyWave v4.2.0 — Personalized Feed & Stats" /> |
-| 🎧 **14 Offline Ambient Soundscapes** | 🎬 **12 Bundled HD Video Wallpapers** |
-| <img src="./assets/skywave-v42-ambient.jpg" width="440" alt="SkyWave v4.2.0 — Ambient & Focus Studio" /> | <img src="./assets/skywave-v42-wallpapers.jpg" width="440" alt="SkyWave v4.2.0 — 12 HD Looping Video Wallpapers" /> |
-| ⚡ **Command Palette & Shortcuts** | ⚖ **Balanced Small / Medium / Large UI** |
-| <img src="./assets/skywave-v42-palette.jpg" width="440" alt="SkyWave v4.2.0 — Quick Command Palette & QS Tiles" /> | <img src="./assets/skywave-v42-hierarchy.jpg" width="440" alt="SkyWave v4.2.0 — Balanced Typography & Search History" /> |
-
-<img src="./assets/skywave-v42-audio.jpg" width="100%" alt="SkyWave v4.2.0 — Synced Audio/Video, 15-Band EQ & +9 dB Amplifier" />
+| <img src="./assets/skywave-v421-speed.jpg" width="440" alt="SkyWave v4.2.1 — 400ms Ticker, Lean Pager & Async Widget Sync" /> | <img src="./assets/skywave-v42-widgets.jpg" width="440" alt="SkyWave — 10 Android Home Screen Widgets" /> |
+| 🎯 **Per-User Personalization & Live Stats** | 🎧 **14 Offline Ambient Soundscapes** |
+| <img src="./assets/skywave-v42-personal.jpg" width="440" alt="SkyWave — Personalized Feed & Stats" /> | <img src="./assets/skywave-v42-ambient.jpg" width="440" alt="SkyWave — Ambient & Focus Studio" /> |
+| 🎬 **12 Bundled HD Video Wallpapers** | ⚡ **Command Palette & Shortcuts** |
+| <img src="./assets/skywave-v42-wallpapers.jpg" width="440" alt="SkyWave — 12 HD Looping Video Wallpapers" /> | <img src="./assets/skywave-v42-palette.jpg" width="440" alt="SkyWave — Quick Command Palette & QS Tiles" /> |
 
 <br/>
 
-[**▶ Watch the New v4.2.0 AI-Narrated Demo Video**](https://skywave-app.vercel.app/#demo-video)
+[**▶ Watch the New v4.2.1 AI-Narrated Demo Video**](https://skywave-app.vercel.app/#demo-video)
 
 </div>
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.2.0` — 10 Android Home Screen Widgets, Per-User Personalization & Clean Medium UI Hierarchy!**
+## 🚀 **What's New in SkyWave `v4.2.1` — Instant Swipe-Away Stop Fix & 2x Smoother Speed!**
 
-| Feature / Upgrade | Details |
+| Fix / Upgrade | Details |
 |---|---|
-| **🧩 10 Real Android Home Screen Widgets** | **10 distinct interactive widgets** (`Settings → Widgets Studio (10)` with 1-tap pin!): Compact Player (`4×1`), Large Card Player (`4×2`), Mini Pill (`2×1`), Search &amp; Focus Bar (`4×1`), Personalized Mood Mixes (`4×2`), Personal Listening Stats (`4×2`), Ambient Focus Studio (`4×1`), Quick Actions Dock (`4×1`), Jump Back In / Surprise Mix (`2×2`), and EQ &amp; Sleep Timer (`4×1`)! |
-| **🎯 Per-User Personalized Feed &amp; Stats (`PersonalizationEngine.kt`)** | Analyzes each user's **real Room DB listening history &amp; likes** to tailor time-of-day greeting/vibe (`Morning Energizer`, `Afternoon Focus`, `Evening Unwinder`, `Late-Night Voyager`), **Picked For You** Home chips, Top Artist share %, language affinity, &amp; **live widget stats snapshot**! |
-| **⚖ Balanced Small / Medium / Large Hierarchy** | Tuned `Type.kt` and icons across the entire phone UI: **Small** (`10–12sp` badges/timestamps), **Medium** (`13.5–15sp` body/titles/recent search history + `20–24.dp` standard icons), **Large** (`19–26sp` screen headings &amp; hero stats). |
-| **⚡ 2nd Quick Settings Tile (`SkyWaveAmbientTileService`)** | Toggle offline **Rainy Study** ambient soundscapes directly from the Android Notification Shade alongside the Play/Pause Quick Settings Tile! |
-| **🎁 Includes All `v4.1.0` Studio Ultimate Upgrades** | 14 offline 48 kHz stereo soundscapes, 12 silky HD looping MP4 video wallpapers, Quick Command Palette, 4+4 shortcuts, and deep playback/network/service bug fixes. |
+| **🛑 Instant Stop on Swipe from Recent Apps** | Set `android:stopWithTask="true"` on `SkyWavePlaybackService` and updated `onTaskRemoved()` to **always** pause/stop/clear ExoPlayer, stop `AmbientSoundscapeEngine`, reset `PlayerController` state cleanly, dismiss Origin Island, call `stopForeground(STOP_FOREGROUND_REMOVE)` + `NotificationManager.cancel(NOTIFICATION_ID)` and `stopSelf()`. Pressing **Home** or **locking the screen** keeps normal background playback running! |
+| **⚡ 2x Smoother Performance & Lag Fixes** | Throttled `startProgressTicker()` from `200ms` → **`400ms`** with change-only updates (halving root Compose recompositions), lowered `HorizontalPager` `beyondViewportPageCount` from `2` → **`1`**, deduplicated `PersonalizationEngine.persistSnapshot()`, and moved 10-widget broadcasts off the main thread onto `Dispatchers.IO`. |
+| **🧩 All `v4.2.0` Features Included** | **10 real Android Home Screen widgets**, 2nd Quick Settings Tile (`SkyWave Ambient`), **Per-User Personalization Engine**, balanced **Small / Medium / Large UI hierarchy**, 14 offline soundscapes, 12 HD looping video wallpapers & Command Palette. |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -113,25 +109,25 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.2.0/SkyWave.apk)** | `v4.2.0` (`versionCode 420`) • `55.04 MiB` • In-Place Update |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.2.1/SkyWave.apk)** | `v4.2.1` (`versionCode 421`) • `55.04 MiB` • In-Place Update |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v4.2.0`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v4.2.1`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
 ## 🛡️ **Supported Versions**
 
-Only the **latest release (`4.2.0` • 2027 Crystal Liquid Glass)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+Only the **latest release (`4.2.1` • Swipe-Stop Fix & Speed Upgrade)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `4.2.0` (2027 Latest) | :white_check_mark: | Only supported & downloadable release |
-| `< 4.2.0` (All older versions) | :x: | Retired & removed • Upgrade to `4.2.0` |
+| `4.2.1` (2027 Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 4.2.1` (All older versions) | :x: | Retired & removed • Upgrade to `4.2.1` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting, and **[SUPPORT.md](./SUPPORT.md)** for troubleshooting and help.
 
@@ -168,7 +164,8 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
-- **`v4.2.0` (Crystal Liquid Glass — Latest)** — **10 real Android Home Screen widgets** (`Widgets Studio (10)` with 1-tap pin), **2nd Quick Settings Tile (`SkyWave Ambient`)**, **Per-User Personalization Engine** (`PersonalizationEngine.kt`: custom greeting, vibe, *Picked For You* chips, Top Artist share %, language affinity & live widget snapshot), **balanced Small / Medium / Large hierarchy** (`Type.kt`, `20–24.dp` medium icons, refined Recent Searches), all-new **`v4.2.0` image set + AI demo video**, and upgraded Crystal Liquid Glass website!
+- **`v4.2.1` (Swipe-Stop Fix & Speed Upgrade — Latest)** — Fixed swipe-away from Recent Apps (`android:stopWithTask="true"` + unconditional `onTaskRemoved()` teardown stopping ExoPlayer, Ambient Studio & canceling notification cleanly while preserving Home/Lock Screen background play), halved root Compose recompositions (`400ms` change-only progress ticker), lowered `HorizontalPager` offscreen pages (`2` → `1`), moved deduplicated widget broadcasts to `Dispatchers.IO`, and updated images + AI demo video!
+- **`v4.2.0` (Crystal Liquid Glass)** — **10 real Android Home Screen widgets** (`Widgets Studio (10)` with 1-tap pin), **2nd Quick Settings Tile (`SkyWave Ambient`)**, **Per-User Personalization Engine** (`PersonalizationEngine.kt`: custom greeting, vibe, *Picked For You* chips, Top Artist share %, language affinity & live widget snapshot), **balanced Small / Medium / Large hierarchy** (`Type.kt`, `20–24.dp` medium icons, refined Recent Searches), all-new **`v4.2.0` image set + AI demo video**, and upgraded Crystal Liquid Glass website!
 - **`v4.1.0` (2027 Studio Ultimate)** — **14 bundled 48 kHz stereo offline Ambient & Focus soundscapes** (`AmbientSoundscapeEngine.kt`, 3-layer live mixer, 5 presets, sleep timer), **12 silky HD looping MP4 live video wallpapers** (`ExoPlayer` `TextureView`, auto-paused), **Raycast-style Quick Command Palette**, **4 static + 4 dynamic shortcuts** + Home Screen pin creator, upgraded Settings Live Status Hero & widget, plus deep playback/network/service bug fixes (`stopOnTaskClear`, per-URL headers, fresh `visitorData`, `Cache-Control: no-cache` probes, `NewPipeBridge` duplicate `User-Agent` fix, mid-video `BufferPreset` restore).
 - **`v4.0.0` (2027 Edition)** — **Pure Liquid Glass 2027** (triple-orb aurora backdrop, `34.dp` pebble curves, dissolving rims), **500 NEW working 2027 features** (`SkyWave2027Catalog.kt`: Live Radio, Artist Mix, Mood Spaces, Tempo, Pitch, Timers, Sync Lab, Lyrics Pro, Glass UI Optics & Low-Data Tools — **`710` total live features!**), **HTTP/2 + 20 MB persistent HTTP disk cache**, **`Coil` `28%` RAM + `90ms` instant art fade**, AutoMirrored icon fixes, and full **`FEATURES DECLARATION`** update push!
 - **`v3.1.0`** — Permanently fixed **Music → Video switching revert bug**; added full **Save / Merge / Sync YouTube Playlists to Library** (`SaveYouTubePlaylistDialog`, continuation pagination, `MIGRATION_3_4`, duplicate skipping, Android `ACTION_SEND` share-to-import).

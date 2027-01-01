@@ -267,6 +267,8 @@ class SkyWavePlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
     private var currentLikedState: Boolean = false
+    @Volatile
+    private var isStoppingForTaskRemoval: Boolean = false
 
     private val sessionCallback = @OptIn(UnstableApi::class)
     object : MediaSession.Callback {
@@ -530,36 +532,43 @@ class SkyWavePlaybackService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Respect user's Stop on Task Clear setting!
-        // When false (default), keep persistent background playback & Live Capsule alive.
-        if (SkyWaveMediaEngine.stopOnTaskClear) {
-            runCatching {
-                val player = mediaSession?.player
-                player?.playWhenReady = false
-                player?.pause()
-                player?.stop()
-                player?.clearMediaItems()
-                OriginIslandManager.dismiss(this)
-                com.example.widget.SkyWaveWidgetProvider.updateAll(this)
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            }
-        } else {
+        // Always stop all audio/video playback and dismiss the notification immediately
+        // when the user swipes SkyWave away from Recent Apps.
+        // Note: pressing Home or locking the screen does NOT invoke onTaskRemoved,
+        // so normal background playback continues uninterrupted.
+        if (isStoppingForTaskRemoval) return
+        isStoppingForTaskRemoval = true
+        runCatching {
             val player = mediaSession?.player
-            if (player == null || !player.isPlaying) {
-                runCatching {
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                    stopSelf()
-                }
-            }
+            player?.playWhenReady = false
+            player?.pause()
+            player?.stop()
+            player?.clearMediaItems()
         }
+        runCatching { com.example.playback.AmbientSoundscapeEngine.stopAll() }
+        runCatching { SkyWaveMediaEngine.onStopCloseRequested?.invoke() }
+        runCatching { OriginIslandManager.dismiss(this) }
+        runCatching { com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(this) }
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        runCatching {
+            val nm = getSystemService(NotificationManager::class.java)
+            nm?.cancel(NOTIFICATION_ID)
+        }
+        runCatching { stopSelf() }
+        super.onTaskRemoved(rootIntent)
     }
 
     fun stopForegroundAndSelf() {
         runCatching {
+            val player = mediaSession?.player
+            player?.playWhenReady = false
+            player?.pause()
+            player?.stop()
+            player?.clearMediaItems()
             OriginIslandManager.dismiss(this)
-            mediaSession?.player?.stop()
+            com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(this)
             stopForeground(STOP_FOREGROUND_REMOVE)
+            getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
             stopSelf()
         }
     }
