@@ -145,35 +145,35 @@ fun SkyWaveTheme(
         )
     }
 
-    val clampedGlass = glassIntensity.coerceIn(0.25f, 1.0f)
-    val backdropTopBase = if (isOled) Color(0xFF040E1A) else if (useDark) Color(0xFF0A1F38) else Color(0xFFD7EEFC)
+    val clampedGlass = glassIntensity.coerceIn(0.32f, 1.0f)
+    val backdropTopBase = if (isOled) Color(0xFF04101F) else if (useDark) Color(0xFF09223E) else Color(0xFFD5EEFD)
     val backdropTopBlended = if (dynamicArtColor != null) {
-        lerp(backdropTopBase, dynamicArtColor, if (useDark) 0.18f else 0.12f)
+        lerp(backdropTopBase, dynamicArtColor, if (useDark) 0.20f else 0.14f)
     } else backdropTopBase
-    val backdropTop by animateColorAsState(backdropTopBlended, animationSpec = tween(750), label = "backdrop_top")
+    val backdropTop by animateColorAsState(backdropTopBlended, animationSpec = tween(550), label = "backdrop_top")
 
     val glassTokens = SkyWaveGlassTokens(
         isDark = useDark,
         accent = if (useDark) primary else SkyBlueDeep,
         accentBright = secondary,
         glassSurface = if (useDark) {
-            (if (isOled) OledSurfaceElevated else MidnightSurfaceElevated).copy(alpha = 0.36f + clampedGlass * 0.40f)
+            (if (isOled) Color(0xFF081220) else Color(0xFF0B1C31)).copy(alpha = 0.56f + clampedGlass * 0.28f)
         } else {
-            Color.White.copy(alpha = 0.58f + clampedGlass * 0.30f)
+            Color.White.copy(alpha = 0.68f + clampedGlass * 0.24f)
         },
         glassSurfaceStrong = if (useDark) {
-            (if (isOled) Color(0xFF0A121E) else Color(0xFF0F1C2E)).copy(alpha = 0.72f + clampedGlass * 0.22f)
+            (if (isOled) Color(0xFF081322) else Color(0xFF0A1D33)).copy(alpha = 0.80f + clampedGlass * 0.15f)
         } else {
-            Color.White.copy(alpha = 0.84f + clampedGlass * 0.14f)
+            Color.White.copy(alpha = 0.88f + clampedGlass * 0.10f)
         },
         glassBorder = if (useDark) {
-            primary.copy(alpha = 0.14f + clampedGlass * 0.18f)
+            Color(0xFFBAE6FD).copy(alpha = 0.18f + clampedGlass * 0.22f)
         } else {
-            SkyBlueDeep.copy(alpha = 0.12f + clampedGlass * 0.14f)
+            SkyBlueDeep.copy(alpha = 0.16f + clampedGlass * 0.18f)
         },
-        glowColor = primary.copy(alpha = if (useDark) 0.28f else 0.18f),
+        glowColor = primary.copy(alpha = if (useDark) 0.34f else 0.22f),
         backdropTop = backdropTop,
-        backdropBottom = if (isOled) OledBg else if (useDark) MidnightBg else LightSkyBg,
+        backdropBottom = if (isOled) OledBg else if (useDark) Color(0xFF030914) else LightSkyBg,
         glassIntensity = clampedGlass,
         gpuBlurEnabled = gpuBlurEnabled
     )
