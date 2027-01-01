@@ -93,7 +93,9 @@ fun SkyWaveAppRoot(
     viewModel: SkyWaveViewModel,
     openNowPlayingTrigger: Int = 0,
     openTabRoute: String? = null,
-    onTabRouteConsumed: () -> Unit = {}
+    onTabRouteConsumed: () -> Unit = {},
+    sharedPlaylistUrl: String? = null,
+    onSharedPlaylistUrlConsumed: () -> Unit = {}
 ) {
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
@@ -535,6 +537,9 @@ fun SkyWaveAppRoot(
                                     showCollection = true
                                 },
                                 onDeletePlaylist = { viewModel.deletePlaylist(it) },
+                                onSyncPlaylist = { viewModel.syncSavedYoutubePlaylist(it) },
+                                sharedImportUrl = sharedPlaylistUrl,
+                                onSharedImportUrlConsumed = onSharedPlaylistUrlConsumed,
                                 onCancelDownload = { viewModel.cancelDownload(it) },
                                 onCancelAllDownloads = { viewModel.cancelAllActiveDownloads() },
                                 onDeleteDownload = { viewModel.deleteDownload(it) },
@@ -552,6 +557,7 @@ fun SkyWaveAppRoot(
                         enter = slideInHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { it / 2 } + fadeIn(),
                         exit = slideOutHorizontally { it / 2 } + fadeOut()
                     ) {
+                        var savePlaylistTarget by remember { mutableStateOf<com.example.model.CollectionDetail?>(null) }
                         CollectionDetailScreen(
                             detail = collectionDetail,
                             isLoading = isCollectionLoading,
@@ -576,8 +582,22 @@ fun SkyWaveAppRoot(
                             },
                             onDownloadAll = { viewModel.downloadAll(it) },
                             onCancelDownloadAll = { viewModel.cancelDownloadAll(it) },
+                            onSavePlaylistClick = { detail -> savePlaylistTarget = detail },
                             onTrackMoreClick = { actionTrack = it }
                         )
+                        savePlaylistTarget?.let { target ->
+                            com.example.ui.components.SaveYouTubePlaylistDialog(
+                                detail = target,
+                                existingPlaylists = playlists,
+                                onSaveNew = { name, onProg, onDone ->
+                                    viewModel.saveCollectionAsNewPlaylist(target, name, onProg, onDone)
+                                },
+                                onMergeIntoExisting = { ids, onProg, onDone ->
+                                    viewModel.mergeCollectionIntoPlaylists(target, ids, onProg, onDone)
+                                },
+                                onDismiss = { savePlaylistTarget = null }
+                            )
+                        }
                     }
 
                     LaunchedEffect(openTabRoute) {

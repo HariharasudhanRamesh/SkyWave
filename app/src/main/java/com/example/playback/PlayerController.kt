@@ -60,6 +60,7 @@ data class PlayerUiState(
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
     val isResolving: Boolean = false,
+    val isSwitchingToVideo: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val playbackMode: PlaybackMode = PlaybackMode.AUDIO,
@@ -216,17 +217,36 @@ class PlayerController(
             }
 
             if (track != null && _state.value.playbackMode == PlaybackMode.VIDEO) {
+                // Retry once with official video fallback BEFORE ever reverting back to Music mode!
+                if (forbiddenRetryUsedForTrackId != "${track.id}_video") {
+                    forbiddenRetryUsedForTrackId = "${track.id}_video"
+                    cachedStreamResult = null
+                    streamResolver.invalidate(track.id)
+                    resolveAndPlay(
+                        track = track,
+                        mode = PlaybackMode.VIDEO,
+                        startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                        forceRefresh = true,
+                        preservePlayWhenReady = _exoPlayer.playWhenReady
+                    )
+                    return
+                }
                 val audioFallback = cachedStreamResult?.audioStream ?: fallbacks.firstOrNull()
-                if (audioFallback != null && _state.value.activeStreamFormat?.isVideoOnly == true) {
+                if (audioFallback != null) {
                     StreamDiagnosticsLog.record(
                         trackId = track.id,
                         trackTitle = track.title,
                         stage = "VIDEO_FALLBACK",
                         source = audioFallback.sourceName,
-                        detail = "Adaptive video failed; falling back to audio",
-                        isSuccess = true
+                        detail = "All video clients failed; returning to Music mode",
+                        isSuccess = false
                     )
-                    _state.update { it.copy(playbackMode = PlaybackMode.AUDIO) }
+                    _state.update { it.copy(playbackMode = PlaybackMode.AUDIO, isSwitchingToVideo = false) }
+                    android.widget.Toast.makeText(
+                        context,
+                        "Video stream unavailable — staying in Music mode",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
                     startExoPlayer(
                         track = track,
                         url = audioFallback.url,
@@ -488,12 +508,13 @@ class PlayerController(
         track: TrackItem,
         mode: PlaybackMode,
         startPositionMs: Long,
-        forceRefresh: Boolean = false
+        forceRefresh: Boolean = false,
+        preservePlayWhenReady: Boolean = true
     ) {
         resolveJob?.cancel()
         resolveJob = scope.launch {
             // Check SAF local content URI directly
-            if (track.localPath?.startsWith("content://") == true) {
+            if (track.localPath?.startsWith("content://") == true && mode == PlaybackMode.AUDIO) {
                 val fmt = StreamFormat(
                     url = track.localPath,
                     mimeType = "audio/*",
@@ -502,11 +523,11 @@ class PlayerController(
                     isVideo = false,
                     sourceName = "Local Folder (SAF)"
                 )
-                startExoPlayer(track, fmt.url, fmt, null, startPositionMs, "Local Folder (SAF)", hasVideo = false)
+                startExoPlayer(track, fmt.url, fmt, null, startPositionMs, "Local Folder (SAF)", hasVideo = false, playWhenReady = preservePlayWhenReady)
                 return@launch
             }
 
-            // Check offline download first
+            // Check offline download first (Audio mode only)
             val downloaded = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 track.localPath?.takeIf { File(it).exists() }
                     ?: dao.getDownloadedById(track.id)?.localFilePath?.takeIf { File(it).exists() }
@@ -520,11 +541,11 @@ class PlayerController(
                     isVideo = false,
                     sourceName = "Offline Storage"
                 )
-                startExoPlayer(track, fmt.url, fmt, null, startPositionMs, "Offline Library", hasVideo = false)
+                startExoPlayer(track, fmt.url, fmt, null, startPositionMs, "Offline Library", hasVideo = false, playWhenReady = preservePlayWhenReady)
                 return@launch
             }
 
-            val result = if (!forceRefresh && cachedStreamResult?.videoId == track.id && (mode != PlaybackMode.VIDEO || cachedStreamResult?.videoStream != null)) {
+            var result = if (!forceRefresh && cachedStreamResult?.videoId == track.id && (mode != PlaybackMode.VIDEO || cachedStreamResult?.videoStream != null)) {
                 Result.success(cachedStreamResult!!)
             } else {
                 try {
@@ -544,11 +565,58 @@ class PlayerController(
                 }
             }
 
+            // CRITICAL FIX: If Video Mode was requested and the active track is a JioSaavn ID
+            // or an audio-only YouTube Music Art Track (videoStream == null), automatically look up
+            // the matching Official Music Video ID on YouTube & resolve its video stream!
+            if (mode == PlaybackMode.VIDEO && (result.getOrNull()?.videoStream == null)) {
+                val officialVidId = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    innerTubeClient.resolveOfficialVideoId(track.title, track.artist)
+                }
+                if (!officialVidId.isNullOrBlank()) {
+                    StreamDiagnosticsLog.record(
+                        trackId = track.id,
+                        trackTitle = track.title,
+                        stage = "OFFICIAL_VIDEO",
+                        source = "YouTube Video Search",
+                        detail = "Matched official video ID: $officialVidId",
+                        isSuccess = true
+                    )
+                    val videoRes = try {
+                        streamResolver.resolve(
+                            videoId = officialVidId,
+                            titleHint = track.title,
+                            artistHint = track.artist,
+                            preferVideo = true,
+                            audioQuality = currentPrefs.audioQuality,
+                            videoQuality = currentPrefs.videoQuality,
+                            priority = currentPrefs.streamSourcePriority,
+                            customAddonUrl = currentPrefs.customAddonUrl,
+                            forceRefresh = true
+                        )
+                    } catch (e: Throwable) {
+                        Result.failure(e)
+                    }
+                    if (videoRes.getOrNull()?.videoStream != null) {
+                        result = videoRes
+                    }
+                }
+            }
+
             result.onSuccess { streamRes ->
                 cachedStreamResult = streamRes
                 fallbackAttemptIndex = 0
                 val videoCandidate = streamRes.videoStream
                 val useVideo = mode == PlaybackMode.VIDEO && videoCandidate != null
+                // If user explicitly asked for Video Mode and ALL video sources genuinely failed,
+                // keep the audio playing smoothly & show a clear explanation toast instead of failing silently!
+                if (mode == PlaybackMode.VIDEO && videoCandidate == null) {
+                    android.util.Log.w("SkyWaveVideo", "No video stream found for '${track.title}' (${track.id}); keeping Audio mode")
+                    android.widget.Toast.makeText(
+                        context,
+                        "No music video found for \"${track.title}\" — staying in Music mode",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
                 val target = if (useVideo) {
                     videoCandidate
                 } else {
@@ -556,7 +624,7 @@ class PlayerController(
                 }
                 if (target == null) {
                     _state.update {
-                        it.copy(isResolving = false, isBuffering = false, errorMessage = "No playable stream found.")
+                        it.copy(isResolving = false, isBuffering = false, isSwitchingToVideo = false, errorMessage = "No playable stream found.")
                     }
                     return@onSuccess
                 }
@@ -567,6 +635,7 @@ class PlayerController(
                 _state.update {
                     it.copy(
                         playbackMode = finalMode,
+                        isSwitchingToVideo = false,
                         durationMs = if (streamRes.durationSec > 0L) streamRes.durationSec * 1000L else it.durationMs
                     )
                 }
@@ -586,7 +655,9 @@ class PlayerController(
                     pairedAudio = pairedAudio,
                     startPositionMs = startPositionMs,
                     sourceClient = streamRes.sourceClient,
-                    hasVideo = streamRes.videoStream != null
+                    hasVideo = streamRes.videoStream != null,
+                    playWhenReady = preservePlayWhenReady,
+                    videoActive = useVideo
                 )
             }.onFailure { err ->
                 StreamDiagnosticsLog.record(
@@ -597,8 +668,17 @@ class PlayerController(
                     detail = err.message ?: "Failed",
                     isSuccess = false
                 )
+                if (mode == PlaybackMode.VIDEO) {
+                    android.widget.Toast.makeText(
+                        context,
+                        "Video unavailable (${err.message?.take(40) ?: "error"}) — staying in Music mode",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
                 _state.update {
                     it.copy(
+                        playbackMode = if (mode == PlaybackMode.VIDEO) PlaybackMode.AUDIO else it.playbackMode,
+                        isSwitchingToVideo = false,
                         isResolving = false,
                         isBuffering = false,
                         errorMessage = err.message ?: "Unable to resolve stream. Check Diagnostics or switch source."
@@ -615,7 +695,9 @@ class PlayerController(
         pairedAudio: StreamFormat?,
         startPositionMs: Long,
         sourceClient: String,
-        hasVideo: Boolean
+        hasVideo: Boolean,
+        playWhenReady: Boolean = true,
+        videoActive: Boolean = format.isVideo
     ) {
         SkyWaveMediaEngine.activeUserAgent = format.userAgent
         SkyWaveMediaEngine.activeReferer = format.referer
@@ -643,6 +725,11 @@ class PlayerController(
         _exoPlayer.volume = 1f
         _exoPlayer.skipSilenceEnabled = currentPrefs.skipSilence
         _exoPlayer.playbackParameters = PlaybackParameters(_state.value.playbackSpeed, currentPrefs.playbackPitch)
+        // Explicitly enable/disable video track selection so Video Mode ALWAYS renders frames!
+        _exoPlayer.trackSelectionParameters = _exoPlayer.trackSelectionParameters
+            .buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !videoActive)
+            .build()
 
         val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(context, useCache = !track.isLive && !format.isHls)
         val isLiveHls = format.isHls && (track.isLive || _state.value.isLiveStream)
@@ -699,10 +786,11 @@ class PlayerController(
 
         try {
             _exoPlayer.prepare()
-            _exoPlayer.playWhenReady = true
+            _exoPlayer.playWhenReady = playWhenReady
             _state.update {
                 it.copy(
                     isResolving = false,
+                    isSwitchingToVideo = false,
                     activeStreamFormat = format,
                     streamSourceClient = sourceClient,
                     activeBufferPreset = appliedBufferPreset,
@@ -711,7 +799,7 @@ class PlayerController(
                     errorMessage = null
                 )
             }
-            pushOriginIslandUpdate(isPlayingOverride = true)
+            pushOriginIslandUpdate(isPlayingOverride = playWhenReady)
         } catch (e: Throwable) {
             StreamDiagnosticsLog.record(
                 trackId = track.id,
@@ -734,10 +822,28 @@ class PlayerController(
     fun switchPlaybackMode(targetMode: PlaybackMode) {
         val st = _state.value
         val track = st.currentTrack ?: return
-        if (st.playbackMode == targetMode) return
+        if (st.playbackMode == targetMode && !st.isSwitchingToVideo) return
         val currentPos = _exoPlayer.currentPosition.coerceAtLeast(0L)
-        _state.update { it.copy(playbackMode = targetMode, isResolving = true, isBuffering = true) }
-        resolveAndPlay(track, targetMode, startPositionMs = currentPos)
+        val wasPlaying = _exoPlayer.playWhenReady || _exoPlayer.isPlaying
+        // Clear stale audio-only cache when switching TO video so we always resolve a fresh video stream
+        val forceFresh = targetMode == PlaybackMode.VIDEO && cachedStreamResult?.videoStream == null
+        forbiddenRetryUsedForTrackId = null
+        _state.update {
+            it.copy(
+                playbackMode = targetMode,
+                isSwitchingToVideo = targetMode == PlaybackMode.VIDEO,
+                isResolving = true,
+                isBuffering = true,
+                errorMessage = null
+            )
+        }
+        resolveAndPlay(
+            track = track,
+            mode = targetMode,
+            startPositionMs = currentPos,
+            forceRefresh = forceFresh,
+            preservePlayWhenReady = wasPlaying
+        )
     }
 
     /**

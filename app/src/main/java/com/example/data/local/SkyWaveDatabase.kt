@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DownloadedTrackEntity::class,
         RecentSearchEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class SkyWaveDatabase : RoomDatabase() {
@@ -34,6 +34,13 @@ abstract class SkyWaveDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `playlists` ADD COLUMN `sourceYoutubePlaylistId` TEXT")
+                db.execSQL("ALTER TABLE `playlists` ADD COLUMN `coverUrl` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): SkyWaveDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -41,7 +48,7 @@ abstract class SkyWaveDatabase : RoomDatabase() {
                     SkyWaveDatabase::class.java,
                     "skywave.db"
                 )
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                     .build().also { INSTANCE = it }
             }

@@ -746,13 +746,14 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     fun importPlaylistFromUrl(
         url: String,
         onProgress: (current: Int, total: Int, status: String) -> Unit,
-        onResult: (Result<String>) -> Unit
+        onResult: (Result<String>) -> Unit,
+        targetPlaylistId: Long? = null
     ) = viewModelScope.launch {
         val importer = com.example.data.remote.PlaylistImporter(
             innerTubeClient = innerTube,
             dao = dao
         )
-        val result = importer.importFromUrl(url) { cur, tot, msg ->
+        val result = importer.importFromUrl(url, targetPlaylistId = targetPlaylistId) { cur, tot, msg ->
             viewModelScope.launch(Dispatchers.Main.immediate) {
                 onProgress(cur, tot, msg)
             }
@@ -769,6 +770,54 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
             }
             .onFailure { err -> Toast.makeText(app, err.message ?: "Playlist import failed", Toast.LENGTH_LONG).show() }
         onResult(result)
+    }
+
+    fun saveCollectionAsNewPlaylist(
+        detail: CollectionDetail,
+        customName: String,
+        onProgress: (Int, Int, String) -> Unit,
+        onDone: (Result<String>) -> Unit
+    ) = viewModelScope.launch {
+        val importer = com.example.data.remote.PlaylistImporter(innerTube, dao)
+        val res = importer.saveCollectionAsNewPlaylist(detail, customName) { cur, tot, msg ->
+            viewModelScope.launch(Dispatchers.Main.immediate) { onProgress(cur, tot, msg) }
+        }
+        res.onSuccess { msg ->
+            Toast.makeText(app, msg, Toast.LENGTH_LONG).show()
+            com.example.ui.components.SkyWaveNotificationHelper.notifyAppActivity(app, "Playlist Saved", msg, "playlist_save")
+        }.onFailure { err ->
+            Toast.makeText(app, err.message ?: "Failed to save playlist", Toast.LENGTH_LONG).show()
+        }
+        onDone(res)
+    }
+
+    fun mergeCollectionIntoPlaylists(
+        detail: CollectionDetail,
+        targetIds: List<Long>,
+        onProgress: (Int, Int, String) -> Unit,
+        onDone: (Result<String>) -> Unit
+    ) = viewModelScope.launch {
+        val importer = com.example.data.remote.PlaylistImporter(innerTube, dao)
+        val res = importer.mergeTracksIntoPlaylists(detail.tracks, targetIds) { cur, tot, msg ->
+            viewModelScope.launch(Dispatchers.Main.immediate) { onProgress(cur, tot, msg) }
+        }
+        res.onSuccess { msg ->
+            Toast.makeText(app, msg, Toast.LENGTH_LONG).show()
+        }.onFailure { err ->
+            Toast.makeText(app, err.message ?: "Failed to merge playlist", Toast.LENGTH_LONG).show()
+        }
+        onDone(res)
+    }
+
+    fun syncSavedYoutubePlaylist(playlist: PlaylistEntity) = viewModelScope.launch {
+        Toast.makeText(app, "Syncing \"${playlist.name}\" from YouTube…", Toast.LENGTH_SHORT).show()
+        val importer = com.example.data.remote.PlaylistImporter(innerTube, dao)
+        val res = importer.syncYoutubePlaylist(playlist)
+        res.onSuccess { msg ->
+            Toast.makeText(app, msg, Toast.LENGTH_LONG).show()
+        }.onFailure { err ->
+            Toast.makeText(app, err.message ?: "Sync failed", Toast.LENGTH_LONG).show()
+        }
     }
 
     fun exportM3u8(uri: Uri) = viewModelScope.launch {

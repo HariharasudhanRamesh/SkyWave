@@ -1288,6 +1288,18 @@ class InnerTubeClient(
                 val thumb = extractBestThumbnail(headerObj?.optJSONObject("thumbnail")).ifBlank { thumbHint }
                 val tracks = mutableListOf<TrackItem>()
                 collectResponsiveItems(json, tracks, defaultAlbum = if (typeHint == CollectionType.ALBUM) title else "", defaultThumb = thumb)
+                // Follow continuation tokens (up to 4 extra pages) so large 100+ song playlists load completely!
+                var nextCont = extractContinuationToken(json)
+                var pageCount = 0
+                while (!nextCont.isNullOrBlank() && pageCount < 4) {
+                    val contPayload = webRemixContext().apply { put("continuation", nextCont) }
+                    val contJson = postJson("$baseMusicUrl/browse?prettyPrint=false", contPayload) ?: break
+                    val before = tracks.size
+                    collectResponsiveItems(contJson, tracks, defaultAlbum = if (typeHint == CollectionType.ALBUM) title else "", defaultThumb = thumb)
+                    nextCont = extractContinuationToken(contJson)
+                    pageCount++
+                    if (tracks.size == before) break
+                }
                 val cleanTracks = tracks.distinctBy { it.id }.filter { it.type == MediaItemType.SONG || it.type == MediaItemType.VIDEO || it.type == MediaItemType.PODCAST }
                 if (cleanTracks.isNotEmpty()) {
                     return@runCatching CollectionDetail(
@@ -1320,6 +1332,29 @@ class InnerTubeClient(
                 error("Unable to load collection")
             }
         }
+    }
+
+    /**
+     * Finds the matching official YouTube Music Video ID for an audio-only Art Track or JioSaavn song
+     * so switching Music -> Video always plays the real official video instead of snapping back to Audio!
+     */
+    suspend fun resolveOfficialVideoId(title: String, artist: String): String? = withContext(Dispatchers.IO) {
+        val cleanTitle = cleanTrackTitle(title)
+        if (cleanTitle.isBlank()) return@withContext null
+        val queries = listOf(
+            "$cleanTitle $artist official video".trim(),
+            "$cleanTitle $artist video song".trim(),
+            "$cleanTitle $artist".trim()
+        ).distinct()
+        for (q in queries) {
+            val found = searchWithContinuation(q, SearchFilter.VIDEOS).getOrNull()?.items.orEmpty()
+                .firstOrNull { it.id.length in 8..16 && !it.id.startsWith("saavn_") && !it.id.startsWith("local_") }
+            if (found != null) return@withContext found.id
+            val npFound = runCatching { NewPipeBridge.search(okHttpClient, q, SearchFilter.VIDEOS) }.getOrNull().orEmpty()
+                .firstOrNull { it.id.length in 8..16 && !it.isLive }
+            if (npFound != null) return@withContext npFound.id
+        }
+        null
     }
 
     private fun parseSaavnSongArray(arr: JSONArray): List<TrackItem> = buildList {

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
@@ -117,6 +118,9 @@ fun LibraryScreen(
     onPickLocalFolderClick: () -> Unit = {},
     onOpenPlaylist: (PlaylistEntity) -> Unit,
     onDeletePlaylist: (PlaylistEntity) -> Unit,
+    onSyncPlaylist: (PlaylistEntity) -> Unit = {},
+    sharedImportUrl: String? = null,
+    onSharedImportUrlConsumed: () -> Unit = {},
     onCancelDownload: (String) -> Unit = {},
     onCancelAllDownloads: () -> Unit = {},
     onDeleteDownload: (DownloadedTrackEntity) -> Unit,
@@ -135,6 +139,15 @@ fun LibraryScreen(
     var importProgress by remember { mutableStateOf(0f) }
     var importStatus by remember { mutableStateOf("") }
     var importError by remember { mutableStateOf<String?>(null) }
+
+    androidx.compose.runtime.LaunchedEffect(sharedImportUrl) {
+        if (!sharedImportUrl.isNullOrBlank()) {
+            importUrlInput = sharedImportUrl
+            importError = null
+            showUrlImportDialog = true
+            onSharedImportUrlConsumed()
+        }
+    }
 
     val totalPlaylistTracks = remember(playlistMeta) { playlistMeta.values.sumOf { it.first } }
     val totalLibraryTracks = likedTracks.size + downloads.size + localTracks.size + totalPlaylistTracks
@@ -409,6 +422,11 @@ fun LibraryScreen(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                    }
+                                    if (!pl.sourceYoutubePlaylistId.isNullOrBlank()) {
+                                        IconButton(onClick = { onSyncPlaylist(pl) }) {
+                                            Icon(Icons.Filled.Refresh, contentDescription = "Sync from YouTube", tint = glass.accentBright)
+                                        }
                                     }
                                     IconButton(onClick = { onDeletePlaylist(pl) }) {
                                         Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant)

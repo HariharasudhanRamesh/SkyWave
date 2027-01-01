@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
@@ -107,6 +108,7 @@ fun CollectionDetailScreen(
     onShufflePlay: (List<TrackItem>) -> Unit,
     onDownloadAll: (List<TrackItem>) -> Unit,
     onCancelDownloadAll: (List<TrackItem>) -> Unit = {},
+    onSavePlaylistClick: ((CollectionDetail) -> Unit)? = null,
     onTrackMoreClick: (TrackItem) -> Unit
 ) {
     BackHandler { onBack() }
@@ -227,6 +229,14 @@ fun CollectionDetailScreen(
                                     desc = "Share playlist",
                                     onClick = shareCollection
                                 )
+                                if (onSavePlaylistClick != null && !detail.browseId.startsWith("local_")) {
+                                    GlassCircleAction(
+                                        icon = Icons.Filled.PlaylistAdd,
+                                        desc = "Save to My Playlists",
+                                        tag = "collection_save_to_library",
+                                        onClick = { onSavePlaylistClick(detail) }
+                                    )
+                                }
                                 GlassCircleAction(
                                     icon = Icons.Filled.Download,
                                     desc = if (isBatchDownloading) "Cancel downloads" else "Download all",

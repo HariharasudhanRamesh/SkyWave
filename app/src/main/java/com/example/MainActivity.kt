@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val openNowPlayingTrigger = MutableStateFlow(0)
     private val openTabTrigger = MutableStateFlow<String?>(null)
+    private val sharedPlaylistUrlFlow = MutableStateFlow<String?>(null)
     private val isInPipMode = MutableStateFlow(false)
 
     @OptIn(UnstableApi::class)
@@ -64,6 +65,7 @@ class MainActivity : ComponentActivity() {
             val authState by app.authRepository.authState.collectAsStateWithLifecycle(initialValue = AuthState())
             val deepLinkCount by openNowPlayingTrigger.collectAsStateWithLifecycle()
             val requestedTab by openTabTrigger.collectAsStateWithLifecycle()
+            val sharedPlaylistUrl by sharedPlaylistUrlFlow.collectAsStateWithLifecycle()
             val inPip by isInPipMode.collectAsStateWithLifecycle()
             val scope = rememberCoroutineScope()
             var showSplash by rememberSaveable { mutableStateOf(true) }
@@ -148,7 +150,9 @@ class MainActivity : ComponentActivity() {
                                 viewModel = viewModel,
                                 openNowPlayingTrigger = deepLinkCount,
                                 openTabRoute = requestedTab,
-                                onTabRouteConsumed = { openTabTrigger.value = null }
+                                onTabRouteConsumed = { openTabTrigger.value = null },
+                                sharedPlaylistUrl = sharedPlaylistUrl,
+                                onSharedPlaylistUrlConsumed = { sharedPlaylistUrlFlow.value = null }
                             )
                         }
                     }
@@ -188,6 +192,16 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(SkyWavePlaybackService.EXTRA_OPEN_NOW_PLAYING, false) == true) {
             intent.removeExtra(SkyWavePlaybackService.EXTRA_OPEN_NOW_PLAYING)
             openNowPlayingTrigger.value += 1
+        }
+        // Handle Android Share Intent for YouTube / Spotify playlist links
+        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+            val urlMatch = Regex("https?://\\S+").find(sharedText)?.value
+            if (urlMatch != null && (urlMatch.contains("list=") || urlMatch.contains("spotify.com/playlist/"))) {
+                sharedPlaylistUrlFlow.value = urlMatch
+                openTabTrigger.value = "library"
+                return
+            }
         }
         val data = intent?.data ?: return
         if (data.scheme == "skywave" && data.host == "tab") {

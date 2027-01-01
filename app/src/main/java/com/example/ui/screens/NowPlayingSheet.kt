@@ -400,17 +400,34 @@ fun NowPlayingSheet(
                                                 PlayerView(ctx).apply {
                                                     player = exoPlayer
                                                     useController = false
+                                                    keepScreenOn = true
                                                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                                                 }
                                             },
-                                            update = { pv -> if (pv.player !== exoPlayer) pv.player = exoPlayer },
+                                            update = { pv ->
+                                                if (pv.player !== exoPlayer) pv.player = exoPlayer
+                                                pv.keepScreenOn = playerState.isPlaying || playerState.isSwitchingToVideo
+                                            },
                                             modifier = Modifier.fillMaxSize()
                                         )
-                                        if (playerState.isResolving || playerState.isBuffering) {
-                                            CircularProgressIndicator(
-                                                color = glass.accent,
-                                                modifier = Modifier.align(Alignment.Center)
-                                            )
+                                        if (playerState.isSwitchingToVideo || playerState.isResolving || playerState.isBuffering) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(Color.Black.copy(alpha = if (playerState.isSwitchingToVideo || playerState.isResolving) 0.72f else 0.32f)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    CircularProgressIndicator(color = glass.accentBright)
+                                                    if (playerState.isSwitchingToVideo || playerState.isResolving) {
+                                                        Text(
+                                                            "Loading official music video…",
+                                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                            color = Color.White
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
                                         IconButton(
                                             onClick = {
