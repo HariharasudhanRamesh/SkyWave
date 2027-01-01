@@ -433,6 +433,12 @@ data class PlayerPreferences(
     val liveBgEnabled: Boolean = true,
     val liveBgThemeId: String = "default_liquid_wave",
     val liveBgOpacity: Float = 0.65f,
+    // Profile & Update Preferences (v1.8.0)
+    val profileName: String = "SkyWave Listener",
+    val profileHandle: String = "@skywave",
+    val profileBadge: String = "SKYWAVE PRO",
+    val profileAvatarUri: String = "",
+    val skippedUpdateVersionCode: Int = -1,
     // Language & Local SAF
     val appLanguage: AppLanguage = AppLanguage.EN,
     val localMusicTreeUri: String = ""
