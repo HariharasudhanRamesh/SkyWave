@@ -95,6 +95,7 @@ fun HomeScreen(
     errorMessage: String?,
     currentTrackId: String?,
     isPlaying: Boolean,
+    profileAvatarUri: String = "",
     bottomPadding: PaddingValues,
     onMoodSelected: (String) -> Unit,
     onItemClick: (TrackItem, List<TrackItem>) -> Unit,
@@ -163,7 +164,7 @@ fun HomeScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .background(glass.glassSurfaceStrong)
                             .border(
@@ -173,12 +174,21 @@ fun HomeScreen(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Person,
-                            contentDescription = "Profile & Settings",
-                            tint = glass.accentBright,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        if (profileAvatarUri.isNotBlank()) {
+                            AsyncImage(
+                                model = profileAvatarUri,
+                                contentDescription = "Profile photo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().clip(CircleShape)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Person,
+                                contentDescription = "Profile & Settings",
+                                tint = glass.accentBright,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
                 }
             }
