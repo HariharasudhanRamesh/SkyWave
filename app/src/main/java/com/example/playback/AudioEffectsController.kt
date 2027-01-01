@@ -26,7 +26,7 @@ class AudioEffectsController {
     )
 
     fun attachToSession(audioSessionId: Int) {
-        if (audioSessionId == 0 || audioSessionId == currentSessionId) return
+        if (audioSessionId <= 0 || audioSessionId == currentSessionId) return
         release()
         currentSessionId = audioSessionId
         try { equalizer = Equalizer(0, audioSessionId) } catch (_: Throwable) { equalizer = null }
