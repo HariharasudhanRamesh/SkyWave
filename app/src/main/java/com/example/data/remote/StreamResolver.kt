@@ -132,10 +132,11 @@ class StreamResolver(
             var cur = error
             var depth = 0
             while (cur != null && depth < 6) {
-                if (cur is HttpDataSource.InvalidResponseCodeException && cur.responseCode == 403) {
+                if (cur is HttpDataSource.InvalidResponseCodeException && (cur.responseCode == 403 || cur.responseCode == 410)) {
                     return true
                 }
-                if (cur.message?.contains("403") == true) {
+                val msg = cur.message.orEmpty()
+                if (msg.contains("403") || msg.contains("410")) {
                     return true
                 }
                 cur = cur.cause
