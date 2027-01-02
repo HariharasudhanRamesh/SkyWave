@@ -2,7 +2,8 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/auth-callback", "destination": "/auth-callback.html" }
+    { "source": "/auth-callback", "destination": "/auth-callback.html" },
+    { "source": "/watch", "destination": "/watch.html" }
   ],
   "headers": [
     {
@@ -27,6 +28,18 @@
     },
     {
       "source": "/index.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/watch",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/watch.html",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]
