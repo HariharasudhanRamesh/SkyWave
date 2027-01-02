@@ -22,6 +22,7 @@ object SecureTokenStorage {
     private const val GCM_IV_LENGTH = 12
     private const val GCM_TAG_BITS = 128
     private const val PREFIX = "enc:v1:"
+    private val decryptCache = java.util.concurrent.atomic.AtomicReference<Pair<String, String>?>(null)
 
     private fun getOrCreateKey(): SecretKey {
         val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
@@ -66,6 +67,9 @@ object SecureTokenStorage {
     fun decrypt(stored: String): String {
         if (stored.isEmpty()) return ""
         if (!stored.startsWith(PREFIX)) return stored // legacy plaintext migration path
+        decryptCache.get()?.let { (cachedRaw, cachedPlain) ->
+            if (cachedRaw == stored) return cachedPlain
+        }
         return runCatching {
             val raw = Base64.decode(stored.removePrefix(PREFIX), Base64.NO_WRAP)
             if (raw.size <= GCM_IV_LENGTH) return@runCatching ""
@@ -73,7 +77,13 @@ object SecureTokenStorage {
             val ciphertext = raw.copyOfRange(GCM_IV_LENGTH, raw.size)
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
-            String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+            String(cipher.doFinal(ciphertext), Charsets.UTF_8).also { plain ->
+                decryptCache.set(stored to plain)
+            }
         }.getOrDefault("")
+    }
+
+    fun clearCache() {
+        decryptCache.set(null)
     }
 }

@@ -26,7 +26,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
@@ -81,6 +85,7 @@ fun AuthScreen(
 ) {
     val glass = LocalSkyWaveGlass.current
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
 
     var isSignUpMode by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
@@ -89,15 +94,58 @@ fun AuthScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
+    var showResendVerify by remember { mutableStateOf(false) }
 
-    // Smooth ambient aurora drift behind the Liquid Glass card
-    val auroraTransition = rememberInfiniteTransition(label = "auth_aurora")
-    val drift by auroraTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Reverse),
-        label = "auth_drift"
-    )
+    fun submitAuth() {
+        if (isLoading) return
+        val trimmed = email.trim().replace("\n", "").replace("\r", "")
+        if (!SupabaseClient.isValidEmail(trimmed)) {
+            errorMessage = "Please enter a valid email address."
+            return
+        }
+        if (password.length < 6) {
+            errorMessage = "Password must be at least 6 characters."
+            return
+        }
+        focusManager.clearFocus()
+        isLoading = true
+        errorMessage = null
+        infoMessage = null
+        showResendVerify = false
+        scope.launch {
+            if (isSignUpMode) {
+                supabaseClient.signUpWithPassword(trimmed, password)
+                    .onSuccess { session ->
+                        isLoading = false
+                        if (session != null) {
+                            onAuthenticated(session)
+                        } else {
+                            infoMessage = "Account created! Check your email to verify, then sign in."
+                            isSignUpMode = false
+                            showResendVerify = true
+                        }
+                    }
+                    .onFailure { e ->
+                        isLoading = false
+                        errorMessage = e.localizedMessage ?: "Sign-up failed"
+                    }
+            } else {
+                supabaseClient.signInWithPassword(trimmed, password)
+                    .onSuccess { session ->
+                        isLoading = false
+                        onAuthenticated(session)
+                    }
+                    .onFailure { e ->
+                        isLoading = false
+                        val msg = e.localizedMessage ?: "Sign-in failed"
+                        errorMessage = msg
+                        if (msg.contains("verify your email", ignoreCase = true)) {
+                            showResendVerify = true
+                        }
+                    }
+            }
+        }
+    }
 
     val cardShape = RoundedCornerShape(32.dp)
     val inputShape = RoundedCornerShape(18.dp)
@@ -113,24 +161,24 @@ fun AuthScreen(
             .imePadding(),
         contentAlignment = Alignment.Center
     ) {
-        // Luminous Sky Blue & Cyan aurora orbs for genuine glass refraction
+        // Static GPU-cached Sky Blue & Cyan aurora orbs (zero per-frame redraw jank while typing!)
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(Color(0xFF0EA5E9).copy(alpha = 0.42f), Color.Transparent),
-                    center = Offset(size.width * (0.18f + drift * 0.16f), size.height * (0.18f + drift * 0.06f)),
+                    center = Offset(size.width * 0.22f, size.height * 0.20f),
                     radius = size.width * 0.72f
                 ),
-                center = Offset(size.width * (0.18f + drift * 0.16f), size.height * (0.18f + drift * 0.06f)),
+                center = Offset(size.width * 0.22f, size.height * 0.20f),
                 radius = size.width * 0.72f
             )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(Color(0xFF22D3EE).copy(alpha = 0.28f), Color.Transparent),
-                    center = Offset(size.width * (0.88f - drift * 0.14f), size.height * (0.76f - drift * 0.08f)),
+                    center = Offset(size.width * 0.84f, size.height * 0.74f),
                     radius = size.width * 0.78f
                 ),
-                center = Offset(size.width * (0.88f - drift * 0.14f), size.height * (0.76f - drift * 0.08f)),
+                center = Offset(size.width * 0.84f, size.height * 0.74f),
                 radius = size.width * 0.78f
             )
             drawCircle(
@@ -259,7 +307,14 @@ fun AuthScreen(
                             focusedLabelColor = Color(0xFF7DD3FC),
                             unfocusedLabelColor = Color(0xFFBAE6FD)
                         ),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next,
+                            autoCorrectEnabled = false
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -292,7 +347,14 @@ fun AuthScreen(
                             focusedLabelColor = Color(0xFF7DD3FC),
                             unfocusedLabelColor = Color(0xFFBAE6FD)
                         ),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                            autoCorrectEnabled = false
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { submitAuth() }
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -343,48 +405,7 @@ fun AuthScreen(
                             .border(1.dp, Color.White.copy(alpha = 0.42f), RoundedCornerShape(50))
                     ) {
                         Button(
-                            onClick = {
-                                val trimmed = email.trim()
-                                if (!Patterns.EMAIL_ADDRESS.matcher(trimmed).matches()) {
-                                    errorMessage = "Please enter a valid email address."
-                                    return@Button
-                                }
-                                if (password.length < 6) {
-                                    errorMessage = "Password must be at least 6 characters."
-                                    return@Button
-                                }
-                                isLoading = true
-                                errorMessage = null
-                                infoMessage = null
-                                scope.launch {
-                                    if (isSignUpMode) {
-                                        supabaseClient.signUpWithPassword(trimmed, password)
-                                            .onSuccess { session ->
-                                                isLoading = false
-                                                if (session != null) {
-                                                    onAuthenticated(session)
-                                                } else {
-                                                    infoMessage = "Account created! Check your email to confirm, then sign in."
-                                                    isSignUpMode = false
-                                                }
-                                            }
-                                            .onFailure { e ->
-                                                isLoading = false
-                                                errorMessage = e.localizedMessage ?: "Sign-up failed"
-                                            }
-                                    } else {
-                                        supabaseClient.signInWithPassword(trimmed, password)
-                                            .onSuccess { session ->
-                                                isLoading = false
-                                                onAuthenticated(session)
-                                            }
-                                            .onFailure { e ->
-                                                isLoading = false
-                                                errorMessage = e.localizedMessage ?: "Sign-in failed"
-                                            }
-                                    }
-                                }
-                            },
+                            onClick = { submitAuth() },
                             enabled = !isLoading,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color.Transparent,
@@ -402,6 +423,64 @@ fun AuthScreen(
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
                                 color = Color(0xFF021626)
                             )
+                        }
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!isSignUpMode) {
+                            TextButton(
+                                enabled = !isLoading,
+                                onClick = {
+                                    val trimmed = email.trim()
+                                    if (!SupabaseClient.isValidEmail(trimmed)) {
+                                        errorMessage = "Enter your email above to receive a reset link."
+                                        return@TextButton
+                                    }
+                                    isLoading = true
+                                    errorMessage = null
+                                    infoMessage = null
+                                    scope.launch {
+                                        supabaseClient.resetPasswordForEmail(trimmed)
+                                            .onSuccess {
+                                                isLoading = false
+                                                infoMessage = "Password reset link sent to $trimmed."
+                                            }
+                                            .onFailure { e ->
+                                                isLoading = false
+                                                errorMessage = e.localizedMessage ?: "Could not send reset email."
+                                            }
+                                    }
+                                }
+                            ) {
+                                Text("Forgot Password?", style = MaterialTheme.typography.labelSmall, color = Color(0xFFBAE6FD))
+                            }
+                        }
+                        if (showResendVerify) {
+                            TextButton(
+                                enabled = !isLoading,
+                                onClick = {
+                                    val trimmed = email.trim()
+                                    if (!SupabaseClient.isValidEmail(trimmed)) {
+                                        errorMessage = "Enter your email above to resend verification."
+                                        return@TextButton
+                                    }
+                                    isLoading = true
+                                    errorMessage = null
+                                    scope.launch {
+                                        supabaseClient.resendConfirmationEmail(trimmed)
+                                            .onSuccess {
+                                                isLoading = false
+                                                infoMessage = "Verification email resent to $trimmed."
+                                            }
+                                            .onFailure { e ->
+                                                isLoading = false
+                                                errorMessage = e.localizedMessage ?: "Could not resend email."
+                                            }
+                                    }
+                                }
+                            ) {
+                                Text("Resend Email", style = MaterialTheme.typography.labelSmall, color = Color(0xFF6EE7B7))
+                            }
                         }
                     }
 

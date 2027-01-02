@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-**Only the latest signed release** (`v4.5.5` BestPartAnalyzer Crash Fix Edition, `versionCode 455`, R8-optimized APK with short-track `coerceIn` crash fix, live-verified `ANDROID`/`IOS`/`ANDROID_VR` client rotation, mid-file HTTP 403 probe, leak-free `HeaderRegistry`, cross-host fallback, exact root-cause diagnostics, Voice AI + Auto Language, Resume-on-Reopen & Auto Supabase Cloud Backup built with permanent keystore `my-upload-key.jks`, SHA-256: `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`) is supported and available for download. All older versions have been retired and removed from GitHub Releases and Supabase.
+**Only the latest signed release** (`v4.6.0` 100 Upgrades & Login Security Edition, `versionCode 460`, R8-optimized APK with hardened Supabase Auth + decrypt cache, 100 new upgrades (`810` total live features), `BestPartAnalyzer` fix, `ANDROID`/`IOS` rotation, mid-file HTTP 403 probe, leak-free `HeaderRegistry`, Voice AI, `2027-01-02` Apache-2.0 Notice & Auto Supabase Cloud Backup built with permanent keystore `my-upload-key.jks`, SHA-256: `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`) is supported and available for download. All older versions have been retired and removed from GitHub Releases and Supabase.
 
 | Version | Supported | Download | Notes |
 | ------- | --------- | -------- | ----- |
-| `4.5.5` (2027 Latest) | :white_check_mark: | [SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.5/SkyWave.apk) | Only supported & downloadable version |
-| `< 4.5.5` (All older versions) | :x: | Removed | Unsupported • No longer downloadable • Upgrade to `4.5.5` |
+| `4.6.0` (2027 Latest) | :white_check_mark: | [SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.6.0/SkyWave.apk) | Only supported & downloadable version |
+| `< 4.6.0` (All older versions) | :x: | Removed | Unsupported • No longer downloadable • Upgrade to `4.6.0` |
 
 ## Security Architecture & Hardening
 

@@ -206,7 +206,7 @@ val SKYWAVE_40_FEATURES = listOf(
  * - 20 real Android OS integration features (a01..a20) invoking official system APIs.
  */
 val SKYWAVE_ALL_210_FEATURES: List<LabFeatureItem> by lazy {
-    SKYWAVE_40_FEATURES + SKYWAVE_V3_NEW_100_FEATURES + SKYWAVE_ANDROID_OS_20_FEATURES + SkyWave2027Catalog.ITEMS
+    SKYWAVE_40_FEATURES + SKYWAVE_V3_NEW_100_FEATURES + SKYWAVE_ANDROID_OS_20_FEATURES + SkyWave2027Catalog.ITEMS + SkyWaveV460Upgrades.ITEMS
 }
 
 @Composable
@@ -224,8 +224,8 @@ fun GlassLab40Dialog(
     val dim by SkyWaveExtrasPrefs.ambientDim.collectAsState()
 
     val categories = listOf(
-        "All (710)"
-    ) + SkyWave2027Catalog.CATEGORY_NAMES + listOf(
+        "All (810)"
+    ) + SkyWaveV460Upgrades.CATEGORY_NAMES + SkyWave2027Catalog.CATEGORY_NAMES + listOf(
         "Android OS (20)",
         "Speed & Engine",
         "Network Pro",

@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.5) — Best Part Crash Fix, Global 403 Stream Fix, ANDROID/IOS InnerTube &amp; Diagnostics" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.6.0) — 100 New Upgrades, Login Fixes, Speed Engine &amp; Global 403 Stream Fix" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.5.5 • Hotfix 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.5/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.6.0 • 100 Upgrades + Login Fix)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.6.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -34,37 +34,37 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🎨 **v4.5.4 Global Stream Fix, Voice AI & Resume Showcase**
+## 🎨 **v4.6.0 Speed, Login Fixes & 100 Upgrades Showcase**
 
-<img src="./assets/skywave-v454-hero.jpg" width="100%" alt="SkyWave v4.5.4 — Global 403 Stream Fix, Mid-Range Probe, Voice AI &amp; Resume" />
+<img src="./assets/skywave-v460-hero.jpg" width="100%" alt="SkyWave v4.6.0 — 100 New Upgrades, Login Fixes, Speed Engine &amp; Global 403 Stream Fix" />
 
 <br/>
 
-| ⚡ Stream Engine Overhaul | 🛡️ Diagnostics &amp; Zero Header Leak |
+| 🔐 Auth Bugs Fixed &amp; Hardened | 🚀 100 New Upgrades (`u001`–`u100`) |
 | :---: | :---: |
-| <img src="./assets/skywave-v454-streamfix.jpg" width="440" alt="SkyWave v4.5.4 — ANDROID 20.10, IOS 20.51, Mid-Range Probe &amp; JioSaavn 320k" /> | <img src="./assets/skywave-v454-diagnostics.jpg" width="440" alt="SkyWave v4.5.4 — HeaderRegistry, Cross-Host Retry &amp; Root Cause Log" /> |
-| 🎤 **Voice AI &amp; Auto-Language Detection** | 💎 **Pure Liquid Glass UI (2027)** |
-| <img src="./assets/skywave-v454-ai.jpg" width="440" alt="SkyWave v4.5.4 — Voice AI Mic, Auto-Language &amp; Self-Healing Auto-Fix" /> | <img src="./assets/skywave-v454-glass.jpg" width="440" alt="SkyWave v4.5.4 — Compact Feed, Search &amp; Now Playing Liquid Glass UI" /> |
-| 🧩 **10 Home Screen Widgets &amp; Supabase Cloud** | |
-| <img src="./assets/skywave-v454-ecosystem.jpg" width="440" alt="SkyWave v4.5.4 — 10 Widgets, 20 Offline Soundscapes, 20 HD Video Loops &amp; Supabase RLS" /> | |
+| <img src="./assets/skywave-v460-auth.jpg" width="440" alt="SkyWave v4.6.0 — Forgot Password, Resend Verify, No Login Flash &amp; Keystore Cache" /> | <img src="./assets/skywave-v460-upgrades.jpg" width="440" alt="SkyWave v4.6.0 — 100 New Upgrades Matrix (810 Total Live Features)" /> |
+| 🌐 **App, Website, SEO &amp; Security** | ⚡ **Stream Engine (`ANDROID` / `IOS`)** |
+| <img src="./assets/skywave-v460-ecosystem.jpg" width="440" alt="SkyWave v4.6.0 — GitHub, Vercel /watch SEO, /license &amp; Supabase RLS" /> | <img src="./assets/skywave-v454-streamfix.jpg" width="440" alt="SkyWave — ANDROID 20.10, IOS 20.51, Mid-Range Probe &amp; JioSaavn 320k" /> |
 
 <br/>
 
-### **🎬 Watch the Official `v4.5.4` AI-Narrated Demo Video**
-[![Watch SkyWave v4.5.4 AI Demo Video](./assets/skywave-v454-hero.jpg)](https://skywave-app.vercel.app/#demo-video)
+### **🎬 Watch the Official `v4.6.0` AI-Narrated Demo Video (`89.5s` HD)**
+[![Watch SkyWave v4.6.0 AI Demo Video](./assets/skywave-v460-hero.jpg)](https://skywave-app.vercel.app/watch)
 
-[**▶ Play on Website (HD + AI Voice-Over)**](https://skywave-app.vercel.app/#demo-video) &nbsp;•&nbsp; [**⬇ Direct MP4 Download (GitHub Pages)**](https://hariharasudhanramesh.github.io/SkyWave/videos/skywave-demo.mp4) &nbsp;•&nbsp; [**📦 Latest Release**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest)
+[**▶ Open Watch Page (HD + AI Voice-Over)**](https://skywave-app.vercel.app/watch) &nbsp;•&nbsp; [**⬇ Direct MP4 Download (GitHub Pages)**](https://hariharasudhanramesh.github.io/SkyWave/videos/skywave-demo.mp4) &nbsp;•&nbsp; [**📦 Latest Release**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest)
 
 </div>
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.5.5` — `BestPartAnalyzer` Crash Fix!**
+## 🚀 **What's New in SkyWave `v4.6.0` — 100 Upgrades, Login Bug Fixes & Silky Speed!**
 
 | Fix / Upgrade | Details |
 |---|---|
-| **🛠️ Fixed Short-Track Crash (`BestPartAnalyzer.kt`)** | Fixed `IllegalArgumentException: Cannot coerce value to an empty range: maximum 10000 is less than minimum 12000` when tapping **`♪ Best part`** on tracks shorter than `33.3s` (e.g., `30s` clips). Added guaranteed `safeMin <= safeMax` bounds for all durations (`0ms`–`∞`), plus regression sweep unit test in `SkyWaveCoreTest`. |
-| **✨ All `v4.5.4` Upgrades Preserved** | Global 403 stream fix (`ANDROID 20.10.38` / `IOS` rotation + 512 B mid-file probe), leak-free `HeaderRegistry`, cross-host 403 fallback, JioSaavn `320k→96k` probe, exact root-cause `Log` diagnostics, Voice AI + Auto-Language, Self-Heal, Resume Last Track & Supabase Cloud Backup! |
+| **🔐 Login & Auth Bugs Fixed (`AuthScreen`, `SupabaseClient`, `MainActivity`)** | Added **Forgot Password** (`resetPasswordForEmail`) & **Resend Confirmation Email** (`resendConfirmationEmail`), friendly error mapping (`invalid_credentials`, `email_not_confirmed`, `429`), transient retry on all auth calls, `AuthState.isLoaded` gate (**eliminates login screen flash on cold start!**), encoded fragment parsing (`skywave://auth-callback`), strict real UUID check (no fake `"verified_user"` fallback!), **`ImeAction.Next` / `Done`**, `autoCorrectEnabled = false`, and double-tap lock! |
+| **⚡ Speed & Zero-Jank Smoothness (`SecureTokenStorage`, `AuthScreen`)** | Replaced perpetual 120 FPS aurora redraws behind the keyboard with static GPU radial orbs (cooler battery & instant typing!), added thread-safe in-memory Keystore decrypt cache (zero repeated IPC on DataStore emits), and guarded corrupt tokens after OS restore! |
+| **🚀 100 NEW Working Upgrades (`SkyWaveV460Upgrades.kt`, `u001`–`u100`)** | Added **5 new categories (20 upgrades each = 100 total)** wired live inside Glass Lab (**`810` total live features!**): Auth & Security, Speed Engine, Stream Shield, Audio DSP Lab & Smart UX — lazy-allocated (`0 ms` cold-start cost)! |
+| **✨ All `v4.5.5` & `v4.5.4` Fixes Preserved** | `BestPartAnalyzer` short-track crash fix, `ANDROID 20.10.38` / `IOS 20.51.39` rotation + 512 B mid-file 403 probe, leak-free `HeaderRegistry`, JioSaavn `320k→96k`, exact `Log` diagnostics, Voice AI, dedicated `/watch` Video SEO page, and `2027-01-02` Apache-2.0 copyright & `/license` page! |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -111,25 +111,25 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.5/SkyWave.apk)** | `v4.5.5` (`versionCode 455`) • `68.4 MB` • In-Place Update |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.6.0/SkyWave.apk)** | `v4.6.0` (`versionCode 460`) • `68.4 MB` • In-Place Update |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v4.5.5`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v4.6.0`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
 ## 🛡️ **Supported Versions**
 
-Only the **latest release (`4.5.5` • `BestPartAnalyzer` Crash Fix)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+Only the **latest release (`4.6.0` • 100 Upgrades + Login Fixes + Speed Engine)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `4.5.5` (2027 Latest) | :white_check_mark: | Only supported & downloadable release |
-| `< 4.5.5` (All older versions) | :x: | Retired & removed • Upgrade to `4.5.5` |
+| `4.6.0` (2027 Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 4.6.0` (All older versions) | :x: | Retired & removed • Upgrade to `4.6.0` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting, and **[SUPPORT.md](./SUPPORT.md)** for troubleshooting and help.
 
@@ -166,7 +166,8 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
-- **`v4.5.5` (BestPartAnalyzer Crash Fix — Latest)** — Fixed `IllegalArgumentException` empty-range crash (`max 10000 < min 12000`) when tapping `Best part` on tracks shorter than `33.3s` (`BestPartAnalyzer.kt`), audited all `coerceIn()` calls across the codebase, and added a duration-edge-case regression test in `SkyWaveCoreTest`.
+- **`v4.6.0` (100 Upgrades, Login Fixes & Speed Engine — Latest)** — Fixed login & deep-link bugs (`resetPasswordForEmail`, `resendConfirmationEmail`, friendly GoTrue errors, `AuthState.isLoaded` eliminating cold-start login flash, encoded fragment parsing, strict real UUID check, `ImeAction.Next`/`Done`, `autoCorrectEnabled = false`, double-tap lock), added in-memory Keystore decrypt cache & static GPU auth orbs, added **100 real upgrades (`SkyWaveV460Upgrades.kt`, `810` total live features)**, `2027-01-02` Copyright/Apache-2.0 Notice across App & Website, dedicated `/watch` SEO page, and fresh `v4.6.0` showcase images + `89.5s` AI demo video!
+- **`v4.5.5` (BestPartAnalyzer Crash Fix)** — Fixed `IllegalArgumentException` empty-range crash (`max 10000 < min 12000`) when tapping `Best part` on tracks shorter than `33.3s` (`BestPartAnalyzer.kt`), audited all `coerceIn()` calls across the codebase, and added a duration-edge-case regression test in `SkyWaveCoreTest`.
 - **`v4.5.4` (Global 403 Stream Fix & Diagnostics)** — Added `ANDROID (20.10.38)` & `IOS (20.51.39)` to InnerTube rotation (synced to Supabase `app_config`), upgraded `probeStreamUrl()` to a **512 B mid-file Range probe** catching fake-206 403 walls, added leak-free `HeaderRegistry` keyed by URL / `(id, itag)`, preserved `AAC + OPUS` fallbacks, probed JioSaavn Direct URLs (`320k → 160k → 96k`), added cross-host 403 rotation before re-fetching, and upgraded `Log` diagnostics with exact HTTP status code, host, MIME type & full chained root cause! Fresh **`v4.5.4`** showcase images + AI-narrated demo video!
 - **`v4.5.3` (Voice AI & Self-Healing)** — Added Voice AI + Auto-Language Detection, live Self-Healing Auto-Fix, Resume Last Track on Reopen (`LastPlaybackStore`), `SimpleCache` bypass on `googlevideo.com`, and `450ms` instant playback start!
 - **`v4.2.1` (Swipe-Stop Fix & Speed Upgrade)** — Fixed swipe-away from Recent Apps (`android:stopWithTask="true"` + unconditional `onTaskRemoved()` teardown stopping ExoPlayer, Ambient Studio & canceling notification cleanly while preserving Home/Lock Screen background play), halved root Compose recompositions (`400ms` change-only progress ticker), lowered `HorizontalPager` offscreen pages (`2` → `1`), and moved deduplicated widget broadcasts to `Dispatchers.IO`.

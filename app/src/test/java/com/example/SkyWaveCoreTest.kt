@@ -372,4 +372,32 @@ class SkyWaveCoreTest {
             }
         }
     }
+
+    @Test
+    fun supabaseAuth_formatsFriendlyErrorsAndParsesEncodedDeepLink() {
+        val wrongPw = com.example.data.remote.SupabaseClient.formatAuthErrorMessage(400, """{"error_description":"Invalid login credentials"}""", "Sign-in failed")
+        assertTrue(wrongPw.contains("Wrong email or password"))
+
+        val unverified = com.example.data.remote.SupabaseClient.formatAuthErrorMessage(400, """{"msg":"Email not confirmed"}""", "Sign-in failed")
+        assertTrue(unverified.contains("verify your email"))
+
+        val rateLim = com.example.data.remote.SupabaseClient.formatAuthErrorMessage(429, "{}", "Sign-in failed")
+        assertTrue(rateLim.contains("Too many attempts"))
+
+        val params = com.example.data.remote.SupabaseClient.parseDeepLinkAuthParams(
+            encodedFragment = "access_token=abc%2Bdef%3D&refresh_token=r1%26r2",
+            encodedQuery = null
+        )
+        assertEquals("abc+def=", params["access_token"])
+        assertEquals("r1&r2", params["refresh_token"])
+    }
+
+    @Test
+    fun v460Upgrades_contains100UniqueEntriesAcross5Categories() {
+        val items = com.example.ui.components.SkyWaveV460Upgrades.ITEMS
+        assertEquals(100, items.size)
+        assertEquals(100, items.map { it.id }.toSet().size)
+        assertEquals(5, com.example.ui.components.SkyWaveV460Upgrades.CATEGORY_NAMES.size)
+        assertTrue(items.all { it.title.isNotBlank() && it.desc.isNotBlank() })
+    }
 }

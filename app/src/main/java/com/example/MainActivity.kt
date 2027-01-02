@@ -127,7 +127,7 @@ class MainActivity : ComponentActivity() {
                     appLanguage = prefs.appLanguage
                 ) {
                     val stage = when {
-                        showSplash -> "splash"
+                        showSplash || !authState.isLoaded -> "splash"
                         !authState.isSignedIn && !authState.guestSkipped -> "auth"
                         else -> "home"
                     }
@@ -215,29 +215,43 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (data.scheme == "skywave" && data.host == "auth-callback") {
-            val fragment = data.fragment.orEmpty()
-            val query = data.encodedQuery.orEmpty()
-            val raw = fragment.ifBlank { query }
-            val params = raw.split("&").mapNotNull { part ->
-                val idx = part.indexOf("=")
-                if (idx <= 0) null
-                else part.substring(0, idx) to java.net.URLDecoder.decode(part.substring(idx + 1), "UTF-8")
-            }.toMap()
+            val params = com.example.data.remote.SupabaseClient.parseDeepLinkAuthParams(
+                encodedFragment = data.encodedFragment,
+                encodedQuery = data.encodedQuery
+            )
+            val errDesc = params["error_description"] ?: params["error"]
+            if (!errDesc.isNullOrBlank()) {
+                android.widget.Toast.makeText(this, "Sign-in link error: $errDesc", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
             val accessToken = params["access_token"].orEmpty()
             val refreshToken = params["refresh_token"].orEmpty()
             if (accessToken.isNotBlank()) {
                 val app = application as SkyWaveApp
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                    val userRes = app.supabaseClient.fetchUserFromToken(accessToken)
-                    val (uid, email) = userRes.getOrDefault("verified_user" to "")
-                    app.authRepository.saveSession(
-                        com.example.data.remote.SupabaseAuthSession(
-                            accessToken = accessToken,
-                            refreshToken = refreshToken,
-                            userId = uid,
-                            email = email
+                    var userRes = app.supabaseClient.fetchUserFromToken(accessToken)
+                    if (userRes.isFailure) {
+                        kotlinx.coroutines.delay(500L)
+                        userRes = app.supabaseClient.fetchUserFromToken(accessToken)
+                    }
+                    userRes.onSuccess { (uid, email) ->
+                        app.authRepository.saveSession(
+                            com.example.data.remote.SupabaseAuthSession(
+                                accessToken = accessToken,
+                                refreshToken = refreshToken,
+                                userId = uid,
+                                email = email
+                            )
                         )
-                    )
+                    }.onFailure {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            android.widget.Toast.makeText(
+                                this@MainActivity,
+                                "Could not verify sign-in session. Please sign in manually.",
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
                 }
             }
         }
