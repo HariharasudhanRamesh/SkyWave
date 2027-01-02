@@ -695,17 +695,18 @@ fun FloatingMiniPlayer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 5.dp),
+                    .height(58.dp)
+                    .padding(start = 9.dp, end = 9.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .border(
                             width = if (playerState.isPlaying) 1.4.dp else 0.9.dp,
                             color = if (playerState.isPlaying) glass.accentBright.copy(alpha = 0.78f) else glass.glassBorder,
-                            shape = CircleShape
+                            shape = RoundedCornerShape(14.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -713,7 +714,7 @@ fun FloatingMiniPlayer(
                         url = track.thumbnailUrl,
                         contentDescription = stringResource(R.string.cd_album_art),
                         modifier = Modifier.fillMaxSize(),
-                        shape = CircleShape
+                        shape = RoundedCornerShape(14.dp)
                     )
                 }
                 Spacer(Modifier.width(10.dp))
