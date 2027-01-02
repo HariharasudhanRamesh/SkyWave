@@ -260,7 +260,7 @@ object NewPipeBridge {
                 trackTitle = titleHint,
                 stage = "NEWPIPE",
                 source = "NewPipe v0.27.3",
-                detail = err.localizedMessage?.take(70) ?: "Extraction failed",
+                detail = StreamResolver.formatDetailedError(err, maxDepth = 4),
                 isSuccess = false
             )
         }.getOrNull()

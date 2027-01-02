@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.3) — AI Voice &amp; Auto-Lang, Self-Healing Fixes, Resume Last Track &amp; Faster Stream Engine" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.4) — Global 403 Stream Fix, ANDROID/IOS InnerTube, Mid-Range Probe &amp; Diagnostics" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.5.3 • 68.4 MB Voice AI 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.3/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.5.4 • Streaming Fix 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.4/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -34,9 +34,9 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🎨 **v4.5.3 Voice AI, Auto-Fix & Resume Showcase**
+## 🎨 **v4.5.4 Global Stream Fix, Voice AI & Resume Showcase**
 
-<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.5.3 — Voice AI, Auto Language, Self-Healing Fixes & Resume" />
+<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.5.4 — Global 403 Stream Fix, Mid-Range Probe, Voice AI & Resume" />
 
 <br/>
 
@@ -59,15 +59,15 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.5.3` — Voice AI, Self-Healing Fixes & Resume Last Track!**
+## 🚀 **What's New in SkyWave `v4.5.4` — Global `"Stream issue"` 403 Fix & Diagnostics Overhaul!**
 
 | Fix / Upgrade | Details |
 |---|---|
-| **🎤 Voice AI + Auto Language Detection (`SkyWaveAiAssistantSheet`)** | Speak directly to SkyWave AI using the glowing **Mic** button! Automatically detects **Tamil, Tanglish, Hindi, Hinglish, Telugu, Malayalam, Kannada & English** and replies naturally in the **exact same language**! |
-| **🛠️ Real Self-Healing Auto-Fix inside AI** | Tell the AI about any bug, lag, or stream error (in Tamil, Tanglish, Hindi, or English) and it **actually repairs it live**: clears stale stream caches, resets retry counters, re-syncs audio focus & EQ DSP, refreshes live InnerTube config, forces a fresh HD stream, and prints a full repair checklist! |
-| **▶️ Resume Last Track on Reopen (`LastPlaybackStore`)** | Swipe SkyWave away from Recent Apps → **audio & notification stop immediately** (zero background running!). Reopen SkyWave → **automatically resumes your exact last song from the exact second you left off!** |
-| **⚡ Permanent Audio/Video Stream Fix & 450ms Fast Start** | Bypassed `SimpleCache` on signed `googlevideo.com` URLs (eliminates corrupted partial chunks & random *"Stream issue"* on Audio & Video!), stripped `; codecs=...` MIME suffixes cleanly, skipped redundant double Saavn calls when InnerTube returns ≥2 streams (**1.5–3s faster!**), and lowered initial start buffer **`750ms → 450ms`**! |
-| **✨ All `v4.5.2` Upgrades Included** | Widgets Studio 10/10 artwork previews, Now Playing A–B Loop / Speed / Swipeable Video / Reload / AI orb, Playlist Target spotlight / Lock reorder arrows / Swipe-to-Queue, and Automatic Supabase Cloud Backup! |
+| **🔥 Root-Cause `"Stream issue"` 403 Fix (`InnerTubeClient` & `InnerTubeConfig`)** | Live HTTP probes caught why tracks stalled at `0:00`: `ANDROID_MUSIC` (`client_order[0]`) returns `LOGIN_REQUIRED`, `VISIONOS` returns `400`, `TV_EMBED` returns `403`, and YouTube returns `HTTP 206` on `bytes=0-1023` while blocking full/mid/end playback with `HTTP 403`! Re-ordered clients to **`ANDROID (20.10.38)` → `IOS (20.10.4)` → `IOS (20.51.39)` → `ANDROID_VR`** (synced live to Supabase `app_config`), and upgraded `probeStreamUrl()` to a **512 B mid-file range probe** so fake-206 403 URLs are caught immediately! |
+| **🛡️ Zero Stale Header Leak (`StreamResolver.HeaderRegistry` + `SkyWaveMediaEngine`)** | Fixed the Elvis-operator bug in `OkHttpClient` that leaked stale `Referer`/`Origin` headers onto `googlevideo.com` URLs even when mapped `referer = null`! Now matches exact URL or `(id, itag)` query signature across CDN redirects and strips stale `Referer`, `Origin`, and `Connection` headers cleanly. |
+| **🔄 Multi-Source & Cross-Host Fallback (`PlayerController`)** | Preserves alternate codec backups (**AAC + OPUS**) from the same InnerTube response, probes **JioSaavn Direct** decrypted URLs (`320k → 160k → 96k`), resets `_exoPlayer.stop()` cleanly across Song ↔ Video ↔ Live transitions, and on **HTTP 403/404/410/416** immediately rotates to a different-host fallback (e.g., JioSaavn / Piped) before re-fetching! |
+| **🐞 Exact Root-Cause Logging (`Log` Button & `StreamDiagnosticsDialog`)** | Extracts the **exact** HTTP status code (`403` vs `404` vs `416` — never hardcoded), failing URL host, MIME type, active client name, and full chained root exception (`formatDetailedError`) in monospace inside the `Log` dialog! |
+| **✨ All `v4.5.3` Features Preserved** | Voice AI + Auto-Language Detection, Self-Healing Auto-Fix, Resume Last Track on Reopen, Widgets Studio 10/10 previews, Playlist controls, and Automatic Supabase Cloud Backup! |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SkyWave 2027 (v4.5.3) &mdash; Voice AI, Auto-Lang, Self-Heal &amp; Resume Last Track</title>
+  <title>SkyWave 2027 (v4.5.4) &mdash; Global Stream Fix, ANDROID/IOS InnerTube &amp; Exact Diagnostics</title>
   <meta name="description" content="Download SkyWave v4.5.0 APK for Android &mdash; sleek compact UI overhaul, on-device AI Mood Playlists &amp; Smart Search, Last.fm insights &amp; scrobbles, Spotify Quick Picks, Apple Music track summaries, plus automatic Supabase Cloud Backup." />
   <meta name="keywords" content="SkyWave 2027, SkyWave v4.2.1, SkyWave APK, Android swipe stop MediaSessionService, Ambient Soundscapes Android, Offline Video Wallpapers, Pure Liquid Glass 2027, Android music player, YouTube Music Android" />
   <meta name="author" content="HariharasudhanRamesh" />
@@ -14,11 +14,11 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="SkyWave" />
   <meta property="og:url" content="https://skywave-app.vercel.app/" />
-  <meta property="og:title" content="SkyWave 2027 Voice AI (v4.5.3) &mdash; Auto-Lang &amp; Self-Healing Fixes" />
+  <meta property="og:title" content="SkyWave 2027 (v4.5.4) &mdash; Global 403 Stream Fix &amp; Voice AI" />
   <meta property="og:description" content="Compact UI overhaul, on-device AI Mood Playlists &amp; Smart Search, Last.fm insights &amp; scrobbles, Spotify Quick Picks &amp; automatic Supabase Cloud Backup." />
   <meta property="og:image" content="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v44-hero.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="SkyWave 2027 Voice AI (v4.5.3) &mdash; Auto-Lang &amp; Self-Healing Fixes" />
+  <meta name="twitter:title" content="SkyWave 2027 (v4.5.4) &mdash; Global 403 Stream Fix &amp; Voice AI" />
   <meta name="twitter:description" content="Compact UI overhaul, on-device AI Mood Playlists, Last.fm insights &amp; automatic Supabase Cloud Backup." />
   <meta name="twitter:image" content="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v44-hero.jpg" />
   <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png" />
@@ -32,7 +32,7 @@
     "image": "https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v44-hero.jpg",
     "operatingSystem": "Android 10-16 (API 24+)",
     "applicationCategory": "MultimediaApplication",
-    "softwareVersion": "4.5.3",
+    "softwareVersion": "4.5.4",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "downloadUrl": "https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk",
@@ -829,7 +829,7 @@
     <!-- Hero Section -->
     <header class="hero">
       <div>
-        <div class="pill glass"><span class="dot"></span><span id="liveBadge">SkyWave v4.5.3 &bull; Voice AI, Self-Heal &amp; Resume Last Track</span></div>
+        <div class="pill glass"><span class="dot"></span><span id="liveBadge">SkyWave v4.5.4 &bull; Global 403 Stream Fix &amp; Voice AI</span></div>
         <h1>Music &amp; Video,<br />Liquid Glass Pure.</h1>
         <p class="hero-sub">Sleek compact Android Music &amp; Video player inspired by Apple Music, Spotify &amp; Last.fm &mdash; featuring on-device AI Mood Playlists &amp; Smart Search, Quick Picks grid, Genre Breakdown &amp; Scrobbles, lazy high-speed scrolling, and automatic Supabase Cloud Backup.</p>
         <div class="cta-row">
@@ -838,7 +838,7 @@
           <button class="btn btn-glass" type="button" id="openQrBtn">Scan QR</button>
         </div>
         <div class="meta-pills">
-          <span class="meta-pill" id="metaVersion">v4.5.3</span>
+          <span class="meta-pill" id="metaVersion">v4.5.4</span>
           <span class="meta-pill" id="metaSize">68.3 MB APK</span>
           <span class="meta-pill">Android 10&ndash;16 Compatible</span>
           <span class="meta-pill">Free &amp; Open Source</span>
@@ -850,7 +850,7 @@
           <div class="phone-screen">
             <img class="media-cc" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v44-hero.jpg" alt="SkyWave v4.5.0 Compact AI Studio Edition Preview" />
             <div class="phone-caption">
-              <span><strong>SkyWave 2027</strong> &bull; v4.5.3 (Voice AI Studio)</span>
+              <span><strong>SkyWave 2027</strong> &bull; v4.5.4 (Stream Fix Edition)</span>
               <span style="color:#7dd3fc;">&#x25CF; Live</span>
             </div>
           </div>
@@ -882,7 +882,7 @@
             <option value="2">2x</option>
           </select>
           <button class="v-btn" type="button" id="vLightboxBtn">Fullscreen</button>
-          <a class="v-btn" href="./videos/skywave-demo.mp4" download="SkyWave-v4.5.3-Demo.mp4" style="text-decoration:none;">Download MP4</a>
+          <a class="v-btn" href="./videos/skywave-demo.mp4" download="SkyWave-v4.5.4-Demo.mp4" style="text-decoration:none;">Download MP4</a>
         </div>
         <div class="chapters">
           <button class="chip" type="button" data-seek="0">1. Neon Glow 2027</button>
@@ -991,8 +991,8 @@
     <section id="releases" class="reveal">
       <div class="release-box glass">
         <div style="flex:1;min-width:260px;">
-          <h3 id="releaseTitle" style="font-size:1.55rem;color:#fff;margin-bottom:6px;">SkyWave v4.5.3 &mdash; Voice AI, Self-Heal &amp; Resume</h3>
-          <p id="releaseSummary" style="color:#cfe8ff;max-width:600px;">Speak to SkyWave AI in Tamil, Tanglish, Hindi, Telugu, Malayalam, Kannada or English with auto-language replies &amp; real self-healing Auto-Fix repair; resume your exact last track from the exact second when reopening after swipe-away; plus 450ms fast start &amp; googlevideo SimpleCache bypass eliminating Stream issue glitches.</p>
+          <h3 id="releaseTitle" style="font-size:1.55rem;color:#fff;margin-bottom:6px;">SkyWave v4.5.4 &mdash; Global 403 Stream Fix &amp; Diagnostics</h3>
+          <p id="releaseSummary" style="color:#cfe8ff;max-width:600px;">Live-verified ANDROID (20.10.38) / IOS (20.10.4) / ANDROID_VR client rotation, 512B mid-range probe catching fake-206 403 walls, leak-free per-URL HeaderRegistry, verified JioSaavn 320k-to-96k fallback, cross-host error rotation &amp; exact root-cause HTTP diagnostics inside the Log dialog.</p>
           <div class="stats-row">
             <span class="stat-pill" id="statStars">&#x2605; GitHub Repo</span>
             <span class="stat-pill" id="statDate">Latest Release</span>
@@ -1098,10 +1098,10 @@
     const APK_LATEST = 'https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk';
     const REPO_API = 'https://api.github.com/repos/HariharasudhanRamesh/SkyWave';
     let liveRelease = {
-      tag: 'v4.5.3',
+      tag: 'v4.5.4',
       sizeMb: '68.4 MB',
       url: APK_LATEST,
-      notes: 'SKYWAVE v4.5.3 (VOICE AI, SELF-HEAL & RESUME):\n- Voice AI + Auto Language Detect: Speak via Mic in Tamil, Tanglish, Hindi, Hinglish, Telugu, Malayalam, Kannada or English and AI replies in the EXACT same language\n- Real Self-Healing Auto-Fix: AI repairs stream/app issues live (clears stale caches, resets retry counters, re-syncs audio focus/EQ, refreshes InnerTube config & forces fresh HD stream)\n- Resume Last Track on Reopen: Swiping from Recents stops all background audio cleanly; reopening SkyWave automatically resumes your exact last song at the exact saved second\n- Permanent Audio/Video Stream Fix & 450ms Fast Start: Bypassed SimpleCache on signed googlevideo URLs, sanitized MIME suffixes, skipped redundant Saavn round-trips (1.5-3s faster) & lowered playback start buffer to 450ms'
+      notes: 'SKYWAVE v4.5.4 (GLOBAL STREAM FIX & DIAGNOSTICS):\n- Live-Verified InnerTube Client Rotation: Added ANDROID (20.10.38) & IOS (20.51.39), moved broken ANDROID_MUSIC (LOGIN_REQUIRED) & VISIONOS (HTTP 400) out of top priority, and synced Supabase app_config\n- Mid-File Range Probe (Fixes Fake-206 403 Trap): Probes 512 bytes at mid-file so YouTube URLs that pass bytes=0-1023 but block real playback with HTTP 403 fail fast into working mirrors & JioSaavn 320k AAC\n- Zero Stale Header Leak (HeaderRegistry): Fixed OkHttp interceptor bug that leaked old Referer/Origin headers onto googlevideo.com even when mapped referer=null; matches redirected CDN hosts strictly by (id, itag)\n- Cross-Host 403 Fallback & Exact Diagnostics: Preserves AAC+OPUS backups, verifies Saavn URLs (320k->160k->96k), resets ExoPlayer cleanly on Song/Video/Live switches, rotates to different hosts immediately on HTTP 403, and logs exact HTTP code, host, MIME & full root cause chain behind Log'
     };
 
     const GALLERY_ITEMS = [
@@ -1463,4 +1463,4 @@
   </script>
 </body>
 </html>
-<!-- SkyWave v4.5.3 Voice AI Studio 2027 production deploy -->
+<!-- SkyWave v4.5.4 Global Stream Fix 2027 production deploy -->

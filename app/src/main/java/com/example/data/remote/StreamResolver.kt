@@ -142,15 +142,31 @@ class StreamResolver(
         }
 
         @OptIn(UnstableApi::class)
-        fun isHttp403(error: Throwable?): Boolean {
+        fun extractHttpStatusCode(error: Throwable?): Int? {
             var cur = error
             var depth = 0
-            while (cur != null && depth < 6) {
-                if (cur is HttpDataSource.InvalidResponseCodeException &&
-                    cur.responseCode in setOf(403, 404, 410, 416)
-                ) {
-                    return true
+            val codeRegex = Regex("(?:Response code:|HTTP)\\s*(\\d{3})", RegexOption.IGNORE_CASE)
+            while (cur != null && depth < 8) {
+                if (cur is HttpDataSource.InvalidResponseCodeException) {
+                    return cur.responseCode
                 }
+                val msg = cur.message.orEmpty()
+                codeRegex.find(msg)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { return it }
+                cur = cur.cause
+                depth++
+            }
+            return null
+        }
+
+        @OptIn(UnstableApi::class)
+        fun isHttp403(error: Throwable?): Boolean {
+            val code = extractHttpStatusCode(error)
+            if (code != null) {
+                return code in setOf(403, 404, 410, 416)
+            }
+            var cur = error
+            var depth = 0
+            while (cur != null && depth < 8) {
                 val msg = cur.message.orEmpty()
                 if (msg.contains("403") || msg.contains("410") || msg.contains("404") || msg.contains("416")) {
                     return true
@@ -159,6 +175,66 @@ class StreamResolver(
                 depth++
             }
             return false
+        }
+
+        /**
+         * Formats a concise but complete root-cause chain for the player Diagnostics Log
+         * so HTTP status codes, extractor errors, and nested causes are never truncated away.
+         */
+        fun formatDetailedError(error: Throwable?, maxDepth: Int = 5): String {
+            if (error == null) return "Unknown error"
+            val parts = mutableListOf<String>()
+            var cur: Throwable? = error
+            var depth = 0
+            while (cur != null && depth < maxDepth) {
+                val name = cur.javaClass.simpleName.ifBlank { cur.javaClass.name }
+                val msg = cur.message?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
+                val piece = if (msg.isNotBlank()) "$name: ${msg.take(180)}" else name
+                if (parts.lastOrNull() != piece) parts.add(piece)
+                cur = cur.cause
+                depth++
+            }
+            return parts.joinToString(" <- ")
+        }
+
+        /**
+         * Pure-JVM thread-safe per-URL header registry.
+         * Resolves exact URL first, then matching YouTube stream `(id, itag)` query keys across
+         * CDN redirects — and NEVER leaks a stale global Referer when an entry explicitly sets referer = null.
+         */
+        class HeaderRegistry {
+            data class Entry(val userAgent: String, val referer: String?)
+            private val entries = ConcurrentHashMap<String, Entry>()
+
+            fun register(url: String?, userAgent: String, referer: String?) {
+                if (url.isNullOrBlank()) return
+                if (entries.size > 64) entries.clear()
+                entries[url] = Entry(userAgent = userAgent, referer = referer?.takeIf { it.isNotBlank() })
+            }
+
+            fun resolve(requestUrl: String, fallbackUserAgent: String, fallbackReferer: String?): Entry {
+                entries[requestUrl]?.let { return it }
+                val reqSig = extractStreamSignature(requestUrl)
+                if (reqSig != null) {
+                    entries.entries.firstOrNull { (k, _) ->
+                        extractStreamSignature(k) == reqSig
+                    }?.let { return it.value }
+                }
+                return Entry(
+                    userAgent = fallbackUserAgent,
+                    referer = fallbackReferer?.takeIf { it.isNotBlank() }
+                )
+            }
+
+            fun clear() {
+                entries.clear()
+            }
+
+            private fun extractStreamSignature(url: String): String? {
+                val id = Regex("[?&]id=([^&]+)").find(url)?.groupValues?.getOrNull(1) ?: return null
+                val itag = Regex("[?&]itag=(\\d+)").find(url)?.groupValues?.getOrNull(1) ?: return null
+                return "$id:$itag"
+            }
         }
 
         /**

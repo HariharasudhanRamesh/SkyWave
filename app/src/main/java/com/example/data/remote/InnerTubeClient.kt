@@ -157,18 +157,26 @@ class InnerTubeClient(
         referer: String?,
         trackId: String = "",
         trackTitle: String = "",
-        sourceName: String = "Stream"
+        sourceName: String = "Stream",
+        contentLength: Long = 0L
     ): Boolean {
         if (!url.startsWith("https://")) return false
         return runCatching {
+            // Probe mid-file (512B) when contentLength is known to catch YouTube's fake-206 trap
+            // where bytes=0-1023 returns HTTP 206 while full/mid/end playback returns HTTP 403!
+            val rangeHeader = if (contentLength > 8192L) {
+                val mid = contentLength / 2L
+                "bytes=$mid-${mid + 511L}"
+            } else {
+                "bytes=0-1023"
+            }
             val req = Request.Builder()
                 .url(url)
                 .header("User-Agent", userAgent)
-                .header("Range", "bytes=0-1023")
+                .header("Range", rangeHeader)
                 .header("Accept", "*/*")
                 .header("Accept-Encoding", "identity")
                 .header("Cache-Control", "no-cache, no-store")
-                .header("Connection", "keep-alive")
                 .apply {
                     if (!referer.isNullOrBlank()) {
                         header("Referer", referer)
@@ -184,7 +192,7 @@ class InnerTubeClient(
                 .get()
                 .build()
             okHttpClient.newCall(req).execute().use { resp ->
-                // Accept 200, 206 Partial Content, AND 302 CDN redirect hops as reachable!
+                val host = resp.request.url.host
                 val ok = resp.code in 200..399
                 if (trackId.isNotBlank()) {
                     StreamDiagnosticsLog.record(
@@ -193,7 +201,7 @@ class InnerTubeClient(
                         stage = "PROBE",
                         source = sourceName,
                         httpCode = resp.code,
-                        detail = if (ok) "Reachable (HTTP ${resp.code})" else "Blocked/Expired",
+                        detail = if (ok) "Reachable ($rangeHeader on $host)" else "Blocked ($rangeHeader on $host)",
                         isSuccess = ok
                     )
                 }
@@ -207,7 +215,7 @@ class InnerTubeClient(
                     stage = "PROBE",
                     source = sourceName,
                     httpCode = null,
-                    detail = err.localizedMessage?.take(60) ?: "Network error",
+                    detail = StreamResolver.formatDetailedError(err, maxDepth = 3),
                     isSuccess = false
                 )
             }
@@ -1576,18 +1584,40 @@ class InnerTubeClient(
         videoQuality: VideoQuality,
         titleHint: String = ""
     ): StreamResult? {
-        // Ordered by live-verified HTTP 200 + direct adaptive stream success rate (matching LastWave)
+        // Ordered by live-verified HTTP 200 + mid-range HTTP 206 playback success (Jan 2027)
         val clients = listOf(
             PlayerClientSpec(
-                name = "VISIONOS",
-                clientName = "VISIONOS",
-                clientNameId = "101",
-                clientVersion = "0.1",
-                userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+                name = "ANDROID",
+                clientName = "ANDROID",
+                clientNameId = "3",
+                clientVersion = "20.10.38",
+                userAgent = "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
                 endpoint = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
                 origin = "https://www.youtube.com",
                 sendRefererOnStream = false,
-                extraFields = mapOf("deviceMake" to "Apple", "deviceModel" to "RealityDevice14,1", "osName" to "visionOS", "osVersion" to "1.3.21O771")
+                extraFields = mapOf("androidSdkVersion" to 34, "osName" to "Android", "osVersion" to "14")
+            ),
+            PlayerClientSpec(
+                name = "IOS",
+                clientName = "IOS",
+                clientNameId = "5",
+                clientVersion = "20.10.4",
+                userAgent = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+                endpoint = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+                origin = "https://www.youtube.com",
+                sendRefererOnStream = false,
+                extraFields = mapOf("deviceMake" to "Apple", "deviceModel" to "iPhone16,2", "osName" to "iPhone", "osVersion" to "18.3.2.22D82")
+            ),
+            PlayerClientSpec(
+                name = "IOS_20.51",
+                clientName = "IOS",
+                clientNameId = "5",
+                clientVersion = "20.51.39",
+                userAgent = "com.google.ios.youtube/20.51.39 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+                endpoint = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+                origin = "https://www.youtube.com",
+                sendRefererOnStream = false,
+                extraFields = mapOf("deviceMake" to "Apple", "deviceModel" to "iPhone16,2", "osName" to "iPhone", "osVersion" to "18.3.2.22D82")
             ),
             PlayerClientSpec(
                 name = "ANDROID_VR",
@@ -1610,17 +1640,6 @@ class InnerTubeClient(
                 origin = "https://www.youtube.com",
                 sendRefererOnStream = false,
                 extraFields = mapOf("deviceMake" to "Oculus", "deviceModel" to "Quest 3", "osName" to "Android", "osVersion" to "12L", "androidSdkVersion" to 32)
-            ),
-            PlayerClientSpec(
-                name = "IOS",
-                clientName = "IOS",
-                clientNameId = "5",
-                clientVersion = "20.10.4",
-                userAgent = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
-                endpoint = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
-                origin = "https://www.youtube.com",
-                sendRefererOnStream = false,
-                extraFields = mapOf("deviceMake" to "Apple", "deviceModel" to "iPhone16,2", "osName" to "iPhone", "osVersion" to "18.3.2.22D82")
             ),
             PlayerClientSpec(
                 name = "ANDROID_MUSIC",
@@ -1803,9 +1822,18 @@ class InnerTubeClient(
         val candidateAudio = selectBestAudio(audioFormats, audioQuality)
             ?: muxedVideoFormats.minByOrNull { it.height }?.copy(isVideo = false, isVideoOnly = false)
 
-        // Probe audio first so we know whether adaptive video-only can be safely paired via MergingMediaSource
+        // Probe audio first (with mid-file Range check!) so we catch fake-206 403 walls immediately
+        // AND keep alternate codec backups (AAC + OPUS) so ExoPlayer can rotate instantaneously.
         val validAudio = candidateAudio?.takeIf {
-            probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName)
+            probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName, it.contentLength)
+        }
+        val altAudios = if (validAudio != null) {
+            val otherCodec = audioFormats
+                .filter { it.url != validAudio.url && it.mimeType != validAudio.mimeType }
+                .maxByOrNull { it.bitrate }
+            listOfNotNull(validAudio, otherCodec)
+        } else {
+            emptyList()
         }
 
         // Prefer adaptive HD MP4/WebM when a valid paired audio stream exists; otherwise fall back to muxed/HLS
@@ -1837,9 +1865,9 @@ class InnerTubeClient(
             hlsCandidate
         } else {
             muxedCandidate?.takeIf {
-                probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName)
+                probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName, it.contentLength)
             } ?: adaptiveCandidate?.takeIf {
-                probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName)
+                probeStreamUrl(it.url, it.userAgent, it.referer, videoId, titleHint, it.sourceName, it.contentLength)
             } ?: hlsCandidate
         }
 
@@ -1849,7 +1877,7 @@ class InnerTubeClient(
             videoId = videoId,
             audioStream = validAudio,
             videoStream = validVideo,
-            fallbackAudioStreams = listOfNotNull(validAudio),
+            fallbackAudioStreams = altAudios,
             pairedAudioForVideo = if (validVideo?.isVideoOnly == true) validAudio else null,
             durationSec = details?.optString("lengthSeconds")?.toLongOrNull() ?: 0L,
             title = details?.optString("title").orEmpty(),
@@ -2179,19 +2207,31 @@ class InnerTubeClient(
                         AudioQuality.STANDARD -> 160
                         AudioQuality.HIGH, AudioQuality.LOSSLESS_PREF -> 320
                     }
-                    val streamUrl = decryptSaavnUrl(enc, targetKbps) ?: return@use null
+                    val bitrateOrder = listOf(targetKbps, 160, 96).distinct()
                     val matchedTitle = songObj.optString("song").ifBlank { queryOrId }
-                    StreamDiagnosticsLog.record("", matchedTitle, "SAAVN_DIRECT", "jiosaavn.com", 200, "Decrypted ${targetKbps}k AAC (pid=$targetPid)", true)
+                    var verifiedUrl: String? = null
+                    var verifiedKbps = targetKbps
+                    for (kbps in bitrateOrder) {
+                        val candidateUrl = decryptSaavnUrl(enc, kbps) ?: continue
+                        if (probeStreamUrl(candidateUrl, userAgentWeb, null, targetPid, matchedTitle, "Saavn ${kbps}k")) {
+                            verifiedUrl = candidateUrl
+                            verifiedKbps = kbps
+                            break
+                        }
+                    }
+                    val streamUrl = verifiedUrl ?: return@use null
+                    StreamDiagnosticsLog.record("", matchedTitle, "SAAVN_DIRECT", "jiosaavn.com", 200, "Verified ${verifiedKbps}k AAC (pid=$targetPid)", true)
                     StreamFormat(
                         url = streamUrl,
                         mimeType = "audio/mp4",
-                        bitrate = targetKbps * 1000,
-                        qualityLabel = "${targetKbps}kbps",
+                        bitrate = verifiedKbps * 1000,
+                        qualityLabel = "${verifiedKbps}kbps",
                         codec = "AAC",
                         sampleRate = 44100,
                         isVideo = false,
-                        sourceName = "Saavn Direct ${targetKbps}k",
-                        userAgent = userAgentWeb
+                        sourceName = "Saavn Direct ${verifiedKbps}k",
+                        userAgent = userAgentWeb,
+                        referer = null
                     )
                 }
             }.getOrNull()

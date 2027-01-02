@@ -32,11 +32,12 @@ object InnerTubeConfig {
 
     @Volatile
     var clientOrder: List<String> = listOf(
-        "ANDROID_MUSIC",
-        "ANDROID_VR",
-        "ANDROID_VR_1.60",
+        "ANDROID",
         "IOS",
-        "VISIONOS",
+        "ANDROID_VR",
+        "IOS_20.51",
+        "ANDROID_VR_1.60",
+        "ANDROID_MUSIC",
         "TV_EMBED",
         "MWEB"
     )

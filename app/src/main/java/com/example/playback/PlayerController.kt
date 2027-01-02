@@ -188,7 +188,11 @@ class PlayerController(
                 cachedStreamResult?.fallbackAudioStreams.orEmpty()
             )
             val track = _state.value.currentTrack
+            val activeFmt = _state.value.activeStreamFormat
+            val httpCode = StreamResolver.extractHttpStatusCode(error)
             val is403 = StreamResolver.isHttp403(error)
+            val activeHost = runCatching { java.net.URI(activeFmt?.url.orEmpty()).host }.getOrNull().orEmpty()
+            val detailedCause = StreamResolver.formatDetailedError(error, maxDepth = 5)
             val isDecoderOrSourceError = error.errorCode in setOf(
                 PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
                 PlaybackException.ERROR_CODE_DECODING_FAILED,
@@ -216,35 +220,53 @@ class PlayerController(
                     isDecoderOrSourceError -> "CODEC_ERR"
                     else -> "EXOPLAYER"
                 },
-                source = _state.value.activeStreamFormat?.sourceName ?: "ExoPlayer",
-                httpCode = if (is403) 403 else null,
-                detail = error.errorCodeName + ": " + (error.localizedMessage?.take(60) ?: "error"),
+                source = activeFmt?.sourceName ?: _state.value.streamSourceClient.ifBlank { "ExoPlayer" },
+                httpCode = httpCode,
+                detail = buildString {
+                    append(error.errorCodeName)
+                    if (activeHost.isNotBlank()) append(" [$activeHost]")
+                    if (activeFmt?.mimeType?.isNotBlank() == true) append(" (${activeFmt.mimeType})")
+                    append(" | ")
+                    append(detailedCause)
+                },
                 isSuccess = false
             )
 
-            // Rotate through ordered alternate audio codecs/mirrors (skip on 403/410 expired signed token so fresh URL fetches fast!)
-            if (!is403 && track != null && _state.value.playbackMode == PlaybackMode.AUDIO && fallbackAttemptIndex + 1 < fallbacks.size) {
-                fallbackAttemptIndex += 1
-                val nextFmt = fallbacks[fallbackAttemptIndex]
-                _state.update { it.copy(errorMessage = null, isBuffering = true) }
-                StreamDiagnosticsLog.record(
-                    trackId = track.id,
-                    trackTitle = track.title,
-                    stage = "ROTATE",
-                    source = nextFmt.sourceName,
-                    detail = "Switching to codec/mirror #${fallbackAttemptIndex + 1} (${nextFmt.qualityBadge})",
-                    isSuccess = true
-                )
-                startExoPlayer(
-                    track = track,
-                    url = nextFmt.url,
-                    format = nextFmt,
-                    pairedAudio = null,
-                    startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
-                    sourceClient = nextFmt.sourceName,
-                    hasVideo = cachedStreamResult?.videoStream != null
-                )
-                return
+            // On HTTP 403/404/410/416, FIRST rotate to any fallback on a DIFFERENT host/source
+            // (e.g., JioSaavn 320k AAC or Piped when googlevideo.com returned 403!) before re-fetching.
+            if (track != null && _state.value.playbackMode == PlaybackMode.AUDIO && fallbackAttemptIndex + 1 < fallbacks.size) {
+                val altIdx = if (is403) {
+                    val diffHostIdx = fallbacks.indices.firstOrNull { idx ->
+                        idx > fallbackAttemptIndex &&
+                            runCatching { java.net.URI(fallbacks[idx].url).host }.getOrNull() != activeHost
+                    }
+                    diffHostIdx ?: -1
+                } else {
+                    fallbackAttemptIndex + 1
+                }
+                if (altIdx != -1) {
+                    fallbackAttemptIndex = altIdx
+                    val nextFmt = fallbacks[altIdx]
+                    _state.update { it.copy(errorMessage = null, isBuffering = true) }
+                    StreamDiagnosticsLog.record(
+                        trackId = track.id,
+                        trackTitle = track.title,
+                        stage = "ROTATE",
+                        source = nextFmt.sourceName,
+                        detail = "Switching to fallback #${altIdx + 1} (${nextFmt.qualityBadge})",
+                        isSuccess = true
+                    )
+                    startExoPlayer(
+                        track = track,
+                        url = nextFmt.url,
+                        format = nextFmt,
+                        pairedAudio = null,
+                        startPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                        sourceClient = nextFmt.sourceName,
+                        hasVideo = cachedStreamResult?.videoStream != null
+                    )
+                    return
+                }
             }
 
             // Automatic forced fresh re-fetch on expired HTTP 403/404/416, timeout, or decoder/source errors (up to 3 silent retries!)
@@ -905,12 +927,16 @@ class PlayerController(
         playWhenReady: Boolean = true,
         videoActive: Boolean = format.isVideo
     ) {
+        // Clear prior stream's Referer/Origin map before registering the new source so stale headers NEVER leak!
+        SkyWaveMediaEngine.clearStreamHeaders()
         SkyWaveMediaEngine.activeUserAgent = format.userAgent
         SkyWaveMediaEngine.activeReferer = format.referer
         SkyWaveMediaEngine.registerStreamHeaders(url, format.userAgent, format.referer)
         pairedAudio?.let { pa ->
             SkyWaveMediaEngine.registerStreamHeaders(pa.url, pa.userAgent, pa.referer)
         }
+        // Cleanly reset previous ExoPlayer renderer/error state before loading a new mode/source
+        runCatching { _exoPlayer.stop() }
 
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)

@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-**Only the latest signed release** (`v4.5.3` Voice AI & Self-Healing Edition, `versionCode 453`, R8-optimized APK with Voice Input + Auto Language AI, Self-Healing Auto-Fix, Resume-on-Reopen, 450ms Fast Start, Fresh-Stream Engine & Auto Supabase Cloud Backup built with permanent keystore `my-upload-key.jks`, SHA-256: `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`) is supported and available for download. All older versions have been retired and removed from GitHub Releases and Supabase.
+**Only the latest signed release** (`v4.5.4` Global Stream Fix Edition, `versionCode 454`, R8-optimized APK with live-verified `ANDROID`/`IOS`/`ANDROID_VR` client rotation, mid-file HTTP 403 probe, leak-free `HeaderRegistry`, cross-host fallback, exact root-cause diagnostics, Voice AI + Auto Language, Resume-on-Reopen & Auto Supabase Cloud Backup built with permanent keystore `my-upload-key.jks`, SHA-256: `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`) is supported and available for download. All older versions have been retired and removed from GitHub Releases and Supabase.
 
 | Version | Supported | Download | Notes |
 | ------- | --------- | -------- | ----- |
-| `4.5.3` (2027 Latest) | :white_check_mark: | [SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.3/SkyWave.apk) | Only supported & downloadable version |
-| `< 4.5.3` (All older versions) | :x: | Removed | Unsupported • No longer downloadable • Upgrade to `4.5.3` |
+| `4.5.4` (2027 Latest) | :white_check_mark: | [SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.4/SkyWave.apk) | Only supported & downloadable version |
+| `< 4.5.4` (All older versions) | :x: | Removed | Unsupported • No longer downloadable • Upgrade to `4.5.4` |
 
 ## Security Architecture & Hardening
 

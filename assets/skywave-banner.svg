@@ -24,12 +24,12 @@
   <rect width="1280" height="340" rx="28" fill="url(#orb2)"/>
   <rect x="26" y="26" width="1228" height="288" rx="24" fill="#071A33" fill-opacity="0.52" stroke="#BAE6FD" stroke-opacity="0.42" stroke-width="1.5"/>
   <rect x="64" y="64" width="214" height="36" rx="18" fill="#34D399" fill-opacity="0.28" stroke="#6EE7B7" stroke-opacity="0.78"/>
-  <text x="171" y="88" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#ECFDF5" text-anchor="middle">SKYWAVE  v4.5.3  •  2027</text>
-  <text x="64" y="168" font-family="Segoe UI, system-ui, sans-serif" font-size="58" font-weight="800" fill="#F8FAFC">Voice <tspan fill="url(#accent)">AI</tspan> Studio</text>
-  <text x="64" y="218" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="500" fill="#BAE6FD">Auto-Lang AI  •  Self-Heal Fixes  •  Resume Last Track  •  450ms Fast Start</text>
+  <text x="171" y="88" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#ECFDF5" text-anchor="middle">SKYWAVE  v4.5.4  •  2027</text>
+  <text x="64" y="168" font-family="Segoe UI, system-ui, sans-serif" font-size="58" font-weight="800" fill="#F8FAFC">Stream <tspan fill="url(#accent)">Fixed</tspan> 2027</text>
+  <text x="64" y="218" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="500" fill="#BAE6FD">ANDROID/IOS Rotation  •  Mid-Range 403 Probe  •  Zero Header Leak  •  Exact Log</text>
   <g transform="translate(64,248)">
     <rect width="176" height="36" rx="18" fill="#10B981" fill-opacity="0.94"/>
-    <text x="88" y="24" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700" fill="#021626" text-anchor="middle">750ms FAST START</text>
+    <text x="88" y="24" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700" fill="#021626" text-anchor="middle">450ms FAST START</text>
     <rect x="190" width="166" height="36" rx="18" fill="#0EA5E9" fill-opacity="0.92"/>
     <text x="273" y="24" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700" fill="#021626" text-anchor="middle">20 HD VIDEOS</text>
     <rect x="370" width="178" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.16" stroke="#BAE6FD" stroke-opacity="0.48"/>

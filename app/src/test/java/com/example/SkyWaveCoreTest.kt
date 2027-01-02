@@ -311,4 +311,51 @@ class SkyWaveCoreTest {
         assertEquals(77_500L, decoded?.positionMs)
         assertEquals(com.example.model.PlaybackMode.AUDIO, decoded?.mode)
     }
+
+    @Test
+    fun streamHeaderRegistry_neverLeaksStaleRefererWhenMappedNull() {
+        val reg = com.example.data.remote.StreamResolver.Companion.HeaderRegistry()
+        val ytUrl = "https://rr1---sn-cvh76nek.googlevideo.com/videoplayback?id=abc123&itag=140&expire=1900000000"
+        reg.register(ytUrl, "com.google.android.youtube/20.10.38", null)
+        // Even with a stale global activeReferer from an earlier HLS/MWEB stream, mapped referer=null MUST stay null!
+        val resolved = reg.resolve(ytUrl, "OldUA/1.0", "https://m.youtube.com/")
+        assertEquals("com.google.android.youtube/20.10.38", resolved.userAgent)
+        assertEquals(null, resolved.referer)
+    }
+
+    @Test
+    fun streamHeaderRegistry_matchesRedirectedHostByIdAndItagOnly() {
+        val reg = com.example.data.remote.StreamResolver.Companion.HeaderRegistry()
+        val original = "https://rr1---sn-a.googlevideo.com/videoplayback?id=track1&itag=251"
+        val redirected = "https://rr4---sn-b.googlevideo.com/videoplayback?id=track1&itag=251&redirect_counter=1"
+        val otherTrack = "https://rr1---sn-a.googlevideo.com/videoplayback?id=track2&itag=140"
+        reg.register(original, "AndroidUA/20.10", null)
+
+        val matched = reg.resolve(redirected, "FallbackUA", "https://stale.example/")
+        assertEquals("AndroidUA/20.10", matched.userAgent)
+        assertEquals(null, matched.referer)
+
+        // Different track sharing same hostname must NOT inherit track1's UA!
+        val unmatched = reg.resolve(otherTrack, "FallbackUA", null)
+        assertEquals("FallbackUA", unmatched.userAgent)
+    }
+
+    @Test
+    fun streamResolver_extractHttpStatusCode_distinguishesExactCodes() {
+        assertEquals(403, com.example.data.remote.StreamResolver.extractHttpStatusCode(RuntimeException("Response code: 403")))
+        assertEquals(404, com.example.data.remote.StreamResolver.extractHttpStatusCode(RuntimeException("nested", java.io.IOException("HTTP 404"))))
+        assertEquals(416, com.example.data.remote.StreamResolver.extractHttpStatusCode(RuntimeException("Response code: 416")))
+        assertEquals(null, com.example.data.remote.StreamResolver.extractHttpStatusCode(RuntimeException("Socket timeout")))
+        assertTrue(com.example.data.remote.StreamResolver.isHttp403(RuntimeException("Response code: 403")))
+        assertFalse(com.example.data.remote.StreamResolver.isHttp403(RuntimeException("Decoder init failed")))
+    }
+
+    @Test
+    fun streamResolver_formatDetailedError_preservesRootCauseChain() {
+        val root = java.io.IOException("Response code: 403")
+        val outer = IllegalStateException("Source error", root)
+        val formatted = com.example.data.remote.StreamResolver.formatDetailedError(outer)
+        assertTrue(formatted.contains("IllegalStateException: Source error"))
+        assertTrue(formatted.contains("IOException: Response code: 403"))
+    }
 }

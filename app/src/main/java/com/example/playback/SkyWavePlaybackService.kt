@@ -61,12 +61,15 @@ object SkyWaveMediaEngine {
     @Volatile
     var activeReferer: String? = null
 
-    private val perUrlHeaders = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String?>>()
+    private val headerRegistry = com.example.data.remote.StreamResolver.Companion.HeaderRegistry()
 
     fun registerStreamHeaders(url: String?, userAgent: String, referer: String?) {
-        if (url.isNullOrBlank()) return
-        if (perUrlHeaders.size > 64) perUrlHeaders.clear()
-        perUrlHeaders[url] = userAgent to referer
+        headerRegistry.register(url, userAgent, referer)
+    }
+
+    fun clearStreamHeaders() {
+        headerRegistry.clear()
+        activeReferer = null
     }
 
     @Volatile
@@ -134,19 +137,17 @@ object SkyWaveMediaEngine {
                 .retryOnConnectionFailure(true)
                 .addInterceptor { chain ->
                     val origReq = chain.request()
-                    val urlKey = origReq.url.toString()
-                    val mapped = perUrlHeaders[urlKey]
-                        ?: perUrlHeaders.entries.firstOrNull { (k, _) ->
-                            val host = runCatching { java.net.URI(k).host }.getOrNull()
-                            host != null && host == origReq.url.host
-                        }?.value
-                    val ua = mapped?.first ?: activeUserAgent
-                    val ref = mapped?.second ?: activeReferer
+                    val resolved = headerRegistry.resolve(
+                        requestUrl = origReq.url.toString(),
+                        fallbackUserAgent = activeUserAgent,
+                        fallbackReferer = activeReferer
+                    )
                     val reqBuilder = origReq.newBuilder()
-                        .header("User-Agent", ua)
+                        .header("User-Agent", resolved.userAgent)
                         .header("Accept", "*/*")
                         .header("Accept-Encoding", "identity")
-                        .header("Connection", "keep-alive")
+                        .removeHeader("Connection")
+                    val ref = resolved.referer
                     if (!ref.isNullOrBlank()) {
                         reqBuilder.header("Referer", ref)
                         val origin = runCatching {
@@ -154,6 +155,11 @@ object SkyWaveMediaEngine {
                             if (u.scheme != null && u.host != null) "${u.scheme}://${u.host}" else null
                         }.getOrNull()
                         if (!origin.isNullOrBlank()) reqBuilder.header("Origin", origin)
+                        else reqBuilder.removeHeader("Origin")
+                    } else {
+                        // CRITICAL: never leak stale Referer/Origin headers onto googlevideo.com clients!
+                        reqBuilder.removeHeader("Referer")
+                        reqBuilder.removeHeader("Origin")
                     }
                     val built = reqBuilder.build()
                     var resp = chain.proceed(built)
