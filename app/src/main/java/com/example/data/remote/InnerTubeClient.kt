@@ -1512,10 +1512,10 @@ class InnerTubeClient(
                 }
             }
 
-            // Saavn 320k AAC fallback — strictly match-validated so the RIGHT song plays!
-            if (!trySaavnFirst && titleHint.isNotBlank()) {
+            // Saavn 320k AAC fallback — strictly match-validated; skip when InnerTube already gave >=2 fast streams!
+            if (!trySaavnFirst && titleHint.isNotBlank() && (bestAudio == null || fallbackAudios.size < 2)) {
                 val saavn = resolveSaavnByQuery("$titleHint $artistHint".trim(), audioQuality, expectedTitle = titleHint, expectedArtist = artistHint)
-                    ?: resolveSaavnByQuery(cleanTrackTitle(titleHint), audioQuality, expectedTitle = titleHint, expectedArtist = artistHint)
+                    ?: if (bestAudio == null) resolveSaavnByQuery(cleanTrackTitle(titleHint), audioQuality, expectedTitle = titleHint, expectedArtist = artistHint) else null
                 if (saavn != null) {
                     fallbackAudios.add(saavn)
                     if (bestAudio == null) {

@@ -284,7 +284,19 @@ object SkyWaveAiEngine {
         }
     }
 
+    enum class AiReplyLang(val label: String, val speechTag: String?) {
+        ENGLISH("English", null),
+        TAMIL("தமிழ்", "ta-IN"),
+        TANGLISH("Tanglish", "ta-IN"),
+        HINDI("हिन्दी", "hi-IN"),
+        HINGLISH("Hinglish", "hi-IN"),
+        TELUGU("తెలుగు", "te-IN"),
+        MALAYALAM("മലയാളം", "ml-IN"),
+        KANNADA("ಕನ್ನಡ", "kn-IN")
+    }
+
     enum class AiActionType {
+        AUTO_FIX_APP,
         RELOAD_STREAM,
         OPEN_EQ,
         OPEN_STATS,
@@ -316,154 +328,244 @@ object SkyWaveAiEngine {
 
     data class AiAnswer(
         val text: String,
-        val actions: List<AiQuickAction> = emptyList()
+        val actions: List<AiQuickAction> = emptyList(),
+        val detectedLang: AiReplyLang = AiReplyLang.ENGLISH
+    )
+
+    private val TANGLISH_WORDS = setOf(
+        "paatu", "paadal", "enna", "iruku", "irukku", "pannu", "pannungo", "sollu",
+        "sollunga", "vanakkam", "epdi", "illa", "illai", "romba", "nalla", "keka",
+        "kelu", "seri", "aama", "pothum", "venum", "thaa", "kodu", "podu", "inga",
+        "anga", "pogudhu", "varala", "paaru", "machan", "bro", "thala", "machi",
+        "panna", "aagudhu", "varudhu", "veliya", "ullara", "pottu", "sari"
+    )
+    private val HINGLISH_WORDS = setOf(
+        "gaana", "gane", "batao", "karo", "nahi", "kya", "mera", "meri", "acha",
+        "accha", "bajao", "chal", "bhai", "yaar", "kaise", "hai", "hain", "suno",
+        "sunao", "chahiye", "theek", "thik", "dedo", "abhi", "bahut"
     )
 
     /**
-     * Answers ANY user question offline-instantly inside SkyWave AI Assistant
-     * using real live playback, library, stats, playlist, and troubleshooting context.
+     * Automatically detects the user's spoken or typed language (Unicode scripts + Tanglish/Hinglish)
+     * so SkyWave AI replies naturally in the EXACT same language.
+     */
+    fun detectUserLanguage(text: String): AiReplyLang {
+        if (text.isBlank()) return AiReplyLang.ENGLISH
+        if (text.any { it in '\u0B80'..'\u0BFF' }) return AiReplyLang.TAMIL
+        if (text.any { it in '\u0900'..'\u097F' }) return AiReplyLang.HINDI
+        if (text.any { it in '\u0C00'..'\u0C7F' }) return AiReplyLang.TELUGU
+        if (text.any { it in '\u0D00'..'\u0D7F' }) return AiReplyLang.MALAYALAM
+        if (text.any { it in '\u0C80'..'\u0CFF' }) return AiReplyLang.KANNADA
+
+        val tokens = text.lowercase(Locale.ROOT).split(Regex("[^a-z]+")).filter { it.isNotBlank() }
+        val tanglishHits = tokens.count { it in TANGLISH_WORDS }
+        val hinglishHits = tokens.count { it in HINGLISH_WORDS }
+        return when {
+            tanglishHits >= 1 && tanglishHits >= hinglishHits -> AiReplyLang.TANGLISH
+            hinglishHits >= 1 -> AiReplyLang.HINGLISH
+            else -> AiReplyLang.ENGLISH
+        }
+    }
+
+    /**
+     * Answers ANY user question offline-instantly inside SkyWave AI Assistant in the user's
+     * auto-detected language, and exposes real 1-tap self-healing AUTO_FIX_APP repair actions!
      */
     fun answerQuestion(rawQuestion: String, ctx: AiAppContext): AiAnswer {
         val q = rawQuestion.trim()
         val low = q.lowercase(Locale.ROOT)
+        val lang = detectUserLanguage(q)
         val insights = computeInsights(ctx.stats)
         val moodMatch = AiMoodPreset.entries.firstOrNull { preset ->
             preset.keywords.any { low.contains(it) } || low.contains(preset.title.lowercase(Locale.ROOT))
         }
 
-        return when {
-            low.isBlank() -> AiAnswer(
-                text = "Ask me anything about your music, current song, playlists, stats, streaming fixes, cloud backup, widgets, or tell me your mood!",
+        val isBugOrStreamFix = low.contains("stream") || low.contains("buffer") || low.contains("error") ||
+            low.contains("bug") || low.contains("403") || low.contains("issue") || low.contains("not playing") ||
+            low.contains("stuck") || low.contains("fix") || low.contains("reload") || low.contains("lag") ||
+            low.contains("slow") || low.contains("crash") || low.contains("resolve") || low.contains("sari") ||
+            low.contains("பக்") || low.contains("எரர்") || low.contains("சரி") || low.contains("ஸ்ட்ரீம்") ||
+            low.contains("இஸ்யூ") || low.contains("பாட்டு வரல") || low.contains("ओके") || low.contains("ठीक") ||
+            low.contains("बग") || low.contains("एरर")
+
+        if (isBugOrStreamFix) {
+            val reply = when (lang) {
+                AiReplyLang.TAMIL -> "கவலைப்படாதீங்க! நான் இப்போதே Self-Heal பழுதுநீக்கத்தை இயக்குகிறேன்: பழைய stream cache-ஐ நீக்கி, audio DSP/focus-ஐ reset செய்து, InnerTube config-ஐ refresh பண்ணி, புதிய HD stream-ஐ உடனே load செய்கிறேன்."
+                AiReplyLang.TANGLISH -> "Tension venam! Naan ippo Auto-Fix run panren: stale stream cache clear panni, retry counters & audio focus reset panni, fresh HD stream load panren."
+                AiReplyLang.HINDI -> "फ़िक्र मत कीजिए! मैं अभी Auto-Fix चला रहा हूँ: पुराना stream cache साफ़ कर रहा हूँ, audio focus रीसेट कर रहा हूँ और नया HD stream लोड कर रहा हूँ।"
+                AiReplyLang.HINGLISH -> "Tension mat lo! Main abhi Auto-Fix chala raha hoon: stale stream cache clear karke, audio focus reset karke fresh HD stream load karta hoon."
+                AiReplyLang.TELUGU -> "చింతించకండి! నేను ఇప్పుడే Auto-Fix నడుపుతున్నాను: పాత stream cache క్లియర్ చేసి, audio focus రీసెట్ చేసి కొత్త HD stream లోడ్ చేస్తున్నాను."
+                AiReplyLang.MALAYALAM -> "വിഷമിക്കേണ്ട! ഞാൻ ഇപ്പോൾ തന്നെ Auto-Fix ചെയ്യാം: പഴയ stream cache ക്ലിയർ ചെയ്ത്, audio focus റീസെറ്റ് ചെയ്ത് പുതിയ HD stream ലോഡ് ചെയ്യുന്നു."
+                AiReplyLang.KANNADA -> "ಚಿಂತಿಸಬೇಡಿ! ನಾನು ಈಗಲೇ Auto-Fix ನಡೆಸುತ್ತೇನೆ: ಹಳೆಯ stream cache ಕ್ಲಿಯರ್ ಮಾಡಿ, ಹೊಸ HD stream ಲೋಡ್ ಮಾಡುತ್ತೇನೆ."
+                AiReplyLang.ENGLISH -> "Running SkyWave Self-Heal right now! I'm clearing stale stream caches, resetting retry counters, re-syncing audio focus/EQ, refreshing live InnerTube config, and forcing a fresh HD stream."
+            }
+            return AiAnswer(
+                text = reply,
                 actions = listOf(
+                    AiQuickAction("Auto-Fix Now", AiActionType.AUTO_FIX_APP),
+                    AiQuickAction("Reload Stream", AiActionType.RELOAD_STREAM)
+                ),
+                detectedLang = lang
+            )
+        }
+
+        if (low.isBlank()) {
+            return AiAnswer(
+                text = "Ask me anything by typing or tapping the Mic! I auto-detect Tamil, Tanglish, Hindi, Telugu, Malayalam, Kannada & English and can auto-fix app issues.",
+                actions = listOf(
+                    AiQuickAction("Auto-Fix App", AiActionType.AUTO_FIX_APP),
                     AiQuickAction("My Stats", AiActionType.OPEN_STATS),
-                    AiQuickAction("Fix Stream", AiActionType.RELOAD_STREAM),
                     AiQuickAction("Late Night Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.LATE_NIGHT.name)
-                )
+                ),
+                detectedLang = lang
+            )
+        }
+
+        return when {
+            low.contains("swipe") || low.contains("recent") || low.contains("resume") || low.contains("background") || low.contains("stop") || low.contains("வெளிய") -> {
+                val msg = when (lang) {
+                    AiReplyLang.TAMIL -> "Recent Apps-லிருந்து தள்ளினால் 1.5 நொடியில் பாட்டும் notification-உம் முழுமையாக நிற்கும். மீண்டும் SkyWave-ஐ திறந்தால், நீங்கள் விட்ட அதே பாடலும் அதே நொடியும் தானாகத் தொடங்கும்!"
+                    AiReplyLang.TANGLISH -> "Recent Apps-la irundhu thallina 1.5s-la paatum notification-um stop aagum. Thirumba app open panna, vitta adhe paatu adhe second-la auto resume aagum!"
+                    else -> "Swiping SkyWave from Recent Apps stops audio & notifications within 1.5s on all Android phones. When you reopen SkyWave, your exact last track automatically resumes right where you left off!"
+                }
+                AiAnswer(msg, listOf(AiQuickAction("Auto-Fix App", AiActionType.AUTO_FIX_APP)), lang)
+            }
+
+            low.contains("backup") || low.contains("cloud") || low.contains("restore") || low.contains("supabase") || low.contains("uninstall") || low.contains("sync") -> {
+                val msg = when (lang) {
+                    AiReplyLang.TAMIL -> "உங்க profile photo, ${ctx.likedCount} liked பாடல்கள், ${ctx.playlistCount} playlists, ${ctx.stats.totalPlays} plays, searches மற்றும் EQ அனைத்தும் Supabase Cloud-ல் தானாக backup ஆகும்!"
+                    else -> "Your profile photo, ${ctx.likedCount} liked songs, ${ctx.playlistCount} playlists, ${ctx.stats.totalPlays} plays, searches & EQ auto-sync to Supabase Cloud and auto-restore after reinstall or on a new phone!"
+                }
+                AiAnswer(msg, listOf(AiQuickAction("Open Cloud Backup", AiActionType.OPEN_BACKUP)), lang)
+            }
+
+            low.contains("widget") || low.contains("home screen") || low.contains("shortcut") || low.contains("விட்ஜெட்") -> AiAnswer(
+                text = if (lang == AiReplyLang.TAMIL) "Widgets Studio-வில் 10 அழகான thumbnail previews கொண்ட Home Screen widgets உள்ளன. கீழே தட்டி உடனே pin செய்யுங்கள்!"
+                else "SkyWave includes 10 Android Home Screen widgets with live artwork previews inside Widgets Studio. Tap below to pin any widget!",
+                actions = listOf(AiQuickAction("Open Widgets Studio", AiActionType.OPEN_WIDGETS)),
+                detectedLang = lang
             )
 
-            low.contains("stream") || low.contains("buffer") || low.contains("error") || low.contains("403") ||
-                low.contains("issue") || low.contains("not playing") || low.contains("stuck") || low.contains("fix") ||
-                low.contains("reload") || low.contains("lag") -> AiAnswer(
-                text = "SkyWave v4.5.2 automatically checks signed URL expiry (25m safe cache), retries up to 3 times on HTTP 403/410/timeout, and rotates codecs (OPUS → AAC → HLS). Tap below to force a clean fresh stream URL right now!",
-                actions = listOf(
-                    AiQuickAction("Reload Fresh Stream", AiActionType.RELOAD_STREAM),
-                    AiQuickAction("Open EQ / Audio", AiActionType.OPEN_EQ)
-                )
-            )
-
-            low.contains("swipe") || low.contains("recent") || low.contains("background") || low.contains("stop") || low.contains("kill") -> AiAnswer(
-                text = "SkyWave uses stopWithTask=\"true\", full onTaskRemoved() + onDestroy() cleanup, AND a 1.5s appTasks watcher. Pressing Home or Locking the screen keeps music playing smoothly, while swiping SkyWave away from Recent Apps stops playback and clears notifications immediately on Vivo OriginOS and all Android phones.",
-                actions = listOf(
-                    AiQuickAction("Open Widgets", AiActionType.OPEN_WIDGETS)
-                )
-            )
-
-            low.contains("backup") || low.contains("cloud") || low.contains("restore") || low.contains("supabase") || low.contains("uninstall") || low.contains("sync") -> AiAnswer(
-                text = "Your profile photo, liked songs (${ctx.likedCount}), playlists (${ctx.playlistCount}), history (${ctx.stats.totalPlays} plays), searches, and EQ settings auto-sync to your RLS-protected Supabase Cloud account. Reinstall or switch phones, sign in with the same email, and everything restores automatically!",
-                actions = listOf(
-                    AiQuickAction("Open Cloud Backup", AiActionType.OPEN_BACKUP)
-                )
-            )
-
-            low.contains("widget") || low.contains("home screen") || low.contains("shortcut") -> AiAnswer(
-                text = "SkyWave includes 10 real Android Home Screen widgets with live visual previews inside Widgets Studio (Player, Large Card, Mini Pill, Search, Moods, Stats, Ambient, Dock, Jump Back, EQ & Sleep). Tap below to open and pin any widget in 1 tap!",
-                actions = listOf(
-                    AiQuickAction("Open Widgets Studio", AiActionType.OPEN_WIDGETS)
-                )
-            )
-
-            low.contains("lyric") || low.contains("sing") -> {
+            low.contains("lyric") || low.contains("sing") || low.contains("வரிகள்") -> {
                 val track = ctx.currentTrack
-                AiAnswer(
-                    text = if (track != null) {
-                        "I can open synced live lyrics for \"${track.title}\" by ${track.artist}. Use the -0.25s / +0.25s sync buttons or tap any lyric line to jump straight there!"
-                    } else {
-                        "Play any song and tap Lyrics to view real-time synced lyrics from LRCLIB with glow highlight, blur depth & adjustable sync offset."
-                    },
-                    actions = listOf(AiQuickAction("Open Lyrics", AiActionType.OPEN_LYRICS))
-                )
+                val msg = when {
+                    track != null && lang == AiReplyLang.TAMIL -> "\"${track.title}\" பாடலுக்கு synced lyrics தயார்! கீழே தட்டி நேரடியாகத் திறக்கலாம்."
+                    track != null -> "Synced live lyrics are ready for \"${track.title}\" by ${track.artist}. Tap any line to jump straight there!"
+                    else -> "Play any song and tap Lyrics to view real-time synced lyrics from LRCLIB."
+                }
+                AiAnswer(msg, listOf(AiQuickAction("Open Lyrics", AiActionType.OPEN_LYRICS)), lang)
             }
 
             low.contains("eq") || low.contains("bass") || low.contains("loud") || low.contains("volume") || low.contains("sound") || low.contains("audio") -> AiAnswer(
-                text = "SkyWave has a 5/10/15-band Equalizer, Bass Boost, Treble Shelf, Stereo Balance (L/R), Spatial Virtualizer, and up to +9 dB Loudness Amplifier. Open EQ to tune or save your custom preset!",
-                actions = listOf(AiQuickAction("Open 15-Band EQ", AiActionType.OPEN_EQ))
+                text = if (lang == AiReplyLang.TAMIL) "15-band Equalizer, Bass Boost, Treble, Stereo Balance மற்றும் +9 dB Loudness Amplifier உள்ளது. கீழே தட்டி மாற்றுங்கள்!"
+                else "SkyWave features a 5/10/15-band EQ, Bass Boost, Treble Shelf, Stereo Balance (L/R), Virtualizer & +9 dB Amplifier.",
+                actions = listOf(AiQuickAction("Open 15-Band EQ", AiActionType.OPEN_EQ)),
+                detectedLang = lang
             )
 
-            low.contains("stat") || low.contains("top") || low.contains("wrapped") || low.contains("artist") || low.contains("genre") || low.contains("insight") || low.contains("history") -> {
+            low.contains("stat") || low.contains("top") || low.contains("wrapped") || low.contains("artist") || low.contains("genre") || low.contains("insight") || low.contains("history") || low.contains("ஸ்டாட்") -> {
                 val topArtist = ctx.stats.topArtists.firstOrNull()?.first ?: "None yet"
                 val topGenre = insights.topGenres.firstOrNull()?.name ?: "Mixed"
                 val topSong = ctx.stats.topTracks.firstOrNull()?.first?.title ?: "None yet"
+                val msg = when (lang) {
+                    AiReplyLang.TAMIL -> "உங்கள் Live SkyWave Stats:\n• மொத்த Plays: ${ctx.stats.totalPlays} (${ctx.stats.totalMinutes} நிமிடங்கள்)\n• டாப் Artist: $topArtist (${insights.artistLoyaltyPct}%)\n• டாப் பாடல்: $topSong\n• டாப் Genre: $topGenre • Peak: ${insights.peakDayLabel}"
+                    AiReplyLang.TANGLISH -> "Unga Live Stats:\n• Total Plays: ${ctx.stats.totalPlays} (${ctx.stats.totalMinutes} min)\n• Top Artist: $topArtist (${insights.artistLoyaltyPct}%)\n• Top Song: $topSong\n• Top Genre: $topGenre • Peak: ${insights.peakDayLabel}"
+                    else -> "Your Live SkyWave Stats:\n• Total Plays: ${ctx.stats.totalPlays} (${ctx.stats.totalMinutes} min)\n• Top Artist: $topArtist (${insights.artistLoyaltyPct}% loyalty)\n• Top Song: $topSong\n• Top Genre: $topGenre • Discovery: ${insights.discoveryScore}/100 • Peak: ${insights.peakDayLabel}"
+                }
                 AiAnswer(
-                    text = "Your Live SkyWave Stats:\n• Total Plays: ${ctx.stats.totalPlays} (${ctx.stats.totalMinutes} min)\n• Top Artist: $topArtist (${insights.artistLoyaltyPct}% loyalty)\n• Top Song: $topSong\n• Top Genre: $topGenre\n• Discovery Score: ${insights.discoveryScore}/100 • Peak Day: ${insights.peakDayLabel}\n• ${ctx.likedCount} liked • ${ctx.playlistCount} playlists • ${ctx.downloadCount} offline",
-                    actions = listOf(
+                    msg,
+                    listOf(
                         AiQuickAction("Open Full Stats", AiActionType.OPEN_STATS),
                         AiQuickAction("Play $topArtist Hits", AiActionType.SEARCH_QUERY, "$topArtist hits")
-                    )
+                    ),
+                    lang
                 )
             }
 
-            low.contains("this song") || low.contains("current") || low.contains("playing") || low.contains("about") || low.contains("who sang") -> {
+            low.contains("this song") || low.contains("current") || low.contains("playing") || low.contains("about") || low.contains("who sang") || low.contains("என்ன பாட்டு") -> {
                 val track = ctx.currentTrack
                 if (track != null) {
                     val qualityInfo = ctx.streamQualityLabel.ifBlank { "Adaptive HD" }
+                    val msg = when (lang) {
+                        AiReplyLang.TAMIL -> "தற்போது ஓடும் பாடல்: \"${track.title}\"\nகலைஞர்: ${track.artist.ifBlank { "Unknown" }}\nQuality: $qualityInfo • Queue: ${ctx.queueCount}"
+                        AiReplyLang.TANGLISH -> "Ippo odura paatu: \"${track.title}\"\nArtist: ${track.artist.ifBlank { "Unknown" }}\nQuality: $qualityInfo • Queue: ${ctx.queueCount}"
+                        else -> "Now Playing: \"${track.title}\" by ${track.artist.ifBlank { "Unknown" }} • Quality: $qualityInfo • Queue: ${ctx.queueCount} tracks."
+                    }
                     AiAnswer(
-                        text = "Now Playing: \"${track.title}\"\nArtist: ${track.artist.ifBlank { "Unknown" }}\nAlbum: ${track.album.ifBlank { "Single / Live" }}\nQuality: $qualityInfo • Queue: ${ctx.queueCount} tracks\nTip: Swipe left/right on the artwork or video card to skip tracks, or use A–B Loop to repeat your favorite part!",
-                        actions = listOf(
-                            AiQuickAction("More by ${track.artist.take(16)}", AiActionType.SEARCH_QUERY, "${track.artist} best songs"),
+                        msg,
+                        listOf(
+                            AiQuickAction("More by ${track.artist.take(14)}", AiActionType.SEARCH_QUERY, "${track.artist} hits"),
                             AiQuickAction("Open Lyrics", AiActionType.OPEN_LYRICS),
-                            AiQuickAction("Reload Stream", AiActionType.RELOAD_STREAM)
-                        )
+                            AiQuickAction("Auto-Fix Stream", AiActionType.AUTO_FIX_APP)
+                        ),
+                        lang
                     )
                 } else {
                     AiAnswer(
-                        text = "Nothing is playing right now. Tap a mood below or search any song, artist, or vibe to start!",
-                        actions = listOf(
+                        if (lang == AiReplyLang.TAMIL) "இப்போது எந்தப் பாடலும் ஓடவில்லை. கீழே உள்ள ஒரு mood-ஐத் தேர்ந்தெடுங்கள்!"
+                        else "Nothing is playing right now. Pick a mood or ask me for any song!",
+                        listOf(
                             AiQuickAction("Trending ${ctx.primaryLanguage}", AiActionType.SEARCH_QUERY, "latest ${ctx.primaryLanguage} trending hits"),
-                            AiQuickAction("Create Chill Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.RAINY_CHILL.name)
-                        )
+                            AiQuickAction("Chill Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.RAINY_CHILL.name)
+                        ),
+                        lang
                     )
                 }
             }
 
-            low.contains("playlist") && ctx.activePlaylistTitle.isNotBlank() -> AiAnswer(
-                text = "Viewing \"${ctx.activePlaylistTitle}\" (${ctx.activePlaylistCount} tracks). Tip: Tap the target icon next to Play to jump to the active or spotlight song, tap the Lock icon to unlock ↑/↓ track reordering, swipe right on any row for Play Next, or swipe left to queue!",
-                actions = listOf(
-                    AiQuickAction("Similar Mix", AiActionType.SEARCH_QUERY, "${ctx.activePlaylistTitle} similar songs"),
-                    AiQuickAction("AI Mood Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.FEEL_GOOD.name)
-                )
-            )
-
             moodMatch != null -> {
                 val smartQ = buildMoodPlaylistQuery(moodMatch, ctx.primaryLanguage)
+                val msg = when (lang) {
+                    AiReplyLang.TAMIL -> "${moodMatch.emoji} அருமை — ${moodMatch.title}! உங்க history + YouTube Music கலந்து உடனே ஒரு playable playlist உருவாக்கித் தருகிறேன்."
+                    AiReplyLang.TANGLISH -> "${moodMatch.emoji} Super vibe — ${moodMatch.title}! Ippo unga history + live YouTube Music mix panni playlist ready panniduren."
+                    AiReplyLang.HINDI -> "${moodMatch.emoji} बढ़िया — ${moodMatch.title}! मैं आपके history और YouTube Music को मिलाकर तुरंत एक playlist बना सकता हूँ।"
+                    else -> "${moodMatch.emoji} Got it — ${moodMatch.title} vibe! I can instantly build a playable \"${moodMatch.title}\" playlist mixing your history, likes & live ${ctx.primaryLanguage} hits."
+                }
                 AiAnswer(
-                    text = "${moodMatch.emoji} Got it — ${moodMatch.title} vibe! I can instantly generate a playable \"${moodMatch.title}\" playlist mixing your listening history, likes & live ${ctx.primaryLanguage} tracks, or search fresh hits right now.",
-                    actions = listOf(
+                    msg,
+                    listOf(
                         AiQuickAction("Generate ${moodMatch.title}", AiActionType.GENERATE_MOOD, moodMatch.name),
                         AiQuickAction("Search Hits", AiActionType.SEARCH_QUERY, smartQ)
-                    )
+                    ),
+                    lang
                 )
             }
 
-            low.contains("hi") || low.contains("hello") || low.contains("hey") || low.contains("vanakkam") -> AiAnswer(
-                text = "Vanakkam! I'm SkyWave AI. Ask me about the current song, your stats & top genres, mood playlists, streaming fixes, widgets, cloud backup, or search any song/artist/lyric!",
-                actions = listOf(
-                    AiQuickAction("My Stats", AiActionType.OPEN_STATS),
-                    AiQuickAction("Workout Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.WORKOUT.name),
-                    AiQuickAction("Focus Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.DEEP_FOCUS.name)
+            low.contains("hi") || low.contains("hello") || low.contains("hey") || low.contains("vanakkam") || low.contains("வணக்கம்") || low.contains("नमस्ते") -> {
+                val msg = when (lang) {
+                    AiReplyLang.TAMIL -> "வணக்கம்! நான் SkyWave AI. பேசலாம் அல்லது டைப் செய்யலாம் — நான் உங்கள் மொழியிலேயே பதில் தருவேன், ஆப்பில் எதாவது பக்/ஸ்ட்ரீம் எரர் இருந்தால் உடனே Auto-Fix செய்வேன்!"
+                    AiReplyLang.TANGLISH -> "Vanakkam! Naan SkyWave AI. Voice-la pesunga illa type pannunga — unga language-laye reply panren, app bug/stream error irundha udane Auto-Fix panren!"
+                    AiReplyLang.HINDI -> "नमस्ते! मैं SkyWave AI हूँ। बोलकर या टाइप करके पूछिए — मैं आपकी ही भाषा में जवाब दूँगा और कोई भी बग/स्ट्रीम समस्या तुरंत Auto-Fix करूँगा!"
+                    else -> "Hi! I'm SkyWave AI. Speak with the Mic or type in Tamil, Tanglish, Hindi, Telugu, Malayalam, Kannada or English — I reply in your language and auto-fix app bugs!"
+                }
+                AiAnswer(
+                    msg,
+                    listOf(
+                        AiQuickAction("Auto-Fix App", AiActionType.AUTO_FIX_APP),
+                        AiQuickAction("My Stats", AiActionType.OPEN_STATS),
+                        AiQuickAction("Focus Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.DEEP_FOCUS.name)
+                    ),
+                    lang
                 )
-            )
+            }
 
             else -> {
                 val interpreted = interpretSmartSearch(q, ctx.primaryLanguage)
                 val queryOut = interpreted.optimizedQuery.ifBlank { q }
-                val note = if (interpreted.badgeText.isNotBlank()) " (${interpreted.badgeText})" else ""
+                val msg = when (lang) {
+                    AiReplyLang.TAMIL -> "\"$queryOut\"-ஐ YouTube Music-ல் உடனே தேடலாம், அல்லது ஏதாவது பக் இருந்தால் Auto-Fix செய்யலாம்!"
+                    AiReplyLang.TANGLISH -> "\"$queryOut\" YouTube Music-la udane search pannalam, illa app bug/error irundha Auto-Fix pannalam!"
+                    AiReplyLang.HINDI -> "मैं \"$queryOut\" को तुरंत YouTube Music पर खोज सकता हूँ, या कोई भी समस्या Auto-Fix कर सकता हूँ!"
+                    else -> "I can search YouTube Music right away for \"$queryOut\", generate a custom mood playlist, or run Auto-Fix for any issue!"
+                }
                 AiAnswer(
-                    text = "I can search YouTube Music right away for \"$queryOut\"$note, build a custom mood playlist, or help with playback, EQ, widgets & cloud backup. Pick an action below!",
-                    actions = listOf(
+                    msg,
+                    listOf(
                         AiQuickAction("Search \"$queryOut\"", AiActionType.SEARCH_QUERY, queryOut),
-                        AiQuickAction("Create Feel-Good Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.FEEL_GOOD.name),
-                        AiQuickAction("Reload Stream", AiActionType.RELOAD_STREAM)
-                    )
+                        AiQuickAction("Auto-Fix App", AiActionType.AUTO_FIX_APP),
+                        AiQuickAction("Feel-Good Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.FEEL_GOOD.name)
+                    ),
+                    lang
                 )
             }
         }

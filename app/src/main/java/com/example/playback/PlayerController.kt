@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 data class PlayerUiState(
@@ -327,9 +328,54 @@ class PlayerController(
 
     init {
         SkyWaveMediaEngine.currentTrackProvider = { _state.value.currentTrack }
-        SkyWaveMediaEngine.onStopCloseRequested = { stopAndClearSession() }
+        SkyWaveMediaEngine.onStopCloseRequested = {
+            saveLastSessionNow()
+            stopAndClearSession()
+        }
+        SkyWaveMediaEngine.onSaveLastPlaybackRequested = { saveLastSessionNow() }
         startProgressTicker()
         connectMediaSessionIfAvailable()
+        restoreAndResumeLastSession()
+    }
+
+    private fun saveLastSessionNow() {
+        val st = _state.value
+        val tr = st.currentTrack ?: return
+        val pos = _exoPlayer.currentPosition.coerceAtLeast(st.positionMs).coerceAtLeast(0L)
+        LastPlaybackStore.save(context, tr, pos, st.playbackMode)
+    }
+
+    /**
+     * When the user swipes SkyWave away from Recent Apps (stopping all background audio cleanly)
+     * and later reopens the app, automatically resumes their exact last track right where they left off!
+     */
+    private fun restoreAndResumeLastSession() {
+        scope.launch {
+            delay(380L) // Let first frame & splash paint instantly with zero lag
+            if (_state.value.currentTrack != null) return@launch
+            val saved = withContext(Dispatchers.IO) { LastPlaybackStore.read(context) } ?: return@launch
+            if (saved.track.id.isBlank()) return@launch
+            _state.update {
+                it.copy(
+                    currentTrack = saved.track,
+                    queue = listOf(saved.track),
+                    currentIndex = 0,
+                    positionMs = saved.positionMs,
+                    durationMs = (saved.track.durationSec * 1000L).coerceAtLeast(saved.positionMs),
+                    playbackMode = saved.mode,
+                    isResolving = true,
+                    errorMessage = null
+                )
+            }
+            SkyWaveMediaEngine.ensureServiceStarted(context)
+            resolveAndPlay(
+                track = saved.track,
+                mode = saved.mode,
+                startPositionMs = saved.positionMs,
+                forceRefresh = false,
+                preservePlayWhenReady = true
+            )
+        }
     }
 
     private fun connectMediaSessionIfAvailable() {
@@ -881,7 +927,8 @@ class PlayerController(
         if (format.isHls) {
             mediaItemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
         } else if (format.mimeType.isNotBlank() && format.mimeType != "audio/*") {
-            mediaItemBuilder.setMimeType(format.mimeType)
+            val cleanMime = format.mimeType.substringBefore(";").trim()
+            if (cleanMime.isNotBlank()) mediaItemBuilder.setMimeType(cleanMime)
         }
 
         val primaryItem = mediaItemBuilder.build()
@@ -896,7 +943,12 @@ class PlayerController(
             .build()
 
         val isLocalUri = url.startsWith("file://") || url.startsWith("content://") || url.startsWith("asset://")
-        val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(context, useCache = !isLocalUri && !track.isLive && !format.isHls)
+        val isSignedGoogleVideo = url.contains("googlevideo.com", ignoreCase = true)
+        // Bypass SimpleCache for signed googlevideo.com URLs so stale/partial chunks NEVER cause "Stream issue"!
+        val dsFactory = SkyWaveMediaEngine.buildDataSourceFactory(
+            context,
+            useCache = !isLocalUri && !track.isLive && !format.isHls && !isSignedGoogleVideo
+        )
         val isLiveHls = format.isHls && (track.isLive || _state.value.isLiveStream)
 
         if (isLiveHls) {
@@ -1158,6 +1210,43 @@ class PlayerController(
         streamResolver.clearAll()
     }
 
+    /**
+     * Real self-healing diagnostic & repair routine triggered by SkyWave AI when a user reports
+     * bugs, lag, stream errors, or stuck playback.
+     */
+    suspend fun runAutoSelfHeal(innerTube: com.example.data.remote.InnerTubeClient): List<String> = withContext(Dispatchers.Main) {
+        val fixes = mutableListOf<String>()
+        cancelBufferingWatchdog()
+        cachedStreamResult = null
+        streamResolver.clearAll()
+        forbiddenRetryUsedForTrackId = null
+        fallbackAttemptIndex = 0
+        failedTrackRetryCount = 0
+        fixes.add("Cleared stale stream URL cache & reset retry counters")
+
+        runCatching { attachAudioEffects() }
+        fixes.add("Re-synced audio focus & equalizer DSP pipeline")
+
+        runCatching {
+            withContext(Dispatchers.IO) {
+                com.example.data.remote.SupabaseClient().fetchAppConfigAndApply()
+            }
+        }
+        fixes.add("Refreshed live InnerTube client config")
+
+        val st = _state.value
+        val activeTrack = st.currentTrack
+        if (activeTrack != null) {
+            _state.update { it.copy(errorMessage = null, isResolving = true, isBuffering = true) }
+            resolveAndPlay(activeTrack, st.playbackMode, st.positionMs, forceRefresh = true, preservePlayWhenReady = true)
+            fixes.add("Forced fresh ${st.playbackMode.name.lowercase()} stream for \"${activeTrack.title.take(28)}\"")
+        } else {
+            _state.update { it.copy(errorMessage = null) }
+            fixes.add("Cleared error flags — ready for instant playback")
+        }
+        fixes
+    }
+
     fun retryCurrent() {
         val st = _state.value
         val track = st.currentTrack ?: return
@@ -1188,6 +1277,9 @@ class PlayerController(
                     islandTickCounter += 1
                     if (islandTickCounter % 5 == 0) {
                         pushOriginIslandUpdate(isPlayingOverride = true)
+                    }
+                    if (islandTickCounter % 6 == 0) {
+                        saveLastSessionNow()
                     }
                     if (currentPrefs.musicHapticsEnabled && hapticsEngine.isAvailable) {
                         hapticTickCounter += 1

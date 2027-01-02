@@ -1061,6 +1061,8 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
 
     fun switchPlaybackMode(mode: PlaybackMode) = playerController.switchPlaybackMode(mode)
 
+    suspend fun runAutoSelfHeal(): List<String> = playerController.runAutoSelfHeal(innerTube)
+
     class Factory(private val app: SkyWaveApp) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = SkyWaveViewModel(app) as T

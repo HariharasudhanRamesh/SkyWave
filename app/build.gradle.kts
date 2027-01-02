@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.skywave.mkrxqz"
     minSdk = 24
     targetSdk = 37
-    versionCode = 452
-    versionName = "4.5.2"
+    versionCode = 453
+    versionName = "4.5.3"
 
     buildConfigField("String", "SUPABASE_URL", "\"https://ocksvrocgkmncsvfqgwg.supabase.co\"")
     buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_vach6tYYjThyAfbvChskgg_wCF43hzR\"")

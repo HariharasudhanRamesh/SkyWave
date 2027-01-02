@@ -91,6 +91,9 @@ object SkyWaveMediaEngine {
     @Volatile
     var onStopCloseRequested: (() -> Unit)? = null
 
+    @Volatile
+    var onSaveLastPlaybackRequested: (() -> Unit)? = null
+
     private var simpleCache: SimpleCache? = null
     private var cachedHttpClient: OkHttpClient? = null
     private var activeService: SkyWavePlaybackService? = null
@@ -235,10 +238,10 @@ object SkyWaveMediaEngine {
 
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                bufferPreset.minBufferMs,
-                bufferPreset.maxBufferMs,
-                750, // Fast instant start!
-                1_500 // Snappy rebuffer recovery!
+                bufferPreset.minBufferMs.coerceAtMost(15_000),
+                bufferPreset.maxBufferMs.coerceAtMost(35_000),
+                450, // Ultra-fast instant start!
+                900  // Snappy rebuffer recovery!
             )
             .build()
 
@@ -622,7 +625,10 @@ class SkyWavePlaybackService : MediaSessionService() {
         isStoppingForTaskRemoval = true
         taskWatchHandler.removeCallbacksAndMessages(null)
 
-        // 1. Detach listener FIRST so no callback re-posts notifications or Origin Island capsules during teardown
+        // 1. Save exact last track + millisecond position BEFORE stopping so reopening resumes right here!
+        runCatching { SkyWaveMediaEngine.onSaveLastPlaybackRequested?.invoke() }
+
+        // 2. Detach listener FIRST so no callback re-posts notifications or Origin Island capsules during teardown
         runCatching { mediaSession?.player?.removeListener(servicePlayerListener) }
         runCatching { SkyWaveMediaEngine.getSharedPlayerOrNull()?.removeListener(servicePlayerListener) }
 

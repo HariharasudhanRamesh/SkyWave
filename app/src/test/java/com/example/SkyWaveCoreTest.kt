@@ -280,4 +280,35 @@ class SkyWaveCoreTest {
         val moodAns = com.example.data.SkyWaveAiEngine.answerQuestion("late night chill vibe", ctx)
         assertTrue(moodAns.actions.any { it.type == com.example.data.SkyWaveAiEngine.AiActionType.GENERATE_MOOD })
     }
+
+    @Test
+    fun aiEngine_detectsLanguageAndAutoFixesBugsInSameLanguage() {
+        assertEquals(com.example.data.SkyWaveAiEngine.AiReplyLang.TAMIL, com.example.data.SkyWaveAiEngine.detectUserLanguage("என்ன பாட்டு ஓடுது"))
+        assertEquals(com.example.data.SkyWaveAiEngine.AiReplyLang.TANGLISH, com.example.data.SkyWaveAiEngine.detectUserLanguage("intha paatu bug sari pannu"))
+        assertEquals(com.example.data.SkyWaveAiEngine.AiReplyLang.HINDI, com.example.data.SkyWaveAiEngine.detectUserLanguage("गाना नहीं चल रहा"))
+        assertEquals(com.example.data.SkyWaveAiEngine.AiReplyLang.HINGLISH, com.example.data.SkyWaveAiEngine.detectUserLanguage("bhai acha gaana bajao"))
+        assertEquals(com.example.data.SkyWaveAiEngine.AiReplyLang.TELUGU, com.example.data.SkyWaveAiEngine.detectUserLanguage("పాట రావడం లేదు"))
+        assertEquals(com.example.data.SkyWaveAiEngine.AiReplyLang.MALAYALAM, com.example.data.SkyWaveAiEngine.detectUserLanguage("ഈ പാട്ട് നല്ലതാണ്"))
+        assertEquals(com.example.data.SkyWaveAiEngine.AiReplyLang.ENGLISH, com.example.data.SkyWaveAiEngine.detectUserLanguage("play focus music"))
+
+        val taFix = com.example.data.SkyWaveAiEngine.answerQuestion("ஸ்ட்ரீம் எரர் சரி பண்ணு", com.example.data.SkyWaveAiEngine.AiAppContext())
+        assertEquals(com.example.data.SkyWaveAiEngine.AiReplyLang.TAMIL, taFix.detectedLang)
+        assertTrue(taFix.actions.any { it.type == com.example.data.SkyWaveAiEngine.AiActionType.AUTO_FIX_APP })
+    }
+
+    @Test
+    fun lastPlaybackStore_roundTripsSavedSessionAccurately() {
+        val session = com.example.playback.SavedPlaybackSession(
+            track = com.example.model.TrackItem(id = "vid42", title = "Kaamili", artist = "Loka", durationSec = 203L, isVideo = false),
+            positionMs = 77_500L,
+            mode = com.example.model.PlaybackMode.AUDIO,
+            savedAtMs = 1_750_000_000_000L
+        )
+        val encoded = com.example.playback.LastPlaybackStore.encode(session)
+        val decoded = com.example.playback.LastPlaybackStore.decode(encoded)
+        assertEquals("vid42", decoded?.track?.id)
+        assertEquals("Kaamili", decoded?.track?.title)
+        assertEquals(77_500L, decoded?.positionMs)
+        assertEquals(com.example.model.PlaybackMode.AUDIO, decoded?.mode)
+    }
 }

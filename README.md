@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.2) — Global AI Assistant, Universal Swipe-Away Stop, 25m Fresh Stream Fix, Widgets Preview Art &amp; Interactive Playlist Controls" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.3) — AI Voice &amp; Auto-Lang, Self-Healing Fixes, Resume Last Track &amp; Faster Stream Engine" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.5.2 • 68.4 MB AI Everywhere 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.2/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.5.3 • 68.4 MB Voice AI 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.3/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -34,9 +34,9 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🎨 **v4.5.2 AI Everywhere & Universal Stop Showcase**
+## 🎨 **v4.5.3 Voice AI, Auto-Fix & Resume Showcase**
 
-<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.5.2 — Global AI Assistant, Glowing Controls & Widgets Studio" />
+<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.5.3 — Voice AI, Auto Language, Self-Healing Fixes & Resume" />
 
 <br/>
 
@@ -59,16 +59,15 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.5.2` — AI Everywhere, Fresh Streams & Interactive Controls!**
+## 🚀 **What's New in SkyWave `v4.5.3` — Voice AI, Self-Healing Fixes & Resume Last Track!**
 
 | Fix / Upgrade | Details |
 |---|---|
-| **🤖 Global `SkyWave AI` Assistant (`SkyWaveAiAssistantSheet`)** | Glowing Liquid Glass AI chat assistant accessible from **Home, Now Playing & Playlists**! Answers any question using live playback, stats, top genres, playlists, streaming fixes, cloud backup, widgets & troubleshooting — plus **1-tap action pills** (zero API keys, instant offline!). |
-| **🛑 Universal Swipe-Away Stop (ALL Android Phones)** | Added a **`1.5s` `ActivityManager.appTasks` watcher** on top of `android:stopWithTask="true"` + `onTaskRemoved()` + `onDestroy()`. Even on Vivo OriginOS, MIUI/HyperOS, ColorOS & OneUI ROMs that suppress `onTaskRemoved()`, swiping SkyWave away from Recent Apps kills audio & notifications in `<1.5s` while **Home & Lock Screen playback remain uninterrupted!** |
-| **⚡ Permanent Fresh-Stream Fix (`StreamResolver`)** | Cut stale cache TTL **`6h → 25m`**, added **`expire=` query-param URL expiry detection** (2-min safety margin), fast fresh re-fetch on HTTP `403/410`, up to **3 silent retries**, and a **1-tap `↻` Reload Fresh Stream** button inside Now Playing! |
-| **🎬 7 Now Playing Upgrades (Song & Video)** | **Swipe left/right on Video card too**, glowing animated cyan-emerald-violet aura border, **A–B Loop Repeat pill** (`A–B` → `Set B` → `Loop`), **Quick Speed cycle pill** (`1×–2×`), **1-tap `↻` Reload**, and glowing **`✨ AI` button**! |
-| **🧩 Widgets Studio Visual Overhaul (10/10)** | Replaced ALL 10 generic palette icons with **unique artwork thumbnails, distinct glowing icons, accent gradients & size pills (`4×1`, `4×2`, `2×1`, `2×2`)**, and fixed the stale subtitle to **`20 offline soundscapes + 20 HD MP4 loops`**! |
-| **🎯 Playlist Target, Lock Reorder & Swipe Gestures** | **Crosshair Target button** jumps to the playing song (or spotlights a random pick!) with a pulsing emerald-cyan glow; **Lock / Unlock Order toggle** reveals inline **`↑` / `↓` reorder arrows**; **swipe right = Play Next**, **swipe left = Add to Queue**, plus **`animateItem()`** scroll motion & glowing **`✨ AI`** header button! |
+| **🎤 Voice AI + Auto Language Detection (`SkyWaveAiAssistantSheet`)** | Speak directly to SkyWave AI using the glowing **Mic** button! Automatically detects **Tamil, Tanglish, Hindi, Hinglish, Telugu, Malayalam, Kannada & English** and replies naturally in the **exact same language**! |
+| **🛠️ Real Self-Healing Auto-Fix inside AI** | Tell the AI about any bug, lag, or stream error (in Tamil, Tanglish, Hindi, or English) and it **actually repairs it live**: clears stale stream caches, resets retry counters, re-syncs audio focus & EQ DSP, refreshes live InnerTube config, forces a fresh HD stream, and prints a full repair checklist! |
+| **▶️ Resume Last Track on Reopen (`LastPlaybackStore`)** | Swipe SkyWave away from Recent Apps → **audio & notification stop immediately** (zero background running!). Reopen SkyWave → **automatically resumes your exact last song from the exact second you left off!** |
+| **⚡ Permanent Audio/Video Stream Fix & 450ms Fast Start** | Bypassed `SimpleCache` on signed `googlevideo.com` URLs (eliminates corrupted partial chunks & random *"Stream issue"* on Audio & Video!), stripped `; codecs=...` MIME suffixes cleanly, skipped redundant double Saavn calls when InnerTube returns ≥2 streams (**1.5–3s faster!**), and lowered initial start buffer **`750ms → 450ms`**! |
+| **✨ All `v4.5.2` Upgrades Included** | Widgets Studio 10/10 artwork previews, Now Playing A–B Loop / Speed / Swipeable Video / Reload / AI orb, Playlist Target spotlight / Lock reorder arrows / Swipe-to-Queue, and Automatic Supabase Cloud Backup! |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 

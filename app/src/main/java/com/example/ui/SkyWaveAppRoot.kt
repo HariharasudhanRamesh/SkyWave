@@ -1037,8 +1037,12 @@ fun SkyWaveAppRoot(
         }
         com.example.ui.components.SkyWaveAiAssistantSheet(
             appContext = aiCtx,
+            onRunAutoFix = {
+                viewModel.runAutoSelfHeal()
+            },
             onAction = { act ->
                 when (act.type) {
+                    com.example.data.SkyWaveAiEngine.AiActionType.AUTO_FIX_APP -> Unit
                     com.example.data.SkyWaveAiEngine.AiActionType.RELOAD_STREAM -> {
                         showAiAssistant = false
                         viewModel.playerController.retryCurrent()
