@@ -1199,20 +1199,16 @@ fun NowPlayingSheet(
                 }
             }
 
-            // Expressive Transport Controls w/ Morphing Squircle-to-Circle Play/Pause Button
+            // Reference Video Focus Transport Controls: Prev | Wide Play/Pause | Next
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onToggleShuffle, modifier = Modifier.testTag("player_shuffle_button")) {
-                    Icon(
-                        Icons.Filled.Shuffle,
-                        contentDescription = stringResource(R.string.cd_shuffle),
-                        tint = if (playerState.shuffleEnabled) glass.accentBright else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(onClick = onSkipPrevious, modifier = Modifier.testTag("player_prev_button")) {
+                IconButton(
+                    onClick = onSkipPrevious,
+                    modifier = Modifier.size(52.dp).testTag("player_prev_button")
+                ) {
                     Icon(
                         Icons.Filled.SkipPrevious,
                         contentDescription = stringResource(R.string.cd_previous),
@@ -1225,7 +1221,10 @@ fun NowPlayingSheet(
                     isBusy = playerState.isResolving || playerState.isBuffering,
                     onClick = onTogglePlayPause
                 )
-                IconButton(onClick = onSkipNext, modifier = Modifier.testTag("player_next_button")) {
+                IconButton(
+                    onClick = onSkipNext,
+                    modifier = Modifier.size(52.dp).testTag("player_next_button")
+                ) {
                     Icon(
                         Icons.Filled.SkipNext,
                         contentDescription = stringResource(R.string.cd_next),
@@ -1233,12 +1232,82 @@ fun NowPlayingSheet(
                         modifier = Modifier.size(36.dp)
                     )
                 }
-                IconButton(onClick = onCycleRepeat, modifier = Modifier.testTag("player_repeat_button")) {
-                    Icon(
-                        imageVector = if (playerState.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                        contentDescription = stringResource(R.string.cd_repeat),
-                        tint = if (playerState.repeatMode != RepeatMode.OFF) glass.accentBright else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            }
+
+            // Reference Video 3-Button Action Capsule Row: Shuffle | Volume | Repeat
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = if (playerState.shuffleEnabled) glass.accent.copy(alpha = 0.24f) else glass.glassSurfaceStrong.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(
+                        0.75.dp,
+                        if (playerState.shuffleEnabled) glass.accentBright.copy(alpha = 0.6f) else glass.glassBorder.copy(alpha = 0.36f)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onToggleShuffle)
+                        .testTag("player_shuffle_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Filled.Shuffle,
+                            contentDescription = stringResource(R.string.cd_shuffle),
+                            tint = if (playerState.shuffleEnabled) glass.accentBright else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Surface(
+                    color = glass.glassSurfaceStrong.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(0.75.dp, glass.glassBorder.copy(alpha = 0.36f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable {
+                            currentVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: currentVol
+                            if (currentVol > 0) lastNonZeroVol = currentVol
+                            showVolumeSheet = true
+                        }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (currentVol == 0) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Audio Output & Volume",
+                            tint = if (currentVol == 0) Color(0xFFFB7185) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Surface(
+                    color = if (playerState.repeatMode != RepeatMode.OFF) glass.accent.copy(alpha = 0.24f) else glass.glassSurfaceStrong.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(
+                        0.75.dp,
+                        if (playerState.repeatMode != RepeatMode.OFF) glass.accentBright.copy(alpha = 0.6f) else glass.glassBorder.copy(alpha = 0.36f)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onCycleRepeat)
+                        .testTag("player_repeat_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (playerState.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                            contentDescription = stringResource(R.string.cd_repeat),
+                            tint = if (playerState.repeatMode != RepeatMode.OFF) glass.accentBright else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 

@@ -356,6 +356,8 @@ enum class AccentPreset(
     val containerHex: Long
 ) {
     SKY_BLUE("Sky Blue", 0xFF38BDF8, 0xFF7DD3FC, 0xFF0C4A6E),
+    WARM_MONET("Monet Champagne", 0xFFE8D5B7, 0xFFF3E4CC, 0xFF33291E),
+    LIME_PULSE("Lime Pulse", 0xFFC9FB00, 0xFFD9FF4D, 0xFF2B3600),
     ICE_CYAN("Ice Cyan", 0xFF22D3EE, 0xFF67E8F9, 0xFF164E63),
     OCEAN_AZURE("Ocean Azure", 0xFF0EA5E9, 0xFF38BDF8, 0xFF075985),
     GLACIAL_BLUE("Glacial Blue", 0xFF60A5FA, 0xFF93C5FD, 0xFF1E3A8A)

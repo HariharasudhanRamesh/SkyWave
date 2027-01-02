@@ -297,8 +297,108 @@ fun HomeScreen(
             }
         }
 
-        // Spotify-style Compact 2-Column Quick Picks Grid (instant jump back in!)
-        if (quickPicks.size >= 2) {
+        // Reference-style Quick Dial 3x3 Visual Grid (when 6+ quick picks are available)
+        if (quickPicks.size >= 6) {
+            item(key = "home_quick_dial_3x3") {
+                val dialItems = remember(quickPicks, recentlyPlayed) {
+                    (quickPicks + recentlyPlayed).distinctBy { it.id }.take(9)
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(glass.glassSurface.copy(alpha = 0.72f))
+                        .border(0.75.dp, glass.glassBorder.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Quick Dial",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Instant Play",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = glass.accentBright
+                        )
+                    }
+                    dialItems.chunked(3).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { item ->
+                                val isActive = item.id == currentTrackId
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(92.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .border(
+                                            width = if (isActive) 1.5.dp else 0.5.dp,
+                                            color = if (isActive) glass.accentBright else Color.White.copy(alpha = 0.14f),
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                        .clickable { onItemClick(item, dialItems) }
+                                ) {
+                                    AsyncImage(
+                                        model = item.highResThumbnail.ifBlank { R.drawable.img_album_placeholder },
+                                        contentDescription = item.title,
+                                        placeholder = painterResource(R.drawable.img_album_placeholder),
+                                        error = painterResource(R.drawable.img_album_placeholder),
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        Color.Transparent,
+                                                        Color.Black.copy(alpha = 0.25f),
+                                                        Color.Black.copy(alpha = 0.86f)
+                                                    )
+                                                )
+                                            )
+                                    )
+                                    Text(
+                                        text = item.title,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = if (isActive) glass.accentBright else Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomStart)
+                                            .padding(horizontal = 7.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                            repeat(3 - rowItems.size) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    // Subtle pagination dot indicator matching reference design
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(width = 18.dp, height = 5.dp).clip(RoundedCornerShape(50)).background(glass.accentBright))
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.30f)))
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.30f)))
+                    }
+                }
+            }
+        } else if (quickPicks.size >= 2) {
             item(key = "home_quick_picks_grid") {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
