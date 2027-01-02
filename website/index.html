@@ -775,6 +775,168 @@
     .sec-head p { line-height: 1.6; }
     .nav-wrap nav { align-items: center; }
     .footer-links { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+
+    /* Dual-Platform Split Switcher (Android vs Desktop) */
+    .platform-bar {
+      display: flex;
+      justify-content: center;
+      padding: 18px 0 6px;
+    }
+    .platform-switcher {
+      display: inline-flex;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(186, 230, 253, 0.36);
+      box-shadow: 0 10px 30px rgba(3, 11, 26, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .platform-tab {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #cfe8ff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 10px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.2s var(--ease-out), background 0.25s var(--ease-out), color 0.2s var(--ease-out), box-shadow 0.25s var(--ease-out);
+    }
+    .platform-tab:hover { color: #fff; background: rgba(125, 211, 252, 0.12); }
+    .platform-tab.active {
+      color: #021626;
+      background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 55%, #0ea5e9 100%);
+      box-shadow: 0 6px 22px rgba(14, 165, 233, 0.48);
+    }
+    .platform-tab .tab-pill {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(2, 22, 38, 0.2);
+      letter-spacing: 0.03em;
+    }
+    .platform-tab:not(.active) .tab-pill {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+    .platform-panel { display: none; }
+    .platform-panel.active { display: block; animation: panelIn 0.35s var(--ease-out); }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Desktop Showcase Cards */
+    .desktop-hero {
+      padding: 36px 0 34px;
+      display: grid;
+      gap: 28px;
+      text-align: center;
+      justify-items: center;
+    }
+    .desktop-hero h1 {
+      font-size: clamp(2.15rem, 5vw, 3.6rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      max-width: 820px;
+    }
+    .desktop-hero .hero-sub { max-width: 720px; margin: 0 auto; }
+    .desktop-hero-card {
+      display: block;
+      width: 100%;
+      max-width: 1080px;
+      padding: 10px;
+      border-radius: 26px;
+      border: 1px solid rgba(186, 230, 253, 0.38);
+      text-decoration: none;
+      color: inherit;
+      overflow: hidden;
+      transition: transform 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out), border-color 0.28s var(--ease-out);
+    }
+    .desktop-hero-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(125, 211, 252, 0.78);
+      box-shadow: 0 22px 60px rgba(14, 165, 233, 0.34), 0 0 0 1px rgba(125, 211, 252, 0.35);
+    }
+    .desktop-hero-card img {
+      width: 100%;
+      display: block;
+      border-radius: 18px;
+      aspect-ratio: 16 / 9.6;
+      object-fit: cover;
+    }
+    .desktop-card-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 10px 4px;
+      font-size: 0.9rem;
+      color: #cfe8ff;
+    }
+    .desktop-shot-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+    .desktop-shot-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 22px;
+      padding: 12px;
+      text-decoration: none;
+      color: inherit;
+      border: 1px solid rgba(186, 230, 253, 0.28);
+      transition: transform 0.25s var(--ease-out), border-color 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+    }
+    .desktop-shot-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(56, 189, 248, 0.72);
+      box-shadow: 0 16px 40px rgba(14, 165, 233, 0.28);
+    }
+    .desktop-shot-card img {
+      width: 100%;
+      border-radius: 14px;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      display: block;
+      background: #040c1c;
+    }
+    .desktop-shot-meta { padding: 12px 4px 4px; text-align: left; }
+    .desktop-shot-meta h3 { color: #f8fafc; font-size: 1.02rem; margin-bottom: 4px; }
+    .desktop-shot-meta p { color: #cfe8ff; font-size: 0.88rem; line-height: 1.5; margin: 0; }
+    .desktop-shot-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+    .platform-compare {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+    .compare-card {
+      border-radius: 22px;
+      padding: 22px;
+      border: 1px solid rgba(186, 230, 253, 0.28);
+    }
+    .compare-card h3 { color: #fff; font-size: 1.18rem; margin-bottom: 8px; }
+    .compare-card ul { list-style: none; display: grid; gap: 8px; margin: 12px 0 18px; color: #cfe8ff; font-size: 0.9rem; }
+    .compare-card.highlight { border-color: rgba(56, 189, 248, 0.58); box-shadow: 0 12px 38px rgba(14, 165, 233, 0.2); }
+    @media (max-width: 640px) {
+      .platform-tab { padding: 9px 15px; font-size: 0.84rem; }
+    }
   </style>
 </head>
 <body>
@@ -794,12 +956,13 @@
         <span class="nav-ver" id="navVer">2027 &bull; v4.6.0</span>
       </a>
       <div class="nav-links">
-        <a href="#features">Features</a>
-        <a href="#demo-video">Demo Video</a>
-        <a href="#gallery">Gallery</a>
-        <a href="#releases">What's New</a>
-        <a href="#install">Install Guide</a>
-        <a href="#faq">FAQ</a>
+        <a href="#android" data-switch-platform="android">Android</a>
+        <a href="#desktop" data-switch-platform="desktop">Desktop</a>
+        <a href="#features" data-switch-platform="android">Features</a>
+        <a href="#demo-video" data-switch-platform="android">Demo Video</a>
+        <a href="#gallery" data-switch-platform="android">Gallery</a>
+        <a href="#releases" data-switch-platform="android">What's New</a>
+        <a href="#faq" data-switch-platform="android">FAQ</a>
       </div>
       <div class="nav-right">
         <a class="btn btn-primary btn-sm dl-trigger" id="navDownloadBtn" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk">&darr; Download APK</a>
@@ -815,25 +978,44 @@
         <strong style="font-size:1.1rem;">SkyWave Menu</strong>
         <button class="modal-close" id="closeDrawerBtn" type="button" aria-label="Close menu">&#x2715;</button>
       </div>
-      <a href="#features" class="drawer-link">Features</a>
-      <a href="#demo-video" class="drawer-link">Demo Video</a>
-      <a href="#gallery" class="drawer-link">Gallery</a>
-      <a href="#releases" class="drawer-link">What's New</a>
-      <a href="#install" class="drawer-link">Install Guide</a>
-      <a href="#faq" class="drawer-link">FAQ</a>
+      <a href="#android" class="drawer-link" data-switch-platform="android">Android App (v4.6.0)</a>
+      <a href="#desktop" class="drawer-link" data-switch-platform="desktop">Desktop Web App</a>
+      <a href="#features" class="drawer-link" data-switch-platform="android">Features</a>
+      <a href="#demo-video" class="drawer-link" data-switch-platform="android">Demo Video</a>
+      <a href="#gallery" class="drawer-link" data-switch-platform="android">Gallery</a>
+      <a href="#releases" class="drawer-link" data-switch-platform="android">What's New</a>
+      <a href="#install" class="drawer-link" data-switch-platform="android">Install Guide</a>
+      <a href="#faq" class="drawer-link" data-switch-platform="android">FAQ</a>
       <a class="btn btn-primary dl-trigger" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk" style="margin-top:auto;">&darr; Download APK</a>
     </div>
   </div>
 
   <main class="container" id="top">
+    <!-- Dual-Platform Split Switcher: Android vs Desktop -->
+    <div class="platform-bar" id="platform-switcher">
+      <div class="platform-switcher glass" role="tablist" aria-label="Choose SkyWave Platform">
+        <button class="platform-tab active" type="button" role="tab" id="tabAndroid" aria-selected="true" aria-controls="androidPanel" data-target="android">
+          <span>Android App</span>
+          <span class="tab-pill">v4.6.0 APK</span>
+        </button>
+        <button class="platform-tab" type="button" role="tab" id="tabDesktop" aria-selected="false" aria-controls="desktopPanel" data-target="desktop">
+          <span>Desktop Web</span>
+          <span class="tab-pill">LIVE</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ANDROID PLATFORM SECTION (All existing SkyWave v4.6.0 content preserved) -->
+    <div class="platform-panel active" id="androidPanel" role="tabpanel" aria-labelledby="tabAndroid" data-platform="android">
     <!-- Hero Section -->
-    <header class="hero">
+    <header class="hero" id="android">
       <div>
         <div class="pill glass"><span class="dot"></span><span id="liveBadge">SkyWave v4.6.0 &bull; 100 Upgrades, Login Fixes &amp; Speed Engine</span></div>
         <h1>Music &amp; Video,<br />Liquid Glass Pure.</h1>
         <p class="hero-sub">Sleek compact Android Music &amp; Video player inspired by Apple Music, Spotify &amp; Last.fm &mdash; featuring on-device AI Mood Playlists &amp; Smart Search, Quick Picks grid, Genre Breakdown &amp; Scrobbles, lazy high-speed scrolling, and automatic Supabase Cloud Backup.</p>
         <div class="cta-row">
           <a class="btn btn-primary dl-trigger" id="heroDownloadBtn" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk">&darr; Download Latest APK</a>
+          <a class="btn btn-glass" href="https://skywave-desktop.ai.studio/" target="_blank" rel="noopener noreferrer">Open Desktop Web &nearr;</a>
           <a class="btn btn-glass" href="#demo-video">&#x25B6; Watch Feature Video</a>
           <button class="btn btn-glass" type="button" id="openQrBtn">Scan QR</button>
         </div>
@@ -1068,10 +1250,95 @@
         <button class="btn btn-glass btn-sm" type="button" id="copyApkBtn">Copy APK Link</button>
       </div>
     </section>
+    </div><!-- /#androidPanel -->
+
+    <!-- DESKTOP WEB PLATFORM SECTION (https://skywave-desktop.ai.studio/) -->
+    <div class="platform-panel" id="desktopPanel" role="tabpanel" aria-labelledby="tabDesktop" data-platform="desktop">
+      <header class="desktop-hero" id="desktop">
+        <div class="pill glass"><span class="dot"></span><span>SkyWave Desktop &bull; Live Web Player at skywave-desktop.ai.studio</span></div>
+        <h1>SkyWave Desktop,<br />Built for the Big Screen.</h1>
+        <p class="hero-sub">Stream music, synced lyrics, Shorts, live radio mixes, mood capsules, and official music videos straight in your desktop browser &mdash; no download required. Tap any preview below to launch <strong>skywave-desktop.ai.studio</strong>.</p>
+        <div class="cta-row" style="justify-content:center;">
+          <a class="btn btn-primary" href="https://skywave-desktop.ai.studio/" target="_blank" rel="noopener noreferrer">Launch SkyWave Desktop &rarr;</a>
+          <button class="btn btn-glass" type="button" data-switch-platform="android">&larr; Back to Android App (v4.6.0)</button>
+        </div>
+
+        <a class="desktop-hero-card glass" href="https://skywave-desktop.ai.studio/" target="_blank" rel="noopener noreferrer" aria-label="Open SkyWave Desktop web app">
+          <img class="media-cc" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-desktop-hero.jpg" alt="SkyWave Desktop live home interface preview" />
+          <div class="desktop-card-bar">
+            <span><strong>skywave-desktop.ai.studio</strong> &bull; Live Desktop Music Player, Lyrics &amp; Shorts</span>
+            <span style="color:#7dd3fc;font-weight:700;">Tap to open &nearr;</span>
+          </div>
+        </a>
+      </header>
+
+      <section id="desktop-gallery">
+        <div class="sec-head">
+          <h2>Desktop Reference Previews</h2>
+          <p>Captured live from <strong>skywave-desktop.ai.studio</strong>. Tap any screenshot to launch the web app directly.</p>
+        </div>
+        <div class="desktop-shot-grid">
+          <a class="desktop-shot-card glass" href="https://skywave-desktop.ai.studio/" target="_blank" rel="noopener noreferrer">
+            <img class="media-cc" loading="lazy" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-desktop-home.jpg" alt="SkyWave Desktop Home, Signal Path &amp; Navigation Rail" />
+            <div class="desktop-shot-meta">
+              <h3>Home, Signal Path &amp; Navigation Rail</h3>
+              <p>Collapsible sidebar with Home, Shorts, Statistics, Search (Ctrl+K), Equalizer, Jam, Library, Wrapped, Themes &amp; Plugins, plus the live Signal Path audio readout.</p>
+              <span class="desktop-shot-link">Open SkyWave Desktop &rarr;</span>
+            </div>
+          </a>
+          <a class="desktop-shot-card glass" href="https://skywave-desktop.ai.studio/" target="_blank" rel="noopener noreferrer">
+            <img class="media-cc" loading="lazy" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-desktop-moods.jpg" alt="SkyWave Desktop Mood &amp; Vibe Capsules and Music Videos Spotlight" />
+            <div class="desktop-shot-meta">
+              <h3>Mood Capsules &amp; Music Videos Spotlight</h3>
+              <p>Instant station tiles (Energize, Feel Good, Chill, Focus, Workout), curated Mixes, widescreen Music Videos Spotlight, and persistent bottom player bar with Lyrics &amp; Queue.</p>
+              <span class="desktop-shot-link">Open SkyWave Desktop &rarr;</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <section id="desktop-compare">
+        <div class="sec-head">
+          <h2>Choose Your SkyWave Platform</h2>
+          <p>Dedicated experiences for mobile and desktop &mdash; pick whichever fits your moment.</p>
+        </div>
+        <div class="platform-compare">
+          <div class="compare-card glass">
+            <span class="icon-badge">MOBILE &bull; APK</span>
+            <h3>SkyWave Android (v4.6.0)</h3>
+            <p style="color:#cfe8ff;font-size:0.9rem;">Native Kotlin &amp; Jetpack Compose app with offline power.</p>
+            <ul>
+              <li>&#x2714; 10 Android Home Screen Widgets &amp; Quick Settings Tiles</li>
+              <li>&#x2714; 810 live features, Voice AI &amp; 15-band Audio DSP</li>
+              <li>&#x2714; Vivo Origin Island &amp; rich Lock Screen controls</li>
+              <li>&#x2714; Offline downloads &amp; Supabase Cloud Backup</li>
+            </ul>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              <a class="btn btn-primary btn-sm dl-trigger" href="https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk">&darr; Download APK</a>
+              <button class="btn btn-glass btn-sm" type="button" data-switch-platform="android">View Android Details</button>
+            </div>
+          </div>
+          <div class="compare-card glass highlight">
+            <span class="icon-badge">WEB &bull; DESKTOP</span>
+            <h3>SkyWave Desktop</h3>
+            <p style="color:#cfe8ff;font-size:0.9rem;">Instant browser app for Windows, macOS &amp; Linux.</p>
+            <ul>
+              <li>&#x2714; Zero install &mdash; opens directly at skywave-desktop.ai.studio</li>
+              <li>&#x2714; Ctrl+K Search, Quick Actions (&gt;_) &amp; Clear/Tint glass slider</li>
+              <li>&#x2714; Signal Path card, Equalizer, Jam &amp; Wrapped stats</li>
+              <li>&#x2714; Shorts, Mood Capsules, Videos Spotlight &amp; Genre Portals</li>
+            </ul>
+            <a class="btn btn-primary btn-sm" href="https://skywave-desktop.ai.studio/" target="_blank" rel="noopener noreferrer">Launch Desktop Web &rarr;</a>
+          </div>
+        </div>
+      </section>
+    </div><!-- /#desktopPanel -->
 
     <footer>
       <span>&copy; 2026&ndash;2027 <strong>HariharasudhanRamesh</strong> (Effective 2027-01-02) &bull; <a href="./license.html">Copyright &amp; Apache-2.0 License</a></span>
       <span style="display:flex;flex-wrap:wrap;gap:14px;">
+        <a href="#android" data-switch-platform="android">Android App</a>
+        <a href="https://skywave-desktop.ai.studio/" target="_blank" rel="noopener noreferrer">SkyWave Desktop</a>
         <a href="https://github.com/HariharasudhanRamesh/SkyWave">GitHub</a>
         <a href="https://github.com/HariharasudhanRamesh/SkyWave/issues">Report Issue</a>
         <button class="link-btn" type="button" id="footerChangelogBtn">Changelog</button>
@@ -1417,6 +1684,47 @@
       navigator.clipboard?.writeText(liveRelease.url);
       showToast('APK Link Copied!');
     });
+
+    // Dual-Platform Switcher (Android vs Desktop Web)
+    function setPlatform(target, updateHash = true) {
+      const mode = target === 'desktop' ? 'desktop' : 'android';
+      const isDesktop = mode === 'desktop';
+      document.getElementById('androidPanel').classList.toggle('active', !isDesktop);
+      document.getElementById('desktopPanel').classList.toggle('active', isDesktop);
+      const tabA = document.getElementById('tabAndroid');
+      const tabD = document.getElementById('tabDesktop');
+      tabA.classList.toggle('active', !isDesktop);
+      tabA.setAttribute('aria-selected', String(!isDesktop));
+      tabD.classList.toggle('active', isDesktop);
+      tabD.setAttribute('aria-selected', String(isDesktop));
+      if (isDesktop && demoVideo && !demoVideo.paused) demoVideo.pause();
+      if (updateHash && history.replaceState) {
+        history.replaceState(null, '', isDesktop ? '#desktop' : '#android');
+      }
+      if (!isDesktop) {
+        document.querySelectorAll('#androidPanel .reveal').forEach((el) => el.classList.add('in'));
+      }
+    }
+    document.querySelectorAll('.platform-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setPlatform(btn.dataset.target);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+    document.querySelectorAll('[data-switch-platform]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        const target = el.dataset.switchPlatform;
+        const href = el.getAttribute('href') || '';
+        setPlatform(target, href === '#android' || href === '#desktop' || !href.startsWith('#'));
+        if (href === '#android' || href === '#desktop' || el.tagName === 'BUTTON') {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    });
+    if (window.location.hash === '#desktop' || window.location.hash.startsWith('#desktop-')) {
+      setPlatform('desktop', false);
+    }
 
     // Dynamic GitHub Releases & Repo Stats fetch (with graceful static fallback)
     function applyRelease(tag, url, sizeBytes, notes, dateStr, downloads) {
