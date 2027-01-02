@@ -3,7 +3,8 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/auth-callback", "destination": "/auth-callback.html" },
-    { "source": "/watch", "destination": "/watch.html" }
+    { "source": "/watch", "destination": "/watch.html" },
+    { "source": "/license", "destination": "/license.html" }
   ],
   "headers": [
     {
@@ -40,6 +41,18 @@
     },
     {
       "source": "/watch.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/license",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/license.html",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]

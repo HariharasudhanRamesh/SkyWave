@@ -218,6 +218,6 @@ Built with ❤️ by **[HariharasudhanRamesh](https://github.com/HariharasudhanR
 &nbsp;
 [![Support](https://img.shields.io/badge/Support-Help_Guide-10B981?style=flat-square&logo=handshake)](./SUPPORT.md)
 
-**Licensed under the [Apache License 2.0](./LICENSE)**
+**Copyright © 2026–2027 HariharasudhanRamesh (Effective January 2, 2027) • Licensed under the [Apache License 2.0](./LICENSE) • See [NOTICE](./NOTICE)**
 
 </div>
