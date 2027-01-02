@@ -36,22 +36,22 @@
 
 ## 🎨 **v4.5.4 Global Stream Fix, Voice AI & Resume Showcase**
 
-<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.5.4 — Global 403 Stream Fix, Mid-Range Probe, Voice AI & Resume" />
+<img src="./assets/skywave-v454-hero.jpg" width="100%" alt="SkyWave v4.5.4 — Global 403 Stream Fix, Mid-Range Probe, Voice AI &amp; Resume" />
 
 <br/>
 
-| ✨ 2027 Glowing Liquid Glass UI | ⚡ Right Song, Fast Start & Hard Stop |
+| ⚡ Stream Engine Overhaul | 🛡️ Diagnostics &amp; Zero Header Leak |
 | :---: | :---: |
-| <img src="./assets/skywave-v44-glow.jpg" width="440" alt="SkyWave v4.4.0 — Neon Play Card, Glowing Mini Player & Compact Search" /> | <img src="./assets/skywave-v44-engine.jpg" width="440" alt="SkyWave v4.4.0 — TrackMatchValidator, 750ms Start, AudD AI & Hard Swipe Stop" /> |
-| 🎚️ **Pro EQ, Downloads & AES-256 Security** | 🧩 **10 Real Home Screen Widgets** |
-| <img src="./assets/skywave-v43-pro.jpg" width="440" alt="SkyWave — Hardware EQ, Balance, Treble & Pause/Resume" /> | <img src="./assets/skywave-v42-widgets.jpg" width="440" alt="SkyWave — 10 Android Home Screen Widgets" /> |
-| 🎧 **20 Offline Ambient Soundscapes** | 🎬 **20 Bundled HD Video Wallpapers** |
-| <img src="./assets/skywave-v42-ambient.jpg" width="440" alt="SkyWave — 20 Offline Ambient Soundscapes" /> | <img src="./assets/skywave-v42-wallpapers.jpg" width="440" alt="SkyWave — 20 HD Looping Video Wallpapers" /> |
+| <img src="./assets/skywave-v454-streamfix.jpg" width="440" alt="SkyWave v4.5.4 — ANDROID 20.10, IOS 20.51, Mid-Range Probe &amp; JioSaavn 320k" /> | <img src="./assets/skywave-v454-diagnostics.jpg" width="440" alt="SkyWave v4.5.4 — HeaderRegistry, Cross-Host Retry &amp; Root Cause Log" /> |
+| 🎤 **Voice AI &amp; Auto-Language Detection** | 💎 **Pure Liquid Glass UI (2027)** |
+| <img src="./assets/skywave-v454-ai.jpg" width="440" alt="SkyWave v4.5.4 — Voice AI Mic, Auto-Language &amp; Self-Healing Auto-Fix" /> | <img src="./assets/skywave-v454-glass.jpg" width="440" alt="SkyWave v4.5.4 — Compact Feed, Search &amp; Now Playing Liquid Glass UI" /> |
+| 🧩 **10 Home Screen Widgets &amp; Supabase Cloud** | |
+| <img src="./assets/skywave-v454-ecosystem.jpg" width="440" alt="SkyWave v4.5.4 — 10 Widgets, 20 Offline Soundscapes, 20 HD Video Loops &amp; Supabase RLS" /> | |
 
 <br/>
 
-### **🎬 Watch the Official v4.4.0 AI-Narrated Demo Video**
-[![Watch SkyWave v4.4.0 AI Demo Video](./assets/skywave-v44-hero.jpg)](https://skywave-app.vercel.app/#demo-video)
+### **🎬 Watch the Official `v4.5.4` AI-Narrated Demo Video**
+[![Watch SkyWave v4.5.4 AI Demo Video](./assets/skywave-v454-hero.jpg)](https://skywave-app.vercel.app/#demo-video)
 
 [**▶ Play on Website (HD + AI Voice-Over)**](https://skywave-app.vercel.app/#demo-video) &nbsp;•&nbsp; [**⬇ Direct MP4 Download (GitHub Pages)**](https://hariharasudhanramesh.github.io/SkyWave/videos/skywave-demo.mp4) &nbsp;•&nbsp; [**📦 Latest Release**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest)
 
@@ -77,7 +77,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3>🎬 Online Audio + Synced Video</h3>
-      <p>Seamless <b>Song ↔ Video</b> toggle preserving exact playback position (<code>seekTo</code>). Powered by <b>VISIONOS / ANDROID_VR</b> InnerTube, <b>2-Step JioSaavn 320 kbps API</b>, <code>MergingMediaSource</code> (HLS + Progressive), 6h TTL cache, and auto HTTP 403 retry.</p>
+      <p>Seamless <b>Song ↔ Video</b> toggle preserving exact playback position (<code>seekTo</code>). Powered by <b>ANDROID (20.10.38) / IOS (20.10.4 &amp; 20.51.39) / ANDROID_VR</b> InnerTube, <b>mid-file HTTP 403 probe</b>, leak-free <b><code>HeaderRegistry</code></b>, <b>JioSaavn Direct 320k→96k</b>, and cross-host auto-retry.</p>
     </td>
     <td width="50%" valign="top">
       <h3>🔊 Amplified Audio &amp; 15-Band Pro EQ</h3>
@@ -114,25 +114,25 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.2.1/SkyWave.apk)** | `v4.2.1` (`versionCode 421`) • `55.04 MiB` • In-Place Update |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.4/SkyWave.apk)** | `v4.5.4` (`versionCode 454`) • `68.4 MB` • In-Place Update |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v4.2.1`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v4.5.4`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
 ## 🛡️ **Supported Versions**
 
-Only the **latest release (`4.2.1` • Swipe-Stop Fix & Speed Upgrade)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+Only the **latest release (`4.5.4` • Global 403 Stream Fix & Diagnostics)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `4.2.1` (2027 Latest) | :white_check_mark: | Only supported & downloadable release |
-| `< 4.2.1` (All older versions) | :x: | Retired & removed • Upgrade to `4.2.1` |
+| `4.5.4` (2027 Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 4.5.4` (All older versions) | :x: | Retired & removed • Upgrade to `4.5.4` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting, and **[SUPPORT.md](./SUPPORT.md)** for troubleshooting and help.
 
@@ -143,8 +143,8 @@ See **[SECURITY.md](./SECURITY.md)** for full security architecture and private 
 ```mermaid
 flowchart LR
     UI["🌈 Liquid Glass UI\n(Jetpack Compose)"] --> PC["PlayerController\n(Media3 ExoPlayer)"]
-    PC --> SR["StreamResolver\n(6h Cache + 403 Retry)"]
-    SR --> YT["VISIONOS / ANDROID_VR\n/ IOS InnerTube"]
+    PC --> SR["StreamResolver\n(25m TTL + Mid-Range Probe\n+ HeaderRegistry)"]
+    SR --> YT["ANDROID 20.10 / IOS\n/ ANDROID_VR InnerTube"]
     SR --> SV["JioSaavn Direct API\n(2-Step DES-ECB 320k)"]
     SR --> PM["Piped Mirror\n(private.coffee)"]
     PC --> FX["AudioEffectsController\n(15-Band EQ + +9 dB Amp)"]
@@ -169,7 +169,9 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
-- **`v4.2.1` (Swipe-Stop Fix & Speed Upgrade — Latest)** — Fixed swipe-away from Recent Apps (`android:stopWithTask="true"` + unconditional `onTaskRemoved()` teardown stopping ExoPlayer, Ambient Studio & canceling notification cleanly while preserving Home/Lock Screen background play), halved root Compose recompositions (`400ms` change-only progress ticker), lowered `HorizontalPager` offscreen pages (`2` → `1`), moved deduplicated widget broadcasts to `Dispatchers.IO`, and updated images + AI demo video!
+- **`v4.5.4` (Global 403 Stream Fix & Diagnostics — Latest)** — Added `ANDROID (20.10.38)` & `IOS (20.51.39)` to InnerTube rotation (synced to Supabase `app_config`), upgraded `probeStreamUrl()` to a **512 B mid-file Range probe** catching fake-206 403 walls, added leak-free `HeaderRegistry` keyed by URL / `(id, itag)`, preserved `AAC + OPUS` fallbacks, probed JioSaavn Direct URLs (`320k → 160k → 96k`), added cross-host 403 rotation before re-fetching, and upgraded `Log` diagnostics with exact HTTP status code, host, MIME type & full chained root cause! Fresh **`v4.5.4`** showcase images + AI-narrated demo video!
+- **`v4.5.3` (Voice AI & Self-Healing)** — Added Voice AI + Auto-Language Detection, live Self-Healing Auto-Fix, Resume Last Track on Reopen (`LastPlaybackStore`), `SimpleCache` bypass on `googlevideo.com`, and `450ms` instant playback start!
+- **`v4.2.1` (Swipe-Stop Fix & Speed Upgrade)** — Fixed swipe-away from Recent Apps (`android:stopWithTask="true"` + unconditional `onTaskRemoved()` teardown stopping ExoPlayer, Ambient Studio & canceling notification cleanly while preserving Home/Lock Screen background play), halved root Compose recompositions (`400ms` change-only progress ticker), lowered `HorizontalPager` offscreen pages (`2` → `1`), and moved deduplicated widget broadcasts to `Dispatchers.IO`.
 - **`v4.2.0` (Crystal Liquid Glass)** — **10 real Android Home Screen widgets** (`Widgets Studio (10)` with 1-tap pin), **2nd Quick Settings Tile (`SkyWave Ambient`)**, **Per-User Personalization Engine** (`PersonalizationEngine.kt`: custom greeting, vibe, *Picked For You* chips, Top Artist share %, language affinity & live widget snapshot), **balanced Small / Medium / Large hierarchy** (`Type.kt`, `20–24.dp` medium icons, refined Recent Searches), all-new **`v4.2.0` image set + AI demo video**, and upgraded Crystal Liquid Glass website!
 - **`v4.1.0` (2027 Studio Ultimate)** — **14 bundled 48 kHz stereo offline Ambient & Focus soundscapes** (`AmbientSoundscapeEngine.kt`, 3-layer live mixer, 5 presets, sleep timer), **12 silky HD looping MP4 live video wallpapers** (`ExoPlayer` `TextureView`, auto-paused), **Raycast-style Quick Command Palette**, **4 static + 4 dynamic shortcuts** + Home Screen pin creator, upgraded Settings Live Status Hero & widget, plus deep playback/network/service bug fixes (`stopOnTaskClear`, per-URL headers, fresh `visitorData`, `Cache-Control: no-cache` probes, `NewPipeBridge` duplicate `User-Agent` fix, mid-video `BufferPreset` restore).
 - **`v4.0.0` (2027 Edition)** — **Pure Liquid Glass 2027** (triple-orb aurora backdrop, `34.dp` pebble curves, dissolving rims), **500 NEW working 2027 features** (`SkyWave2027Catalog.kt`: Live Radio, Artist Mix, Mood Spaces, Tempo, Pitch, Timers, Sync Lab, Lyrics Pro, Glass UI Optics & Low-Data Tools — **`710` total live features!**), **HTTP/2 + 20 MB persistent HTTP disk cache**, **`Coil` `28%` RAM + `90ms` instant art fade**, AutoMirrored icon fixes, and full **`FEATURES DECLARATION`** update push!
