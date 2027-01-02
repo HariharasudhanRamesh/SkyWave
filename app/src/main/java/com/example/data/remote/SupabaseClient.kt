@@ -33,6 +33,19 @@ data class SupabaseAuthSession(
     val email: String
 )
 
+data class SupabaseCloudBackup(
+    val userId: String,
+    val email: String,
+    val payloadJson: String,
+    val avatarDataUrl: String?,
+    val likedCount: Int,
+    val playlistsCount: Int,
+    val historyCount: Int,
+    val recentSearchesCount: Int,
+    val appVersion: String,
+    val updatedAt: String
+)
+
 /**
  * Lightweight, security-hardened REST client for Supabase (PostgREST + GoTrue Auth).
  * Uses OkHttp with HTTPS-only requests and Supabase publishable keys (RLS enforced server-side).
@@ -338,6 +351,112 @@ class SupabaseClient(
                 }
             }
         }
+
+    /**
+     * Refreshes an expired Supabase Auth JWT using the stored refresh token.
+     */
+    suspend fun refreshAuthSession(refreshToken: String): Result<SupabaseAuthSession> =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+            if (refreshToken.isBlank()) return@withContext Result.failure(IllegalStateException("Missing refresh token"))
+            runCatching {
+                val payload = JSONObject().apply {
+                    put("refresh_token", refreshToken.trim())
+                }
+                val req = baseRequest("$baseUrl/auth/v1/token?grant_type=refresh_token")
+                    .post(payload.toString().toRequestBody(jsonMediaType))
+                    .build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    val body = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) error("Refresh failed (HTTP ${resp.code})")
+                    parseAuthSession(body)
+                }
+            }
+        }
+
+    /**
+     * Upserts the signed-in user's full SkyWave cloud backup snapshot into
+     * RLS-protected `public.skywave_cloud_backups`.
+     */
+    suspend fun upsertCloudBackup(
+        accessToken: String,
+        userId: String,
+        email: String,
+        payloadJson: String,
+        avatarDataUrl: String?,
+        likedCount: Int,
+        playlistsCount: Int,
+        historyCount: Int,
+        recentSearchesCount: Int,
+        appVersion: String = BuildConfig.VERSION_NAME
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+        runCatching {
+            val payloadObj = JSONObject(payloadJson)
+            val body = JSONObject().apply {
+                put("user_id", userId)
+                put("email", email)
+                put("payload", payloadObj)
+                if (!avatarDataUrl.isNullOrBlank()) put("avatar_data_url", avatarDataUrl) else put("avatar_data_url", JSONObject.NULL)
+                put("liked_count", likedCount)
+                put("playlists_count", playlistsCount)
+                put("history_count", historyCount)
+                put("recent_searches_count", recentSearchesCount)
+                put("app_version", appVersion)
+                put("updated_at", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply {
+                    timeZone = java.util.TimeZone.getTimeZone("UTC")
+                }.format(java.util.Date()))
+            }
+            val req = baseRequest("$baseUrl/rest/v1/skywave_cloud_backups", bearerToken = accessToken)
+                .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                .post(body.toString().toRequestBody(jsonMediaType))
+                .build()
+            executeWithRetry(req, maxAttempts = 2).use { resp ->
+                if (!resp.isSuccessful) error("Cloud backup failed (HTTP ${resp.code})")
+                Unit
+            }
+        }
+    }
+
+    /**
+     * Fetches the signed-in user's latest SkyWave cloud backup snapshot from Supabase.
+     * Returns null if no backup exists yet for this account.
+     */
+    suspend fun fetchCloudBackup(
+        accessToken: String,
+        userId: String
+    ): Result<SupabaseCloudBackup?> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+        runCatching {
+            val bust = System.currentTimeMillis()
+            val encodedUid = java.net.URLEncoder.encode(userId, "UTF-8")
+            val url = "$baseUrl/rest/v1/skywave_cloud_backups?select=user_id,email,payload,avatar_data_url,liked_count,playlists_count,history_count,recent_searches_count,app_version,updated_at&user_id=eq.$encodedUid&limit=1&_t=$bust"
+            val req = baseRequest(url, bearerToken = accessToken)
+                .header("Cache-Control", "no-cache, no-store")
+                .header("Pragma", "no-cache")
+                .get()
+                .build()
+            executeWithRetry(req, maxAttempts = 2).use { resp ->
+                if (!resp.isSuccessful) error("Cloud restore failed (HTTP ${resp.code})")
+                val arr = JSONArray(resp.body?.string().orEmpty())
+                val obj = arr.optJSONObject(0) ?: return@use null
+                val payloadVal = obj.optJSONObject("payload")?.toString() ?: "{}"
+                val rawAvatar = if (obj.isNull("avatar_data_url")) null else obj.optString("avatar_data_url").takeIf { it.isNotBlank() }
+                SupabaseCloudBackup(
+                    userId = obj.optString("user_id", userId),
+                    email = obj.optString("email"),
+                    payloadJson = payloadVal,
+                    avatarDataUrl = rawAvatar,
+                    likedCount = obj.optInt("liked_count", 0),
+                    playlistsCount = obj.optInt("playlists_count", 0),
+                    historyCount = obj.optInt("history_count", 0),
+                    recentSearchesCount = obj.optInt("recent_searches_count", 0),
+                    appVersion = obj.optString("app_version"),
+                    updatedAt = obj.optString("updated_at")
+                )
+            }
+        }
+    }
 
     /**
      * Syncs a liked track into public.favorites for an authenticated user (RLS enforced).

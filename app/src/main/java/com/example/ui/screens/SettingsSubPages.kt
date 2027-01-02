@@ -692,6 +692,100 @@ fun BackupStorageSection(
 ) {
     val glass = LocalSkyWaveGlass.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Automatic Supabase Cloud Backup & Cross-Device Restore Card (v4.4.1)
+        val syncCtx = LocalContext.current
+        val syncApp = syncCtx.applicationContext as? com.example.SkyWaveApp
+        if (syncApp != null) {
+            val syncStatus by syncApp.cloudSyncManager.status.collectAsStateWithLifecycle()
+            val syncScope = rememberCoroutineScope()
+            val lastTimeLabel = remember(syncStatus.lastSyncedAtMs, syncStatus.lastRestoreAtMs) {
+                val ts = maxOf(syncStatus.lastSyncedAtMs, syncStatus.lastRestoreAtMs)
+                if (ts > 0L) {
+                    java.text.SimpleDateFormat("dd MMM, hh:mm a", Locale.US).format(java.util.Date(ts))
+                } else "Pending first sync"
+            }
+            LiquidGlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SettingSectionHeader("Auto Cloud Backup & Restore")
+                        Icon(
+                            Icons.Filled.CloudDone,
+                            contentDescription = null,
+                            tint = if (syncStatus.isSignedIn) Color(0xFF34D399) else glass.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Text(
+                        text = if (syncStatus.isSignedIn) {
+                            "Signed in as ${syncStatus.email.ifBlank { "your account" }}\nEverything (profile photo, playlists, likes, history, searches & EQ) auto-saves to Supabase and restores automatically after reinstall or on any new phone."
+                        } else {
+                            "Sign in with your email/Gmail account to automatically back up your profile photo, playlists, likes, history, and settings across uninstalls and devices."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (syncStatus.isSignedIn) {
+                        Text(
+                            text = "${syncStatus.statusMessage} • Last: $lastTimeLabel",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (syncStatus.lastError != null) MaterialTheme.colorScheme.error else glass.accent
+                        )
+                        if (syncStatus.isSyncing) {
+                            androidx.compose.material3.LinearProgressIndicator(
+                                color = glass.accent,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    syncScope.launch {
+                                        syncApp.cloudSyncManager.backupNow(force = true)
+                                            .onSuccess { Toast.makeText(syncCtx, it, Toast.LENGTH_SHORT).show() }
+                                            .onFailure { Toast.makeText(syncCtx, it.localizedMessage ?: "Backup failed", Toast.LENGTH_SHORT).show() }
+                                    }
+                                },
+                                enabled = !syncStatus.isSyncing,
+                                colors = ButtonDefaults.buttonColors(containerColor = glass.accent),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Filled.Backup, null, tint = Color(0xFF031926), modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Backup Now", color = Color(0xFF031926), fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    syncScope.launch {
+                                        syncApp.cloudSyncManager.restoreNow(silent = false)
+                                            .onSuccess { Toast.makeText(syncCtx, it, Toast.LENGTH_LONG).show() }
+                                            .onFailure { Toast.makeText(syncCtx, it.localizedMessage ?: "Restore failed", Toast.LENGTH_SHORT).show() }
+                                    }
+                                },
+                                enabled = !syncStatus.isSyncing,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Filled.Restore, null, tint = glass.accent, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Restore Now", color = glass.accent)
+                            }
+                        }
+                    } else {
+                        Button(
+                            onClick = { syncScope.launch { syncApp.authRepository.clearSession() } },
+                            colors = ButtonDefaults.buttonColors(containerColor = glass.accent),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Sign In to Enable Cloud Backup", color = Color(0xFF031926), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+
         LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SettingSectionHeader("Cookie-Free Backup & Restore")

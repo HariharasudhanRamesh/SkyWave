@@ -7,6 +7,7 @@ import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.example.data.BackupHelper
+import com.example.data.CloudSyncManager
 import com.example.data.DownloadManagerHelper
 import com.example.data.NetworkConnectivityMonitor
 import com.example.data.local.AuthRepository
@@ -43,6 +44,8 @@ class SkyWaveApp : Application(), ImageLoaderFactory {
     lateinit var downloadManager: DownloadManagerHelper
         private set
     lateinit var backupHelper: BackupHelper
+        private set
+    lateinit var cloudSyncManager: CloudSyncManager
         private set
     lateinit var playerController: PlayerController
         private set
@@ -90,6 +93,13 @@ class SkyWaveApp : Application(), ImageLoaderFactory {
             dao = database.skyWaveDao()
         )
         backupHelper = BackupHelper(database.skyWaveDao())
+        cloudSyncManager = CloudSyncManager(
+            context = this,
+            supabaseClient = supabaseClient,
+            authRepository = authRepository,
+            dao = database.skyWaveDao(),
+            prefsRepo = preferencesRepository
+        ).apply { start() }
         playerController = PlayerController(
             context = this,
             innerTubeClient = innerTubeClient,

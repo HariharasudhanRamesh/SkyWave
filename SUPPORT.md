@@ -1,17 +1,17 @@
 # Support & Troubleshooting Guide
 
-Welcome to **SkyWave** support! This guide helps you install, update, troubleshoot, and get help with the **latest supported release (`v4.4.0` • Neon Glow Studio Edition, `versionCode 440`)**.
+Welcome to **SkyWave** support! This guide helps you install, update, troubleshoot, and get help with the **latest supported release (`v4.4.1` • Cloud Backup & Neon Glow Studio, `versionCode 441`)**.
 
 ## Latest Supported Version
 
-Only **SkyWave `v4.4.0` (`versionCode 440`)** is supported and available for download:
+Only **SkyWave `v4.4.1` (`versionCode 441`)** is supported and available for download:
 
-- **Direct Signed APK:** [Download SkyWave.apk (v4.4.0)](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.4.0/SkyWave.apk)
+- **Direct Signed APK:** [Download SkyWave.apk (v4.4.1)](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.4.1/SkyWave.apk)
 - **Latest Release Shortcut:** [releases/latest/download/SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk)
 - **Official Website:** [https://skywave-app.vercel.app](https://skywave-app.vercel.app)
 - **Permanent Signing Cert (SHA-256):** `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`
 
-All older versions (`< 4.4.0`) have been retired and removed. Please always stay on the latest build for security, streaming fixes, and in-place updates.
+All older versions (`< 4.4.1`) have been retired and removed. Please always stay on the latest build for security, streaming fixes, and in-place updates.
 
 ## Where to Get Help
 
@@ -22,7 +22,7 @@ All older versions (`< 4.4.0`) have been retired and removed. Please always stay
 
 ### 1. In-Place Update Says "App not installed"
 - Versions **`v1.6.1` and newer** share the permanent `my-upload-key.jks` signature and update smoothly in-place while keeping your library, playlists, and login session.
-- If you are upgrading from an older debug-signed build (`v1.0.0`–`v1.6.0`), uninstall it once and install **`v4.4.0`** cleanly.
+- If you are upgrading from an older debug-signed build (`v1.0.0`–`v1.6.0`), uninstall it once and install **`v4.4.1`** cleanly.
 
 ### 2. Notifications Not Appearing (Downloads / New Releases / Updates)
 - Open **Android Settings → Apps → SkyWave → Notifications** and make sure **Allow notifications** is enabled.
@@ -41,3 +41,8 @@ All older versions (`< 4.4.0`) have been retired and removed. Please always stay
 ### 5. Online Audio or Video Buffering / Stream Issue
 - Tap **Video Quality** (`Auto` / `360p` / `480p` / `720p HD` / `1080p Full HD`) in Video Mode to switch resolution instantly if your connection is slow.
 - Tap the status pill to retry, or open **Log** to inspect/export stream diagnostics when reporting an issue.
+
+### 6. Cloud Backup & Cross-Device Restore
+- Sign in with your email/Gmail account on launch (or in **Settings → Backup & Storage**) to automatically back up your profile photo, playlists, liked songs, listening history, recent searches, and EQ preferences to Supabase.
+- Open **Settings → Backup & Storage** anytime to view last sync status, or tap **Backup Now** / **Restore Now**.
+- When reinstalling SkyWave or moving to a new phone, sign in with the exact same account and your backed-up data restores and smart-merges automatically.

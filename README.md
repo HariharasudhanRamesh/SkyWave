@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.4.0) — Neon Glow Studio, AudD AI, Right-Song Validator, Hard Swipe Stop &amp; 20 Soundscapes + 20 HD Videos" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.4.1) — Automatic Supabase Cloud Backup, Cross-Device Restore, Neon Glow Studio &amp; 20 Soundscapes + 20 HD Videos" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.4.0 • 68.3 MB Neon Glow 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.4.0/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.4.1 • 68.3 MB Cloud Backup 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.4.1/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -34,9 +34,9 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🎨 **v4.4.0 Neon Glow Studio Showcase**
+## 🎨 **v4.4.1 Cloud Backup & Neon Glow Studio Showcase**
 
-<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.4.0 — Neon Glow Studio Edition (68.3 MB APK, 20 Soundscapes & 20 HD Video Loops)" />
+<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.4.1 — Auto Cloud Backup & Neon Glow Studio Edition" />
 
 <br/>
 
@@ -53,22 +53,20 @@
 ### **🎬 Watch the Official v4.4.0 AI-Narrated Demo Video**
 [![Watch SkyWave v4.4.0 AI Demo Video](./assets/skywave-v44-hero.jpg)](https://skywave-app.vercel.app/#demo-video)
 
-[**▶ Play on Website (HD + AI Voice-Over)**](https://skywave-app.vercel.app/#demo-video) &nbsp;•&nbsp; [**⬇ Direct MP4 Download (GitHub Pages)**](https://hariharasudhanramesh.github.io/SkyWave/videos/skywave-demo.mp4) &nbsp;•&nbsp; [**📦 MP4 on Release v4.4.0**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.4.0/SkyWave-v4.4.0-Demo.mp4)
+[**▶ Play on Website (HD + AI Voice-Over)**](https://skywave-app.vercel.app/#demo-video) &nbsp;•&nbsp; [**⬇ Direct MP4 Download (GitHub Pages)**](https://hariharasudhanramesh.github.io/SkyWave/videos/skywave-demo.mp4) &nbsp;•&nbsp; [**📦 Latest Release**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest)
 
 </div>
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.4.0` — Neon Glow Studio Edition!**
+## 🚀 **What's New in SkyWave `v4.4.1` — Automatic Cloud Backup & Cross-Device Restore!**
 
 | Fix / Upgrade | Details |
 |---|---|
-| **🎯 Zero Wrong-Song Bug (`TrackMatchValidator`)** | Scores **every** JioSaavn / Official Video fallback candidate by normalized title, artist, and duration before accepting it — permanently eliminating mismatches where Song A's title plays Song B! |
-| **🎤 AudD 5s Audio Fingerprint AI** | Identify playing songs right inside Search using real **`AudDClient`** (`https://api.audd.io/`), loaded securely from gitignored `.env` (`AUDD_API_TOKEN`) — zero secrets committed to GitHub! |
-| **🛑 Permanent Hard Stop on Swipe-Away** | Removed the "Stop Playback on Task Clear" toggle completely, switched `SkyWavePlaybackService` to **`START_NOT_STICKY`**, added **`releasePlayerForTaskRemoval()`**, `AmbientSoundscapeEngine.stopAll()`, `abandonAudioFocusSafely()`, `nm.cancelAll()`, `mediaSession.release()`, and clean PID exit on `onTaskRemoved()` (Home button & Lock Screen playback remain uninterrupted!). |
-| **⚡ 750ms Fast-Start & Zero-Lag Engine** | Added a **10-connection OkHttp keep-alive pool**, shorter `8s/15s` probe timeouts, **`750ms` playback start buffer**, and **`8s` buffering watchdog** so dead/slow streams rotate immediately! |
-| **✨ 2027 Neon Glow UI + Compact Micro-Icons** | Upgraded **Now Playing** (glowing cyan-mint-violet art & dock rim), **Mini Player** (ambient luminous shadow), **Feed Header** (glowing logo halo + `● 2027` pill), **Library** (compact glowing icon buttons), and **Search** (sleek `14–16dp` compact recent search rows). |
-| **🎧 20 Offline Soundscapes + 20 HD Video Loops** | Expanded from `14 → 20` stereo 48 kHz 192 kbps AAC soundscapes and `12 → 20` silky 24 fps H.264 Neon Liquid Glass video loops (bringing the full R8-optimized APK cleanly to **`65.2 MiB` / `68.3 MB`** with zero fake padding!). |
+| **☁️ Automatic Supabase Cloud Backup (`CloudSyncManager`)** | Everything tied to your signed-in Gmail/email account — **profile name, handle, badge, avatar photo**, **liked songs**, **all playlists & tracks (including YouTube/Spotify imports)**, **listening history & play counts**, **recent searches**, and **core EQ/theme/language preferences** — automatically backs up to RLS-protected **`public.skywave_cloud_backups`** with 3s debounced sync & SHA-256 deduplication! |
+| **📲 Cross-Device & Post-Uninstall Auto-Restore** | Uninstall SkyWave or switch to a brand-new phone, sign back in with the same email, and your entire library, stats, playlists, and profile photo **automatically restore and smart-merge** without losing newer local tracks! |
+| **🔄 Auto JWT Refresh & Manual Cloud Controls** | Expired Supabase tokens refresh automatically via **`refreshAuthSession()`** (zero silent 401 failures), plus a new **Liquid Glass Cloud Backup Card** inside **Settings → Backup & Storage** with live sync status, **"Backup Now"**, and **"Restore Now"** controls! |
+| **🎯 All `v4.4.0` Neon Glow Studio Upgrades Included** | **`TrackMatchValidator`** (zero wrong songs), **AudD 5s Audio Fingerprint AI**, **permanent hard stop on swipe-away** (`START_NOT_STICKY` + `releasePlayerForTaskRemoval()`), **750ms fast-start engine**, **20 offline stereo soundscapes**, **20 HD 24 fps video loops**, and **strict SSL**. |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 

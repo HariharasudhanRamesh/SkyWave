@@ -74,6 +74,9 @@ interface SkyWaveDao {
     @Query("SELECT * FROM playlist_tracks WHERE playlistId = :playlistId ORDER BY addedAt DESC")
     suspend fun getPlaylistTracksSnapshot(playlistId: Long): List<PlaylistTrackEntity>
 
+    @Query("SELECT COUNT(*) FROM playlist_tracks")
+    fun observeAllPlaylistTracksCount(): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylistTrack(entry: PlaylistTrackEntity)
 
@@ -96,6 +99,9 @@ interface SkyWaveDao {
     // Recent Searches
     @Query("SELECT * FROM recent_searches ORDER BY searchedAt DESC LIMIT 15")
     fun observeRecentSearches(): Flow<List<RecentSearchEntity>>
+
+    @Query("SELECT * FROM recent_searches ORDER BY searchedAt DESC LIMIT 50")
+    suspend fun getAllRecentSearchesSnapshot(): List<RecentSearchEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertRecentSearch(entry: RecentSearchEntity)

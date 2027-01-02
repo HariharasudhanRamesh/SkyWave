@@ -176,4 +176,33 @@ class SkyWaveCoreTest {
         assertEquals(null, com.example.data.remote.AudDClient.parseAudDResponse(""))
         assertEquals(null, com.example.data.remote.AudDClient.parseAudDResponse("not-json"))
     }
+
+    @Test
+    fun cloudSync_deduplicatesPlaylistKeysAndMergesPlayCounts() {
+        assertEquals(
+            "src:PL123",
+            com.example.data.CloudSyncManager.normalizePlaylistKey("My Copy", "PL123")
+        )
+        assertEquals(
+            "name:tamil hits",
+            com.example.data.CloudSyncManager.normalizePlaylistKey("  Tamil Hits  ", null)
+        )
+        assertEquals(12, com.example.data.CloudSyncManager.mergeHistoryPlayCount(5, 12))
+        assertEquals(9, com.example.data.CloudSyncManager.mergeHistoryPlayCount(9, 3))
+        assertEquals(0, com.example.data.CloudSyncManager.mergeHistoryPlayCount(-1, 0))
+    }
+
+    @Test
+    fun cloudSync_payloadHashDetectsChangesAndUnauthorized() {
+        val h1 = com.example.data.CloudSyncManager.computePayloadHash("{\"a\":1}", "data:image/jpeg;base64,AAA")
+        val h2 = com.example.data.CloudSyncManager.computePayloadHash("{\"a\":1}", "data:image/jpeg;base64,AAA")
+        val h3 = com.example.data.CloudSyncManager.computePayloadHash("{\"a\":2}", "data:image/jpeg;base64,AAA")
+        assertEquals(h1, h2)
+        assertTrue(h1 != h3)
+        assertEquals(64, h1.length)
+
+        assertTrue(com.example.data.CloudSyncManager.isUnauthorizedError(IllegalStateException("HTTP 401")))
+        assertTrue(com.example.data.CloudSyncManager.isUnauthorizedError(IllegalStateException("JWT expired")))
+        assertFalse(com.example.data.CloudSyncManager.isUnauthorizedError(IllegalStateException("Network timeout")))
+    }
 }
