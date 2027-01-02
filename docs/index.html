@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SkyWave 2027 (v4.5.4) &mdash; Global Stream Fix, ANDROID/IOS InnerTube &amp; Exact Diagnostics</title>
+  <title>SkyWave 2027 (v4.5.5) &mdash; Crash Fix, Global Stream Fix &amp; Voice AI</title>
   <meta name="description" content="Download SkyWave v4.5.4 APK for Android &mdash; global 403 stream fix, ANDROID/IOS InnerTube rotation, mid-file range probe, leak-free HeaderRegistry, exact root-cause Log diagnostics, Voice AI + Auto-Language, Self-Heal, Resume Last Track &amp; Supabase Cloud Backup." />
   <meta name="keywords" content="SkyWave 2027, SkyWave v4.5.4, SkyWave APK, Android music player, global 403 stream fix, YouTube Music Android, Liquid Glass UI, Voice AI, Supabase Cloud Backup" />
   <meta name="author" content="HariharasudhanRamesh" />
@@ -32,7 +32,7 @@
     "image": "https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v454-hero.jpg",
     "operatingSystem": "Android 10-16 (API 24+)",
     "applicationCategory": "MultimediaApplication",
-    "softwareVersion": "4.5.4",
+    "softwareVersion": "4.5.5",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "downloadUrl": "https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk",
@@ -829,7 +829,7 @@
     <!-- Hero Section -->
     <header class="hero">
       <div>
-        <div class="pill glass"><span class="dot"></span><span id="liveBadge">SkyWave v4.5.4 &bull; Global 403 Stream Fix &amp; Voice AI</span></div>
+        <div class="pill glass"><span class="dot"></span><span id="liveBadge">SkyWave v4.5.5 &bull; Best Part Crash Fix &amp; Global 403 Fix</span></div>
         <h1>Music &amp; Video,<br />Liquid Glass Pure.</h1>
         <p class="hero-sub">Sleek compact Android Music &amp; Video player inspired by Apple Music, Spotify &amp; Last.fm &mdash; featuring on-device AI Mood Playlists &amp; Smart Search, Quick Picks grid, Genre Breakdown &amp; Scrobbles, lazy high-speed scrolling, and automatic Supabase Cloud Backup.</p>
         <div class="cta-row">
@@ -838,7 +838,7 @@
           <button class="btn btn-glass" type="button" id="openQrBtn">Scan QR</button>
         </div>
         <div class="meta-pills">
-          <span class="meta-pill" id="metaVersion">v4.5.4</span>
+          <span class="meta-pill" id="metaVersion">v4.5.5</span>
           <span class="meta-pill" id="metaSize">68.4 MB APK</span>
           <span class="meta-pill">Android 10&ndash;16 Compatible</span>
           <span class="meta-pill">Free &amp; Open Source</span>
@@ -850,7 +850,7 @@
           <div class="phone-screen">
             <img class="media-cc" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v454-hero.jpg" alt="SkyWave v4.5.4 Global 403 Stream Fix &amp; Voice AI Preview" />
             <div class="phone-caption">
-              <span><strong>SkyWave 2027</strong> &bull; v4.5.4 (Stream Fix Edition)</span>
+              <span><strong>SkyWave 2027</strong> &bull; v4.5.5 (Crash Fix &amp; Stream Engine)</span>
               <span style="color:#7dd3fc;">&#x25CF; Live</span>
             </div>
           </div>
@@ -991,8 +991,8 @@
     <section id="releases" class="reveal">
       <div class="release-box glass">
         <div style="flex:1;min-width:260px;">
-          <h3 id="releaseTitle" style="font-size:1.55rem;color:#fff;margin-bottom:6px;">SkyWave v4.5.4 &mdash; Global 403 Stream Fix &amp; Diagnostics</h3>
-          <p id="releaseSummary" style="color:#cfe8ff;max-width:600px;">Live-verified ANDROID (20.10.38) / IOS (20.10.4) / ANDROID_VR client rotation, 512B mid-range probe catching fake-206 403 walls, leak-free per-URL HeaderRegistry, verified JioSaavn 320k-to-96k fallback, cross-host error rotation &amp; exact root-cause HTTP diagnostics inside the Log dialog.</p>
+          <h3 id="releaseTitle" style="font-size:1.55rem;color:#fff;margin-bottom:6px;">SkyWave v4.5.5 &mdash; Best Part Crash Fix &amp; Global 403 Fix</h3>
+          <p id="releaseSummary" style="color:#cfe8ff;max-width:600px;">Fixes the short-track BestPartAnalyzer empty-range crash (tracks &lt; 33.3s), plus all v4.5.4 upgrades: live-verified ANDROID/IOS InnerTube rotation, 512B mid-range probe, leak-free HeaderRegistry, JioSaavn 320k-to-96k fallback &amp; exact root-cause Log diagnostics.</p>
           <div class="stats-row">
             <span class="stat-pill" id="statStars">&#x2605; GitHub Repo</span>
             <span class="stat-pill" id="statDate">Latest Release</span>
@@ -1098,10 +1098,10 @@
     const APK_LATEST = 'https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk';
     const REPO_API = 'https://api.github.com/repos/HariharasudhanRamesh/SkyWave';
     let liveRelease = {
-      tag: 'v4.5.4',
+      tag: 'v4.5.5',
       sizeMb: '68.4 MB',
       url: APK_LATEST,
-      notes: 'SKYWAVE v4.5.4 (GLOBAL STREAM FIX & DIAGNOSTICS):\n- Live-Verified InnerTube Client Rotation: Added ANDROID (20.10.38) & IOS (20.51.39), moved broken ANDROID_MUSIC (LOGIN_REQUIRED) & VISIONOS (HTTP 400) out of top priority, and synced Supabase app_config\n- Mid-File Range Probe (Fixes Fake-206 403 Trap): Probes 512 bytes at mid-file so YouTube URLs that pass bytes=0-1023 but block real playback with HTTP 403 fail fast into working mirrors & JioSaavn 320k AAC\n- Zero Stale Header Leak (HeaderRegistry): Fixed OkHttp interceptor bug that leaked old Referer/Origin headers onto googlevideo.com even when mapped referer=null; matches redirected CDN hosts strictly by (id, itag)\n- Cross-Host 403 Fallback & Exact Diagnostics: Preserves AAC+OPUS backups, verifies Saavn URLs (320k->160k->96k), resets ExoPlayer cleanly on Song/Video/Live switches, rotates to different hosts immediately on HTTP 403, and logs exact HTTP code, host, MIME & full root cause chain behind Log'
+      notes: 'SKYWAVE v4.5.5 (BEST PART CRASH FIX):\n- Fixed IllegalArgumentException (maximum 10000 < minimum 12000) when tapping Best part on tracks shorter than 33.3s in BestPartAnalyzer.estimateFromDuration()\n- Audited all coerceIn() bounds across the entire app to prevent empty-range crashes\n- Added duration edge-case sweep regression test (0s to 180s) in SkyWaveCoreTest\n- Includes all v4.5.4 upgrades: ANDROID/IOS InnerTube rotation, 512B mid-file HTTP 403 probe, leak-free HeaderRegistry, cross-host 403 retry & exact root-cause Log dialog'
     };
 
     const GALLERY_ITEMS = [
@@ -1462,4 +1462,4 @@
   </script>
 </body>
 </html>
-<!-- SkyWave v4.5.4 Global Stream Fix 2027 production deploy -->
+<!-- SkyWave v4.5.5 BestPartAnalyzer Crash Fix 2027 production deploy -->

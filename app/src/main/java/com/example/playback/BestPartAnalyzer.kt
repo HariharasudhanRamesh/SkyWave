@@ -114,8 +114,16 @@ object BestPartAnalyzer {
     }
 
     private fun estimateFromDuration(durationMs: Long): BestPartResult {
-        val target = (durationMs * 0.27f).toLong()
-            .coerceIn(14_000L.coerceAtMost((durationMs * 0.4f).toLong()), (durationMs - 20_000L).coerceAtLeast(0L))
+        val target = if (durationMs <= 30_000L) {
+            (durationMs * 0.27f).toLong().coerceIn(0L, (durationMs - 2_000L).coerceAtLeast(0L))
+        } else {
+            val safeMax = (durationMs - 20_000L).coerceAtLeast(0L)
+            val safeMin = 14_000L
+                .coerceAtMost((durationMs * 0.4f).toLong())
+                .coerceAtLeast(0L)
+                .coerceAtMost(safeMax)
+            (durationMs * 0.27f).toLong().coerceIn(safeMin, safeMax)
+        }
         return BestPartResult(
             positionMs = target,
             lyricPreview = null,

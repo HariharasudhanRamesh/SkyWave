@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.4) — Global 403 Stream Fix, ANDROID/IOS InnerTube, Mid-Range Probe &amp; Diagnostics" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.5) — Best Part Crash Fix, Global 403 Stream Fix, ANDROID/IOS InnerTube &amp; Diagnostics" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.5.4 • Streaming Fix 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.4/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.5.5 • Hotfix 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.5/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -59,15 +59,12 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.5.4` — Global `"Stream issue"` 403 Fix & Diagnostics Overhaul!**
+## 🚀 **What's New in SkyWave `v4.5.5` — `BestPartAnalyzer` Crash Fix!**
 
 | Fix / Upgrade | Details |
 |---|---|
-| **🔥 Root-Cause `"Stream issue"` 403 Fix (`InnerTubeClient` & `InnerTubeConfig`)** | Live HTTP probes caught why tracks stalled at `0:00`: `ANDROID_MUSIC` (`client_order[0]`) returns `LOGIN_REQUIRED`, `VISIONOS` returns `400`, `TV_EMBED` returns `403`, and YouTube returns `HTTP 206` on `bytes=0-1023` while blocking full/mid/end playback with `HTTP 403`! Re-ordered clients to **`ANDROID (20.10.38)` → `IOS (20.10.4)` → `IOS (20.51.39)` → `ANDROID_VR`** (synced live to Supabase `app_config`), and upgraded `probeStreamUrl()` to a **512 B mid-file range probe** so fake-206 403 URLs are caught immediately! |
-| **🛡️ Zero Stale Header Leak (`StreamResolver.HeaderRegistry` + `SkyWaveMediaEngine`)** | Fixed the Elvis-operator bug in `OkHttpClient` that leaked stale `Referer`/`Origin` headers onto `googlevideo.com` URLs even when mapped `referer = null`! Now matches exact URL or `(id, itag)` query signature across CDN redirects and strips stale `Referer`, `Origin`, and `Connection` headers cleanly. |
-| **🔄 Multi-Source & Cross-Host Fallback (`PlayerController`)** | Preserves alternate codec backups (**AAC + OPUS**) from the same InnerTube response, probes **JioSaavn Direct** decrypted URLs (`320k → 160k → 96k`), resets `_exoPlayer.stop()` cleanly across Song ↔ Video ↔ Live transitions, and on **HTTP 403/404/410/416** immediately rotates to a different-host fallback (e.g., JioSaavn / Piped) before re-fetching! |
-| **🐞 Exact Root-Cause Logging (`Log` Button & `StreamDiagnosticsDialog`)** | Extracts the **exact** HTTP status code (`403` vs `404` vs `416` — never hardcoded), failing URL host, MIME type, active client name, and full chained root exception (`formatDetailedError`) in monospace inside the `Log` dialog! |
-| **✨ All `v4.5.3` Features Preserved** | Voice AI + Auto-Language Detection, Self-Healing Auto-Fix, Resume Last Track on Reopen, Widgets Studio 10/10 previews, Playlist controls, and Automatic Supabase Cloud Backup! |
+| **🛠️ Fixed Short-Track Crash (`BestPartAnalyzer.kt`)** | Fixed `IllegalArgumentException: Cannot coerce value to an empty range: maximum 10000 is less than minimum 12000` when tapping **`♪ Best part`** on tracks shorter than `33.3s` (e.g., `30s` clips). Added guaranteed `safeMin <= safeMax` bounds for all durations (`0ms`–`∞`), plus regression sweep unit test in `SkyWaveCoreTest`. |
+| **✨ All `v4.5.4` Upgrades Preserved** | Global 403 stream fix (`ANDROID 20.10.38` / `IOS` rotation + 512 B mid-file probe), leak-free `HeaderRegistry`, cross-host 403 fallback, JioSaavn `320k→96k` probe, exact root-cause `Log` diagnostics, Voice AI + Auto-Language, Self-Heal, Resume Last Track & Supabase Cloud Backup! |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
@@ -114,25 +111,25 @@
 
 | Channel | Direct Link | Details |
 |---|---|---|
-| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.4/SkyWave.apk)** | `v4.5.4` (`versionCode 454`) • `68.4 MB` • In-Place Update |
+| **🤖 Latest Signed Release APK** | **[Download SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.5/SkyWave.apk)** | `v4.5.5` (`versionCode 455`) • `68.4 MB` • In-Place Update |
 | **🌐 Official Web App** | **[skywave-app.vercel.app](https://skywave-app.vercel.app)** | Liquid Glass landing page & live Supabase sync |
 | **📄 GitHub Pages (SEO)** | **[hariharasudhanramesh.github.io/SkyWave](https://hariharasudhanramesh.github.io/SkyWave/)** | Indexed metadata & [`sitemap.xml`](https://hariharasudhanramesh.github.io/SkyWave/sitemap.xml) |
 | **📦 GitHub Packages** | **[View Packages](https://github.com/HariharasudhanRamesh/SkyWave/packages)** | Automated GHCR release artifact |
 
 </div>
 
-> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v4.5.4`.
+> **Permanent In-Place Updates:** Signed with `my-upload-key.jks` (`SHA-256: ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`). Devices on `v1.6.1+` update directly in-place without uninstalling or losing data. Older debug-signed builds (`v1.0.0`–`v1.6.0`) must be uninstalled once before installing `v4.5.5`.
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
 ## 🛡️ **Supported Versions**
 
-Only the **latest release (`4.5.4` • Global 403 Stream Fix & Diagnostics)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
+Only the **latest release (`4.5.5` • `BestPartAnalyzer` Crash Fix)** is supported and available for download. All previous versions have been removed so users always stay on the safest, most up-to-date build.
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `4.5.4` (2027 Latest) | :white_check_mark: | Only supported & downloadable release |
-| `< 4.5.4` (All older versions) | :x: | Retired & removed • Upgrade to `4.5.4` |
+| `4.5.5` (2027 Latest) | :white_check_mark: | Only supported & downloadable release |
+| `< 4.5.5` (All older versions) | :x: | Retired & removed • Upgrade to `4.5.5` |
 
 See **[SECURITY.md](./SECURITY.md)** for full security architecture and private vulnerability reporting, and **[SUPPORT.md](./SUPPORT.md)** for troubleshooting and help.
 
@@ -169,7 +166,8 @@ See **[RELEASE_RULES.md](./RELEASE_RULES.md)** for signing, `apksigner` SHA-256 
 
 ## 📝 **Changelog Summary**
 
-- **`v4.5.4` (Global 403 Stream Fix & Diagnostics — Latest)** — Added `ANDROID (20.10.38)` & `IOS (20.51.39)` to InnerTube rotation (synced to Supabase `app_config`), upgraded `probeStreamUrl()` to a **512 B mid-file Range probe** catching fake-206 403 walls, added leak-free `HeaderRegistry` keyed by URL / `(id, itag)`, preserved `AAC + OPUS` fallbacks, probed JioSaavn Direct URLs (`320k → 160k → 96k`), added cross-host 403 rotation before re-fetching, and upgraded `Log` diagnostics with exact HTTP status code, host, MIME type & full chained root cause! Fresh **`v4.5.4`** showcase images + AI-narrated demo video!
+- **`v4.5.5` (BestPartAnalyzer Crash Fix — Latest)** — Fixed `IllegalArgumentException` empty-range crash (`max 10000 < min 12000`) when tapping `Best part` on tracks shorter than `33.3s` (`BestPartAnalyzer.kt`), audited all `coerceIn()` calls across the codebase, and added a duration-edge-case regression test in `SkyWaveCoreTest`.
+- **`v4.5.4` (Global 403 Stream Fix & Diagnostics)** — Added `ANDROID (20.10.38)` & `IOS (20.51.39)` to InnerTube rotation (synced to Supabase `app_config`), upgraded `probeStreamUrl()` to a **512 B mid-file Range probe** catching fake-206 403 walls, added leak-free `HeaderRegistry` keyed by URL / `(id, itag)`, preserved `AAC + OPUS` fallbacks, probed JioSaavn Direct URLs (`320k → 160k → 96k`), added cross-host 403 rotation before re-fetching, and upgraded `Log` diagnostics with exact HTTP status code, host, MIME type & full chained root cause! Fresh **`v4.5.4`** showcase images + AI-narrated demo video!
 - **`v4.5.3` (Voice AI & Self-Healing)** — Added Voice AI + Auto-Language Detection, live Self-Healing Auto-Fix, Resume Last Track on Reopen (`LastPlaybackStore`), `SimpleCache` bypass on `googlevideo.com`, and `450ms` instant playback start!
 - **`v4.2.1` (Swipe-Stop Fix & Speed Upgrade)** — Fixed swipe-away from Recent Apps (`android:stopWithTask="true"` + unconditional `onTaskRemoved()` teardown stopping ExoPlayer, Ambient Studio & canceling notification cleanly while preserving Home/Lock Screen background play), halved root Compose recompositions (`400ms` change-only progress ticker), lowered `HorizontalPager` offscreen pages (`2` → `1`), and moved deduplicated widget broadcasts to `Dispatchers.IO`.
 - **`v4.2.0` (Crystal Liquid Glass)** — **10 real Android Home Screen widgets** (`Widgets Studio (10)` with 1-tap pin), **2nd Quick Settings Tile (`SkyWave Ambient`)**, **Per-User Personalization Engine** (`PersonalizationEngine.kt`: custom greeting, vibe, *Picked For You* chips, Top Artist share %, language affinity & live widget snapshot), **balanced Small / Medium / Large hierarchy** (`Type.kt`, `20–24.dp` medium icons, refined Recent Searches), all-new **`v4.2.0` image set + AI demo video**, and upgraded Crystal Liquid Glass website!
