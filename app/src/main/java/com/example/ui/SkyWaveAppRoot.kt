@@ -152,6 +152,7 @@ fun SkyWaveAppRoot(
     var showEqualizer by remember { mutableStateOf(false) }
     var showAmbientStudio by remember { mutableStateOf(false) }
     var showCommandPalette by remember { mutableStateOf(false) }
+    var showAiAssistant by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var settingsInitialCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     var showCollection by remember { mutableStateOf(false) }
@@ -473,6 +474,7 @@ fun SkyWaveAppRoot(
                                 onOpenEqualizer = { showEqualizer = true },
                                 onOpenAmbientStudio = { showAmbientStudio = true },
                                 onOpenCommandPalette = { showCommandPalette = true },
+                                onOpenAi = { showAiAssistant = true },
                                 onSurpriseMix = {
                                     val pool = (likedTracks + historyTracks + homeState.sections.flatMap { it.items }).distinctBy { it.id }
                                     if (pool.isNotEmpty()) {
@@ -640,7 +642,10 @@ fun SkyWaveAppRoot(
                             onDownloadAll = { viewModel.downloadAll(it) },
                             onCancelDownloadAll = { viewModel.cancelDownloadAll(it) },
                             onSavePlaylistClick = { detail -> savePlaylistTarget = detail },
-                            onTrackMoreClick = { actionTrack = it }
+                            onTrackMoreClick = { actionTrack = it },
+                            onPlayNext = { viewModel.playerController.playNext(it) },
+                            onAddToQueue = { viewModel.playerController.addToQueue(it) },
+                            onOpenAi = { showAiAssistant = true }
                         )
                         savePlaylistTarget?.let { target ->
                             com.example.ui.components.SaveYouTubePlaylistDialog(
@@ -849,6 +854,7 @@ fun SkyWaveAppRoot(
                         showSettings = true
                     },
                     playCount = historyEntities.firstOrNull { it.id == trackId }?.playCount ?: 0,
+                    onOpenAi = { showAiAssistant = true },
                     onRetryStream = { viewModel.playerController.retryCurrent() }
                 )
             }
@@ -1000,6 +1006,90 @@ fun SkyWaveAppRoot(
             onSetSpeed = { viewModel.playerController.setPlaybackSpeed(it) },
             onClearCache = { viewModel.playerController.clearStreamCache() },
             onDismiss = { showCommandPalette = false }
+        )
+    }
+
+    if (showAiAssistant) {
+        val aiToastCtx = androidx.compose.ui.platform.LocalContext.current
+        val aiCtx = remember(
+            playerState.currentTrack,
+            playerState.queue.size,
+            playerState.activeStreamFormat,
+            collectionDetail,
+            likedTracks.size,
+            playlists.size,
+            downloads.size,
+            listeningStats,
+            personalizedProfile.primaryLanguage
+        ) {
+            com.example.data.SkyWaveAiEngine.AiAppContext(
+                currentTrack = playerState.currentTrack,
+                activePlaylistTitle = if (showCollection) collectionDetail?.title.orEmpty() else "",
+                activePlaylistCount = if (showCollection) collectionDetail?.tracks?.size ?: 0 else 0,
+                queueCount = playerState.queue.size,
+                likedCount = likedTracks.size,
+                playlistCount = playlists.size,
+                downloadCount = downloads.size,
+                streamQualityLabel = playerState.activeStreamFormat?.qualityBadge.orEmpty(),
+                stats = listeningStats,
+                primaryLanguage = personalizedProfile.primaryLanguage
+            )
+        }
+        com.example.ui.components.SkyWaveAiAssistantSheet(
+            appContext = aiCtx,
+            onAction = { act ->
+                when (act.type) {
+                    com.example.data.SkyWaveAiEngine.AiActionType.RELOAD_STREAM -> {
+                        showAiAssistant = false
+                        viewModel.playerController.retryCurrent()
+                        android.widget.Toast.makeText(aiToastCtx, "Reloading fresh HD stream…", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    com.example.data.SkyWaveAiEngine.AiActionType.OPEN_EQ -> {
+                        showAiAssistant = false
+                        showEqualizer = true
+                    }
+                    com.example.data.SkyWaveAiEngine.AiActionType.OPEN_STATS -> {
+                        showAiAssistant = false
+                        showFullPlayer = false
+                        currentTab = SkyWaveTab.STATS
+                    }
+                    com.example.data.SkyWaveAiEngine.AiActionType.OPEN_WIDGETS -> {
+                        showAiAssistant = false
+                        showFullPlayer = false
+                        settingsInitialCategory = SettingsCategory.WIDGETS_STUDIO
+                        showSettings = true
+                    }
+                    com.example.data.SkyWaveAiEngine.AiActionType.OPEN_BACKUP -> {
+                        showAiAssistant = false
+                        showFullPlayer = false
+                        settingsInitialCategory = SettingsCategory.BACKUP
+                        showSettings = true
+                    }
+                    com.example.data.SkyWaveAiEngine.AiActionType.OPEN_LYRICS -> {
+                        showAiAssistant = false
+                        if (playerState.currentTrack != null) showFullPlayer = true
+                    }
+                    com.example.data.SkyWaveAiEngine.AiActionType.SEARCH_QUERY -> {
+                        showAiAssistant = false
+                        showFullPlayer = false
+                        currentTab = SkyWaveTab.SEARCH
+                        viewModel.submitSearch(act.payload)
+                    }
+                    com.example.data.SkyWaveAiEngine.AiActionType.GENERATE_MOOD -> {
+                        val preset = runCatching { com.example.data.AiMoodPreset.valueOf(act.payload) }.getOrNull()
+                        if (preset != null) {
+                            showAiAssistant = false
+                            android.widget.Toast.makeText(aiToastCtx, "Creating ${preset.title} AI playlist…", android.widget.Toast.LENGTH_SHORT).show()
+                            viewModel.generateAiMoodPlaylist(preset) { res ->
+                                res.onFailure { err ->
+                                    android.widget.Toast.makeText(aiToastCtx, err.message ?: "Failed", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            onDismiss = { showAiAssistant = false }
         )
     }
 

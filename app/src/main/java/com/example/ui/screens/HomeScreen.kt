@@ -124,6 +124,7 @@ fun HomeScreen(
     onRetry: () -> Unit,
     compactCards: Boolean = false,
     onStartMix: ((TrackItem) -> Unit)? = null,
+    onOpenAi: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -213,6 +214,27 @@ fun HomeScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+                // Glowing Ask SkyWave AI orb button right inside Home header
+                if (onOpenAi != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(Color(0xFF34D399), glass.accentBright)))
+                            .border(0.9.dp, Color.White.copy(alpha = 0.65f), CircleShape)
+                            .springClickable(pressedScale = 0.88f, onClick = onOpenAi)
+                            .testTag("home_ai_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AutoAwesome,
+                            contentDescription = "Ask SkyWave AI",
+                            tint = Color(0xFF021626),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
                 }
                 // Quick Share SkyWave App button (compact Liquid Glass circle)
                 Box(

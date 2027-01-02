@@ -52,8 +52,8 @@ class StreamResolver(
 
         if (!forceRefresh) {
             val cached = cache[key]
-            if (cached != null && cached.expiresAtMs > now) {
-                val hasWantedVideo = !preferVideo || cached.result.videoStream != null
+            if (cached != null && cached.expiresAtMs > now && !isSignedUrlExpired(cached.result.audioStream?.url, now)) {
+                val hasWantedVideo = !preferVideo || (cached.result.videoStream != null && !isSignedUrlExpired(cached.result.videoStream?.url, now))
                 val hasAudio = cached.result.audioStream != null
                 if (hasAudio && hasWantedVideo) {
                     StreamDiagnosticsLog.record(
@@ -62,11 +62,13 @@ class StreamResolver(
                         stage = "CACHE",
                         source = cached.result.sourceClient,
                         httpCode = 200,
-                        detail = "6h memory hit",
+                        detail = "Fresh URL memory hit",
                         isSuccess = true
                     )
                     return Result.success(cached.result)
                 }
+            } else if (cached != null) {
+                cache.remove(key)
             }
         } else {
             invalidate(videoId)
@@ -125,7 +127,19 @@ class StreamResolver(
     }
 
     companion object {
-        const val CACHE_TTL_MS: Long = 6L * 60L * 60L * 1000L // 6 hours
+        const val CACHE_TTL_MS: Long = 25L * 60L * 1000L // 25 min safe TTL (googlevideo signed URLs expire early!)
+        private const val EXPIRY_SAFETY_BUFFER_MS: Long = 120_000L // 2-minute safety margin before signed expiry
+
+        /**
+         * Parses `expire=<unix_seconds>` on YouTube/GoogleVideo signed stream URLs so we
+         * NEVER serve an expired URL from memory cache and trigger random HTTP 403 errors.
+         */
+        fun isSignedUrlExpired(url: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
+            if (url.isNullOrBlank()) return true
+            val match = Regex("[?&]expire=(\\d{9,12})").find(url) ?: return false
+            val expSec = match.groupValues.getOrNull(1)?.toLongOrNull() ?: return false
+            return (expSec * 1000L) <= (nowMs + EXPIRY_SAFETY_BUFFER_MS)
+        }
 
         @OptIn(UnstableApi::class)
         fun isHttp403(error: Throwable?): Boolean {

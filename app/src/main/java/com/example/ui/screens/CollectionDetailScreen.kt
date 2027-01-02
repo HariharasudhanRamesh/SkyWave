@@ -30,16 +30,27 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import android.widget.Toast
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -109,7 +120,10 @@ fun CollectionDetailScreen(
     onDownloadAll: (List<TrackItem>) -> Unit,
     onCancelDownloadAll: (List<TrackItem>) -> Unit = {},
     onSavePlaylistClick: ((CollectionDetail) -> Unit)? = null,
-    onTrackMoreClick: (TrackItem) -> Unit
+    onTrackMoreClick: (TrackItem) -> Unit,
+    onPlayNext: ((TrackItem) -> Unit)? = null,
+    onAddToQueue: ((TrackItem) -> Unit)? = null,
+    onOpenAi: (() -> Unit)? = null
 ) {
     BackHandler { onBack() }
     val context = LocalContext.current
@@ -120,6 +134,18 @@ fun CollectionDetailScreen(
     var showFilterBar by remember { mutableStateOf(false) }
     var filterQuery by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf(PlaylistSortMode.CUSTOM) }
+    var isOrderLocked by remember { mutableStateOf(true) }
+    var highlightedTrackId by remember { mutableStateOf<String?>(null) }
+    var customOrderTracks by remember(detail?.browseId, detail?.tracks?.size) {
+        mutableStateOf(detail?.tracks.orEmpty())
+    }
+
+    LaunchedEffect(highlightedTrackId) {
+        if (highlightedTrackId != null) {
+            kotlinx.coroutines.delay(2200L)
+            highlightedTrackId = null
+        }
+    }
 
     val activeDownloads = detail?.tracks?.mapNotNull { t ->
         (downloadStatuses[t.id] as? DownloadStatus.Downloading)?.progress
@@ -130,8 +156,8 @@ fun CollectionDetailScreen(
         ((completedCount + activeDownloads.sum()) / detail.tracks.size.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
-    val displayedTracks = remember(detail?.tracks, filterQuery, sortMode) {
-        val raw = detail?.tracks.orEmpty()
+    val displayedTracks = remember(customOrderTracks, detail?.tracks, filterQuery, sortMode) {
+        val raw = if (sortMode == PlaylistSortMode.CUSTOM && customOrderTracks.isNotEmpty()) customOrderTracks else detail?.tracks.orEmpty()
         val filtered = if (filterQuery.isBlank()) raw else raw.filter {
             it.title.contains(filterQuery, ignoreCase = true) ||
                 it.artist.contains(filterQuery, ignoreCase = true)
@@ -215,7 +241,15 @@ fun CollectionDetailScreen(
                                 tag = "collection_back_button",
                                 onClick = onBack
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (onOpenAi != null) {
+                                    GlassCircleAction(
+                                        icon = Icons.Filled.AutoAwesome,
+                                        desc = "Ask SkyWave AI",
+                                        tag = "collection_ai_button",
+                                        onClick = onOpenAi
+                                    )
+                                }
                                 GlassCircleAction(
                                     icon = if (showFilterBar) Icons.Filled.Close else Icons.Filled.Search,
                                     desc = "Search in playlist",
@@ -338,16 +372,25 @@ fun CollectionDetailScreen(
                                         )
                                     }
                                 }
-                                // Circular Glass Locate Current Track Button
+                                // Interactive Crosshair / Target Button: Jump to playing song OR Spotlight random gem!
                                 GlassCircleAction(
                                     icon = Icons.Filled.MyLocation,
-                                    desc = "Jump to playing song",
+                                    desc = "Jump to playing or spotlight track",
                                     sizeDp = 52,
+                                    tag = "collection_locate_spotlight",
                                     onClick = {
-                                        val idx = displayedTracks.indexOfFirst { it.id == currentTrackId }
-                                        if (idx >= 0) {
-                                            scope.launch { listState.animateScrollToItem(idx + 3) }
+                                        if (displayedTracks.isEmpty()) return@GlassCircleAction
+                                        val activeIdx = displayedTracks.indexOfFirst { it.id == currentTrackId }
+                                        val targetIdx = if (activeIdx >= 0) activeIdx else displayedTracks.indices.random()
+                                        val targetTrack = displayedTracks[targetIdx]
+                                        highlightedTrackId = targetTrack.id
+                                        scope.launch { listState.animateScrollToItem((targetIdx + 3).coerceAtLeast(0)) }
+                                        val msg = if (activeIdx >= 0) {
+                                            "Playing now: ${targetTrack.title}"
+                                        } else {
+                                            "Spotlight pick: ${targetTrack.title}"
                                         }
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                     }
                                 )
                             }
@@ -389,12 +432,40 @@ fun CollectionDetailScreen(
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                         color = Color(0xFFCFE8FF)
                                     )
-                                    Icon(
-                                        Icons.Filled.Lock,
-                                        contentDescription = "Playlist privacy",
-                                        tint = Color(0xFF93C5FD),
-                                        modifier = Modifier.size(17.dp)
-                                    )
+                                    // Real interactive Lock / Unlock Order Toggle (enables inline ↑/↓ reorder arrows!)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isOrderLocked) glass.accent.copy(alpha = 0.22f)
+                                                else Color(0xFF10B981).copy(alpha = 0.28f)
+                                            )
+                                            .border(
+                                                1.dp,
+                                                if (isOrderLocked) glass.accentBright.copy(alpha = 0.55f) else Color(0xFF34D399),
+                                                CircleShape
+                                            )
+                                            .springClickable(pressedScale = 0.88f) {
+                                                isOrderLocked = !isOrderLocked
+                                                if (!isOrderLocked) sortMode = PlaylistSortMode.CUSTOM
+                                                val msg = if (isOrderLocked) {
+                                                    "Order locked — safe from accidental edits"
+                                                } else {
+                                                    "Unlocked! Use ↑ / ↓ arrows to reorder tracks"
+                                                }
+                                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                            }
+                                            .testTag("collection_lock_toggle"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isOrderLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                                            contentDescription = if (isOrderLocked) "Unlock track reorder" else "Lock track order",
+                                            tint = if (isOrderLocked) Color(0xFFBAE6FD) else Color(0xFF6EE7B7),
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
                                 }
                             }
 
@@ -427,35 +498,82 @@ fun CollectionDetailScreen(
                         }
                     }
 
-                    // Individual Pure Liquid Glass Track Rows with circular Sky Blue overflow pills!
-                    items(displayedTracks, key = { "${detail.browseId}_${it.id}" }) { track ->
+                    // Glowing Animated Liquid Glass Track Rows (Swipe Right = Play Next, Swipe Left = Queue, ↑/↓ when unlocked!)
+                    itemsIndexed(displayedTracks, key = { _, t -> "${detail.browseId}_${t.id}" }) { index, track ->
                         val isCurrent = track.id == currentTrackId
-                        Box(modifier = Modifier.padding(horizontal = 14.dp)) {
+                        val isHighlighted = track.id == highlightedTrackId
+                        var swipeX by remember { mutableFloatStateOf(0f) }
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 14.dp)
+                                .animateItem()
+                                .graphicsLayer { translationX = swipeX }
+                                .pointerInput(track.id) {
+                                    detectHorizontalDragGestures(
+                                        onDragEnd = {
+                                            when {
+                                                swipeX > 110f -> {
+                                                    onPlayNext?.invoke(track)
+                                                    Toast.makeText(context, "Playing next: ${track.title}", Toast.LENGTH_SHORT).show()
+                                                }
+                                                swipeX < -110f -> {
+                                                    onAddToQueue?.invoke(track)
+                                                    Toast.makeText(context, "Added to queue: ${track.title}", Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                            swipeX = 0f
+                                        },
+                                        onDragCancel = { swipeX = 0f },
+                                        onHorizontalDrag = { _, amt -> swipeX = (swipeX + amt).coerceIn(-160f, 160f) }
+                                    )
+                                }
+                        ) {
                             LiquidGlassCard(
                                 shape = RoundedCornerShape(18.dp),
-                                strong = isCurrent,
+                                strong = isCurrent || isHighlighted,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .then(
+                                        if (isHighlighted || isCurrent) {
+                                            Modifier
+                                                .shadow(14.dp, RoundedCornerShape(18.dp), ambientColor = Color(0xFF34D399), spotColor = glass.accentBright)
+                                                .border(
+                                                    1.4.dp,
+                                                    Brush.linearGradient(listOf(Color(0xFF34D399), glass.accentBright, Color(0xFF818CF8))),
+                                                    RoundedCornerShape(18.dp)
+                                                )
+                                        } else {
+                                            Modifier.border(
+                                                0.65.dp,
+                                                glass.accentBright.copy(alpha = 0.22f),
+                                                RoundedCornerShape(18.dp)
+                                            )
+                                        }
+                                    )
                                     .springClickable(pressedScale = 0.975f) { onPlayTrack(track, displayedTracks) }
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                                        .padding(start = 8.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     ArtworkImage(
                                         url = track.highResThumbnail,
                                         contentDescription = track.title,
-                                        modifier = Modifier.size(52.dp),
-                                        shape = RoundedCornerShape(12.dp)
+                                        modifier = Modifier.size(46.dp),
+                                        shape = RoundedCornerShape(11.dp)
                                     )
-                                    Spacer(Modifier.width(12.dp))
+                                    Spacer(Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = track.title,
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = if (isCurrent) glass.accentBright else Color.White,
+                                            color = when {
+                                                isHighlighted -> Color(0xFF6EE7B7)
+                                                isCurrent -> glass.accentBright
+                                                else -> Color.White
+                                            },
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -467,14 +585,42 @@ fun CollectionDetailScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    Spacer(Modifier.width(8.dp))
+                                    if (!isOrderLocked) {
+                                        IconButton(
+                                            onClick = {
+                                                if (index > 0) {
+                                                    val m = customOrderTracks.toMutableList()
+                                                    java.util.Collections.swap(m, index, index - 1)
+                                                    customOrderTracks = m
+                                                }
+                                            },
+                                            enabled = index > 0,
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.Filled.ArrowUpward, contentDescription = "Move up", tint = Color(0xFF6EE7B7), modifier = Modifier.size(16.dp))
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                if (index < customOrderTracks.lastIndex) {
+                                                    val m = customOrderTracks.toMutableList()
+                                                    java.util.Collections.swap(m, index, index + 1)
+                                                    customOrderTracks = m
+                                                }
+                                            },
+                                            enabled = index < customOrderTracks.lastIndex,
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.Filled.ArrowDownward, contentDescription = "Move down", tint = Color(0xFF6EE7B7), modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                    Spacer(Modifier.width(4.dp))
                                     // Reference-style circular Sky Blue overflow pill button
                                     Box(
                                         modifier = Modifier
-                                            .size(34.dp)
+                                            .size(32.dp)
                                             .clip(CircleShape)
                                             .background(glass.accentBright.copy(alpha = 0.24f))
-                                            .border(1.dp, glass.accentBright.copy(alpha = 0.55f), CircleShape)
+                                            .border(0.9.dp, glass.accentBright.copy(alpha = 0.55f), CircleShape)
                                             .springClickable(pressedScale = 0.88f) { onTrackMoreClick(track) },
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -482,7 +628,7 @@ fun CollectionDetailScreen(
                                             Icons.Filled.MoreVert,
                                             contentDescription = "Track options",
                                             tint = Color(0xFFE0F2FE),
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(17.dp)
                                         )
                                     }
                                 }

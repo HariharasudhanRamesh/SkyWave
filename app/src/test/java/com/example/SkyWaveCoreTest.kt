@@ -247,4 +247,37 @@ class SkyWaveCoreTest {
         assertTrue(summary.contains("Kollywood"))
         assertTrue(summary.contains("Synced Lyrics"))
     }
+
+    @Test
+    fun streamResolver_detectsExpiredSignedGoogleVideoUrls() {
+        val nowMs = 1_750_000_000_000L // 1_750_000_000 sec
+        val expiredUrl = "https://rr1---sn.googlevideo.com/videoplayback?expire=1750000050&id=abc"
+        val freshUrl = "https://rr1---sn.googlevideo.com/videoplayback?expire=1750003600&id=abc"
+        val noExpireUrl = "https://aac.saavncdn.com/123/song_320.mp4"
+        assertTrue(com.example.data.remote.StreamResolver.isSignedUrlExpired(expiredUrl, nowMs))
+        assertFalse(com.example.data.remote.StreamResolver.isSignedUrlExpired(freshUrl, nowMs))
+        assertFalse(com.example.data.remote.StreamResolver.isSignedUrlExpired(noExpireUrl, nowMs))
+        assertTrue(com.example.data.remote.StreamResolver.isSignedUrlExpired("", nowMs))
+    }
+
+    @Test
+    fun aiEngine_answerQuestionHandlesTroubleshootingStatsAndMoods() {
+        val ctx = com.example.data.SkyWaveAiEngine.AiAppContext(
+            currentTrack = com.example.model.TrackItem(id = "s1", title = "Kaamili", artist = "Loka Music"),
+            queueCount = 12,
+            likedCount = 45,
+            playlistCount = 7
+        )
+        val streamAns = com.example.data.SkyWaveAiEngine.answerQuestion("stream issue buffer 403", ctx)
+        assertTrue(streamAns.actions.any { it.type == com.example.data.SkyWaveAiEngine.AiActionType.RELOAD_STREAM })
+
+        val widgetAns = com.example.data.SkyWaveAiEngine.answerQuestion("how do widgets work?", ctx)
+        assertTrue(widgetAns.actions.any { it.type == com.example.data.SkyWaveAiEngine.AiActionType.OPEN_WIDGETS })
+
+        val songAns = com.example.data.SkyWaveAiEngine.answerQuestion("what song is playing?", ctx)
+        assertTrue(songAns.text.contains("Kaamili"))
+
+        val moodAns = com.example.data.SkyWaveAiEngine.answerQuestion("late night chill vibe", ctx)
+        assertTrue(moodAns.actions.any { it.type == com.example.data.SkyWaveAiEngine.AiActionType.GENERATE_MOOD })
+    }
 }

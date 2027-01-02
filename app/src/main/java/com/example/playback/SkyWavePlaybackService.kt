@@ -70,7 +70,14 @@ object SkyWaveMediaEngine {
     }
 
     @Volatile
-    var stopOnTaskClear: Boolean = false
+    var stopOnTaskClear: Boolean = true
+
+    @Volatile
+    var hasSeenAppTask: Boolean = false
+
+    fun markTaskVisible() {
+        hasSeenAppTask = true
+    }
 
     @Volatile
     var currentTrackProvider: (() -> TrackItem?)? = null
@@ -316,6 +323,27 @@ class SkyWavePlaybackService : MediaSessionService() {
     private var currentLikedState: Boolean = false
     @Volatile
     private var isStoppingForTaskRemoval: Boolean = false
+    private val taskWatchHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val taskWatchRunnable = object : Runnable {
+        override fun run() {
+            if (isStoppingForTaskRemoval) return
+            runCatching {
+                val am = getSystemService(android.app.ActivityManager::class.java)
+                val tasks = am?.appTasks
+                if (!tasks.isNullOrEmpty()) {
+                    SkyWaveMediaEngine.markTaskVisible()
+                } else if (SkyWaveMediaEngine.hasSeenAppTask) {
+                    // Universal fallback for ALL Android OEMs (Vivo OriginOS, Xiaomi HyperOS,
+                    // Samsung OneUI, ColorOS, Pixel): app task was swiped from Recent Apps!
+                    // Home button & Lock Screen keep the task in appTasks, so background play stays intact.
+                    android.util.Log.i("SkyWaveService", "Task removed detected via appTasks watcher — stopping playback!")
+                    performFullTeardown(releasePlayer = true, killProcess = true)
+                    return
+                }
+            }
+            taskWatchHandler.postDelayed(this, 1500L)
+        }
+    }
 
     private val sessionCallback = @OptIn(UnstableApi::class)
     object : MediaSession.Callback {
@@ -447,6 +475,9 @@ class SkyWavePlaybackService : MediaSessionService() {
             }
 
             setMediaNotificationProvider(enrichedProvider)
+            // Start universal task-removal watcher (safe for Home / Lock Screen & cold widget starts)
+            taskWatchHandler.removeCallbacks(taskWatchRunnable)
+            taskWatchHandler.postDelayed(taskWatchRunnable, 2000L)
         } catch (t: Throwable) {
             android.util.Log.e("SkyWaveService", "Playback service init error", t)
         }
@@ -589,6 +620,7 @@ class SkyWavePlaybackService : MediaSessionService() {
     private fun performFullTeardown(releasePlayer: Boolean, killProcess: Boolean) {
         if (isStoppingForTaskRemoval) return
         isStoppingForTaskRemoval = true
+        taskWatchHandler.removeCallbacksAndMessages(null)
 
         // 1. Detach listener FIRST so no callback re-posts notifications or Origin Island capsules during teardown
         runCatching { mediaSession?.player?.removeListener(servicePlayerListener) }

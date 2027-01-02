@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.1) — Swipe-Away Service Fix, Compact AI Studio, Last.fm Insights &amp; Auto Cloud Backup" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.2) — Global AI Assistant, Universal Swipe-Away Stop, 25m Fresh Stream Fix, Widgets Preview Art &amp; Interactive Playlist Controls" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.5.1 • 68.4 MB Swipe-Stop Fix)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.1/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.5.2 • 68.4 MB AI Everywhere 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.2/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -34,9 +34,9 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🎨 **v4.5.1 Compact AI Studio Showcase**
+## 🎨 **v4.5.2 AI Everywhere & Universal Stop Showcase**
 
-<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.5.1 — Swipe-Away Stop Fix & Compact AI Studio" />
+<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.5.2 — Global AI Assistant, Glowing Controls & Widgets Studio" />
 
 <br/>
 
@@ -59,13 +59,16 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.5.1` — Definitive Swipe-Away Stop Fix!**
+## 🚀 **What's New in SkyWave `v4.5.2` — AI Everywhere, Fresh Streams & Interactive Controls!**
 
 | Fix / Upgrade | Details |
 |---|---|
-| **🛑 Definitive Swipe-Away Playback & Service Stop** | Fixed the root cause where swiping SkyWave away from Recent Apps / Taskbar could leave audio playing or the notification stuck in Running Services on Vivo OriginOS / Android 12–16! Reordered teardown cleanly inside **`SkyWavePlaybackService`** (`onTaskRemoved()` **and** `onDestroy()` via `android:stopWithTask="true"`): detaches listeners first, blocks `onUpdateNotification()` re-posting, cancels `PlayerController` jobs & releases audio effects while ExoPlayer is valid, calls `pause()`, `stop()`, `clearMediaItems()`, `release()`, stops Ambient Soundscapes, abandons audio focus, releases `MediaSession`, calls `stopForeground(STOP_FOREGROUND_REMOVE)` + `cancelAll()`, `stopSelf()`, and exits PID cleanly. **Home button & Lock Screen playback remain 100% intact!** |
-| **🎛️ Notification Close (`X`) Safety Fix** | Tapping `X` on the notification stops audio and dismisses the notification cleanly **without** releasing the live in-app `ExoPlayer`, so picking another song later inside the open app plays immediately! |
-| **✨ All `v4.5.0` Compact AI Studio Features Included** | Compact Apple Music / Spotify density, `SkyWaveAiEngine` (8 AI Mood Playlists, AI Smart Search pill, Next-Up ranking, Track Summary badges), Last.fm Insights & Genre Breakdown, Recent Scrobbles timeline, Spotify Quick Picks grid, lazy keyed Search, and Automatic Supabase Cloud Backup! |
+| **🤖 Global `SkyWave AI` Assistant (`SkyWaveAiAssistantSheet`)** | Glowing Liquid Glass AI chat assistant accessible from **Home, Now Playing & Playlists**! Answers any question using live playback, stats, top genres, playlists, streaming fixes, cloud backup, widgets & troubleshooting — plus **1-tap action pills** (zero API keys, instant offline!). |
+| **🛑 Universal Swipe-Away Stop (ALL Android Phones)** | Added a **`1.5s` `ActivityManager.appTasks` watcher** on top of `android:stopWithTask="true"` + `onTaskRemoved()` + `onDestroy()`. Even on Vivo OriginOS, MIUI/HyperOS, ColorOS & OneUI ROMs that suppress `onTaskRemoved()`, swiping SkyWave away from Recent Apps kills audio & notifications in `<1.5s` while **Home & Lock Screen playback remain uninterrupted!** |
+| **⚡ Permanent Fresh-Stream Fix (`StreamResolver`)** | Cut stale cache TTL **`6h → 25m`**, added **`expire=` query-param URL expiry detection** (2-min safety margin), fast fresh re-fetch on HTTP `403/410`, up to **3 silent retries**, and a **1-tap `↻` Reload Fresh Stream** button inside Now Playing! |
+| **🎬 7 Now Playing Upgrades (Song & Video)** | **Swipe left/right on Video card too**, glowing animated cyan-emerald-violet aura border, **A–B Loop Repeat pill** (`A–B` → `Set B` → `Loop`), **Quick Speed cycle pill** (`1×–2×`), **1-tap `↻` Reload**, and glowing **`✨ AI` button**! |
+| **🧩 Widgets Studio Visual Overhaul (10/10)** | Replaced ALL 10 generic palette icons with **unique artwork thumbnails, distinct glowing icons, accent gradients & size pills (`4×1`, `4×2`, `2×1`, `2×2`)**, and fixed the stale subtitle to **`20 offline soundscapes + 20 HD MP4 loops`**! |
+| **🎯 Playlist Target, Lock Reorder & Swipe Gestures** | **Crosshair Target button** jumps to the playing song (or spotlights a random pick!) with a pulsing emerald-cyan glow; **Lock / Unlock Order toggle** reveals inline **`↑` / `↓` reorder arrows**; **swipe right = Play Next**, **swipe left = Add to Queue**, plus **`animateItem()`** scroll motion & glowing **`✨ AI`** header button! |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 

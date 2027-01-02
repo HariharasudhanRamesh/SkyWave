@@ -4,15 +4,27 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.AsyncImage
 import com.example.BuildConfig
 import androidx.compose.animation.AnimatedContent
@@ -108,7 +120,7 @@ enum class SettingsCategory(
 ) {
     APPEARANCE("Appearance", Icons.Filled.Palette, "theme dark oled light sky blue accent font picker 20 navbar glass tint compact vivo origin island capsule live video wallpaper"),
     AMBIENT_STUDIO("Ambient & Focus Studio", Icons.Filled.GraphicEq, "ambient focus sleep soundscapes rain ocean fireplace thunder lofi 432hz binaural offline"),
-    WIDGETS_STUDIO("Widgets Studio (10)", Icons.Filled.Palette, "widgets home screen pin compact large pill search moods stats ambient dock surprise eq timer"),
+    WIDGETS_STUDIO("Widgets Studio (10)", Icons.Filled.Widgets, "widgets home screen pin compact large pill search moods stats ambient dock surprise eq timer"),
     SHORTCUTS("Shortcuts & Palette", Icons.Filled.AutoAwesome, "shortcuts pin home widget quick settings tile command palette launcher"),
     PLAYER("Player & MiniPlayer", Icons.Filled.PlayCircle, "player vinyl orbit immersive miniplayer timeline swipe dismiss canvas screen headset"),
     PLAYBACK("Playback & Audio", Icons.Filled.HighQuality, "audio video quality stream priority invidious piped saavn dac bit-perfect buffer crossfade gapless pitch normalize silence"),
@@ -578,7 +590,7 @@ fun SettingsScreen(
                                     SettingsCategoryCard(
                                         icon = Icons.Filled.GraphicEq,
                                         title = "Launch Ambient & Focus Studio",
-                                        subtitle = "Mix 14 offline 48 kHz soundscapes + 12 HD MP4 loops",
+                                        subtitle = "Mix 20 offline 48 kHz soundscapes + 20 HD MP4 loops",
                                         tag = "settings_open_ambient_studio",
                                         onClick = onOpenAmbientStudio
                                     )
@@ -586,12 +598,22 @@ fun SettingsScreen(
                                 SettingsCategory.WIDGETS_STUDIO -> item {
                                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         SettingSectionHeader("Tap any widget to pin onto Home Screen (10 Total)")
-                                        com.example.widget.SkyWaveWidgetsHelper.WIDGET_CATALOG.forEach { spec ->
-                                            SettingsCategoryCard(
-                                                icon = Icons.Filled.Palette,
-                                                title = "${spec.title} (${spec.size})",
-                                                subtitle = spec.desc,
-                                                tag = "pin_widget_${spec.id}",
+                                        val widgetStyles = listOf(
+                                            Triple(R.drawable.img_skywave_hero, Icons.Filled.PlayCircle, Color(0xFF38BDF8)),
+                                            Triple(R.drawable.img_album_placeholder, Icons.Filled.MusicNote, Color(0xFF22D3EE)),
+                                            Triple(R.drawable.ic_skywave_fg, Icons.Filled.PlayArrow, Color(0xFF818CF8)),
+                                            Triple(R.drawable.img_skywave_hero, Icons.Filled.Search, Color(0xFF34D399)),
+                                            Triple(R.drawable.img_album_placeholder, Icons.Filled.AutoAwesome, Color(0xFFEC4899)),
+                                            Triple(R.drawable.img_skywave_hero, Icons.Filled.GraphicEq, Color(0xFFF59E0B)),
+                                            Triple(R.drawable.img_album_placeholder, Icons.Filled.Spa, Color(0xFF10B981)),
+                                            Triple(R.drawable.ic_skywave_fg, Icons.Filled.Apps, Color(0xFF0EA5E9)),
+                                            Triple(R.drawable.img_album_placeholder, Icons.Filled.Shuffle, Color(0xFFA78BFA)),
+                                            Triple(R.drawable.img_skywave_hero, Icons.Filled.Timer, Color(0xFFF43F5E))
+                                        )
+                                        com.example.widget.SkyWaveWidgetsHelper.WIDGET_CATALOG.forEachIndexed { idx, spec ->
+                                            val (thumbRes, iconVec, accentCol) = widgetStyles[idx % widgetStyles.size]
+                                            LiquidGlassCard(
+                                                shape = RoundedCornerShape(18.dp),
                                                 onClick = {
                                                     val ok = com.example.widget.SkyWaveWidgetsHelper.pinWidgetByClass(
                                                         settingsContext, spec.providerClass
@@ -602,8 +624,96 @@ fun SettingsScreen(
                                                         "Long-press Home Screen -> Widgets -> SkyWave"
                                                     }
                                                     android.widget.Toast.makeText(settingsContext, msg, android.widget.Toast.LENGTH_LONG).show()
+                                                },
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .border(
+                                                        0.85.dp,
+                                                        Brush.linearGradient(listOf(accentCol.copy(alpha = 0.65f), Color.White.copy(alpha = 0.18f), accentCol.copy(alpha = 0.25f))),
+                                                        RoundedCornerShape(18.dp)
+                                                    )
+                                                    .testTag("pin_widget_${spec.id}")
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    // Real artwork thumbnail preview + glowing icon badge + widget size pill
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(52.dp)
+                                                            .clip(RoundedCornerShape(14.dp))
+                                                            .border(1.dp, accentCol.copy(alpha = 0.72f), RoundedCornerShape(14.dp))
+                                                    ) {
+                                                        Image(
+                                                            painter = painterResource(thumbRes),
+                                                            contentDescription = spec.title,
+                                                            contentScale = ContentScale.Crop,
+                                                            modifier = Modifier.fillMaxSize()
+                                                        )
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxSize()
+                                                                .background(
+                                                                    Brush.linearGradient(
+                                                                        listOf(accentCol.copy(alpha = 0.42f), Color(0xFF031020).copy(alpha = 0.66f))
+                                                                    )
+                                                                ),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = iconVec,
+                                                                contentDescription = null,
+                                                                tint = Color.White,
+                                                                modifier = Modifier.size(22.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                    Spacer(Modifier.width(12.dp))
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = spec.title,
+                                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                                color = MaterialTheme.colorScheme.onSurface,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                            Surface(
+                                                                color = accentCol.copy(alpha = 0.22f),
+                                                                shape = RoundedCornerShape(50),
+                                                                border = androidx.compose.foundation.BorderStroke(0.6.dp, accentCol.copy(alpha = 0.55f))
+                                                            ) {
+                                                                Text(
+                                                                    text = spec.size,
+                                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                                                    color = accentCol,
+                                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                        Spacer(Modifier.height(2.dp))
+                                                        Text(
+                                                            text = spec.desc,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                    Icon(
+                                                        imageVector = Icons.Filled.ChevronRight,
+                                                        contentDescription = "Pin widget",
+                                                        tint = accentCol,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
                                                 }
-                                            )
+                                            }
                                         }
                                     }
                                 }
@@ -650,7 +760,7 @@ fun SettingsScreen(
                                             }
                                         )
                                         SettingsCategoryCard(
-                                            icon = Icons.Filled.Palette,
+                                            icon = Icons.Filled.Widgets,
                                             title = "Pin Home Screen Music Widget",
                                             subtitle = "Sky Blue Liquid Glass player widget",
                                             tag = "settings_pin_widget",

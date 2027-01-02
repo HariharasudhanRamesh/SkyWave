@@ -52,7 +52,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.HighQuality
@@ -187,6 +191,7 @@ fun NowPlayingSheet(
     onVideoQualityChange: (VideoQuality) -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
     playCount: Int = 0,
+    onOpenAi: (() -> Unit)? = null,
     onRetryStream: () -> Unit
 ) {
     val context = LocalContext.current
@@ -214,6 +219,22 @@ fun NowPlayingSheet(
     var lastNonZeroVol by remember { mutableStateOf(currentVol.coerceAtLeast(1)) }
     var previewSeekFraction by remember { mutableStateOf<Float?>(null) }
     var artDragX by remember { mutableFloatStateOf(0f) }
+    var loopStartMs by remember { mutableStateOf<Long?>(null) }
+    var loopEndMs by remember { mutableStateOf<Long?>(null) }
+
+    // Reset A-B loop whenever switching tracks
+    LaunchedEffect(playerState.currentTrack?.id) {
+        loopStartMs = null
+        loopEndMs = null
+    }
+    // Enforce active A-B loop cleanly inside the player
+    LaunchedEffect(playerState.positionMs, loopStartMs, loopEndMs, playerState.isPlaying) {
+        val a = loopStartMs
+        val b = loopEndMs
+        if (playerState.isPlaying && a != null && b != null && b > a + 800L && playerState.positionMs >= b) {
+            onSeekTo(a)
+        }
+    }
 
     val keepOn = prefs.keepScreenOnPlayer ||
         playerState.playbackMode == PlaybackMode.VIDEO ||
@@ -387,14 +408,56 @@ fun NowPlayingSheet(
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 if (playerState.playbackMode == PlaybackMode.VIDEO) {
+                                    // Swipe-to-skip Video Card with animated glowing Liquid Glass aura!
+                                    val videoDragX by animateFloatAsState(
+                                        targetValue = artDragX,
+                                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                                        label = "video_swipe_x"
+                                    )
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .aspectRatio(16f / 9f)
-                                            .shadow(24.dp, RoundedCornerShape(24.dp), ambientColor = glass.accent, spotColor = glass.accent)
+                                            .graphicsLayer {
+                                                translationX = videoDragX
+                                                rotationZ = (videoDragX / 48f).coerceIn(-5f, 5f)
+                                            }
+                                            .pointerInput(Unit) {
+                                                detectHorizontalDragGestures(
+                                                    onDragEnd = {
+                                                        when {
+                                                            artDragX < -130f -> {
+                                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                onSkipNext()
+                                                            }
+                                                            artDragX > 130f -> {
+                                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                onSkipPrevious()
+                                                            }
+                                                        }
+                                                        artDragX = 0f
+                                                    },
+                                                    onDragCancel = { artDragX = 0f },
+                                                    onHorizontalDrag = { _, dragAmount ->
+                                                        artDragX = (artDragX + dragAmount).coerceIn(-190f, 190f)
+                                                    }
+                                                )
+                                            }
+                                            .shadow(
+                                                elevation = if (playerState.isPlaying) 28.dp else 18.dp,
+                                                shape = RoundedCornerShape(24.dp),
+                                                ambientColor = Color(0xFF22D3EE),
+                                                spotColor = glass.accentBright
+                                            )
                                             .clip(RoundedCornerShape(24.dp))
                                             .background(Color.Black)
-                                            .border(1.dp, glass.glassBorder, RoundedCornerShape(24.dp))
+                                            .border(
+                                                width = if (playerState.isPlaying) 1.8.dp else 1.dp,
+                                                brush = Brush.linearGradient(
+                                                    listOf(glass.accentBright, Color(0xFF34D399), Color(0xFF818CF8))
+                                                ),
+                                                shape = RoundedCornerShape(24.dp)
+                                            )
                                     ) {
                                         AndroidView(
                                             factory = { ctx ->
@@ -621,6 +684,27 @@ fun NowPlayingSheet(
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                             }
+                                        }
+                                    }
+                                    // Instant 1-Tap Stream Reload pill (forces clean fresh URL on any glitch!)
+                                    Surface(
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onRetryStream()
+                                            Toast.makeText(context, "Reloading fresh HD stream…", Toast.LENGTH_SHORT).show()
+                                        },
+                                        color = glass.glassSurfaceStrong,
+                                        shape = CircleShape,
+                                        border = BorderStroke(0.9.dp, Color(0xFF34D399).copy(alpha = 0.55f)),
+                                        modifier = Modifier.size(30.dp).testTag("player_force_reload_stream")
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Refresh,
+                                                contentDescription = "Reload fresh stream",
+                                                tint = Color(0xFF6EE7B7),
+                                                modifier = Modifier.size(15.dp)
+                                            )
                                         }
                                     }
                                     if (playerState.errorMessage != null) {
@@ -853,6 +937,103 @@ fun NowPlayingSheet(
                             text = "$volPct%",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = Color.White
+                        )
+                    }
+                }
+
+                // Quick Speed Cycle Pill (1× -> 1.25× -> 1.5× -> 2× -> 0.75×)
+                val speedSteps = listOf(1.0f, 1.25f, 1.5f, 2.0f, 0.75f)
+                val speedLabel = if (playerState.playbackSpeed == 1.0f) "1×" else "${playerState.playbackSpeed}×"
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(glass.glassSurfaceStrong)
+                        .border(0.95.dp, glass.accentBright.copy(alpha = 0.45f), RoundedCornerShape(50))
+                        .clickable {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            val curIdx = speedSteps.indexOfFirst { kotlin.math.abs(it - playerState.playbackSpeed) < 0.05f }
+                            val next = speedSteps[(curIdx + 1) % speedSteps.size]
+                            onSetPlaybackSpeed(next)
+                            Toast.makeText(context, "Speed: ${next}×", Toast.LENGTH_SHORT).show()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = speedLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = if (playerState.playbackSpeed != 1.0f) Color(0xFF6EE7B7) else Color(0xFFE0F2FE)
+                    )
+                }
+
+                // Interactive A–B Loop Repeat Pill
+                val loopLabel = when {
+                    loopStartMs == null -> "A–B"
+                    loopEndMs == null -> "Set B"
+                    else -> "Loop"
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (loopEndMs != null) Color(0xFF10B981).copy(alpha = 0.28f)
+                            else if (loopStartMs != null) glass.accent.copy(alpha = 0.28f)
+                            else glass.glassSurfaceStrong
+                        )
+                        .border(
+                            0.95.dp,
+                            if (loopEndMs != null) Color(0xFF34D399) else glass.accentBright.copy(alpha = 0.45f),
+                            RoundedCornerShape(50)
+                        )
+                        .clickable {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            when {
+                                loopStartMs == null -> {
+                                    loopStartMs = playerState.positionMs.coerceAtLeast(0L)
+                                    Toast.makeText(context, "Loop A set at ${formatDurationMs(loopStartMs!!)} — tap again for B", Toast.LENGTH_SHORT).show()
+                                }
+                                loopEndMs == null -> {
+                                    val b = playerState.positionMs.coerceAtLeast(0L)
+                                    if (b > loopStartMs!! + 1000L) {
+                                        loopEndMs = b
+                                        Toast.makeText(context, "Looping ${formatDurationMs(loopStartMs!!)} ↔ ${formatDurationMs(b)}", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        Toast.makeText(context, "Move at least 1s ahead to set B", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                                else -> {
+                                    loopStartMs = null
+                                    loopEndMs = null
+                                    Toast.makeText(context, "A–B Loop cleared", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = loopLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = if (loopEndMs != null) Color(0xFF6EE7B7) else Color(0xFFE0F2FE)
+                    )
+                }
+
+                // Glowing Ask SkyWave AI Button
+                if (onOpenAi != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .shadow(10.dp, CircleShape, ambientColor = Color(0xFF34D399), spotColor = glass.accentBright)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(Color(0xFF34D399), glass.accentBright)))
+                            .border(0.9.dp, Color.White.copy(alpha = 0.65f), CircleShape)
+                            .clickable(onClick = onOpenAi)
+                            .testTag("player_ai_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AutoAwesome,
+                            contentDescription = "Ask SkyWave AI",
+                            tint = Color(0xFF021626),
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }

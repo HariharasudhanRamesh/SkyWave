@@ -221,8 +221,8 @@ class PlayerController(
                 isSuccess = false
             )
 
-            // Rotate through ordered alternate audio codecs/mirrors (OPUS/WebM -> AAC high -> AAC med -> progressive)
-            if (track != null && _state.value.playbackMode == PlaybackMode.AUDIO && fallbackAttemptIndex + 1 < fallbacks.size) {
+            // Rotate through ordered alternate audio codecs/mirrors (skip on 403/410 expired signed token so fresh URL fetches fast!)
+            if (!is403 && track != null && _state.value.playbackMode == PlaybackMode.AUDIO && fallbackAttemptIndex + 1 < fallbacks.size) {
                 fallbackAttemptIndex += 1
                 val nextFmt = fallbacks[fallbackAttemptIndex]
                 _state.update { it.copy(errorMessage = null, isBuffering = true) }
@@ -246,11 +246,11 @@ class PlayerController(
                 return
             }
 
-            // Automatic forced fresh re-fetch on expired HTTP 403/404/416, timeout, or decoder/source errors
+            // Automatic forced fresh re-fetch on expired HTTP 403/404/416, timeout, or decoder/source errors (up to 3 silent retries!)
             val isLocal = StreamResolver.isLocalMediaUri(track?.localPath, track?.id.orEmpty())
-            if (track != null && !isLocal && isRecoverableIo && failedTrackRetryCount < 2 && forbiddenRetryUsedForTrackId != "${track.id}_final") {
+            if (track != null && !isLocal && isRecoverableIo && failedTrackRetryCount < 3 && forbiddenRetryUsedForTrackId != "${track.id}_final") {
                 failedTrackRetryCount += 1
-                if (failedTrackRetryCount >= 2) forbiddenRetryUsedForTrackId = "${track.id}_final"
+                if (failedTrackRetryCount >= 3) forbiddenRetryUsedForTrackId = "${track.id}_final"
                 cachedStreamResult = null
                 streamResolver.invalidate(track.id)
                 _state.update { it.copy(errorMessage = null, isResolving = true, isBuffering = true) }

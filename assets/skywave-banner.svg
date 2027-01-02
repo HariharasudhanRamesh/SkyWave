@@ -24,9 +24,9 @@
   <rect width="1280" height="340" rx="28" fill="url(#orb2)"/>
   <rect x="26" y="26" width="1228" height="288" rx="24" fill="#071A33" fill-opacity="0.52" stroke="#BAE6FD" stroke-opacity="0.42" stroke-width="1.5"/>
   <rect x="64" y="64" width="214" height="36" rx="18" fill="#34D399" fill-opacity="0.28" stroke="#6EE7B7" stroke-opacity="0.78"/>
-  <text x="171" y="88" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#ECFDF5" text-anchor="middle">SKYWAVE  v4.5.1  •  2027</text>
-  <text x="64" y="168" font-family="Segoe UI, system-ui, sans-serif" font-size="58" font-weight="800" fill="#F8FAFC">Compact <tspan fill="url(#accent)">AI</tspan> Studio</text>
-  <text x="64" y="218" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="500" fill="#BAE6FD">Sleek UI Overhaul  •  Smart AI Moods  •  Last.fm Insights  •  Auto Cloud Backup</text>
+  <text x="171" y="88" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#ECFDF5" text-anchor="middle">SKYWAVE  v4.5.2  •  2027</text>
+  <text x="64" y="168" font-family="Segoe UI, system-ui, sans-serif" font-size="58" font-weight="800" fill="#F8FAFC">AI <tspan fill="url(#accent)">Everywhere</tspan> 2027</text>
+  <text x="64" y="218" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="500" fill="#BAE6FD">Global AI Chat  •  Universal Swipe Stop  •  A-B Loop  •  25m Fresh Stream Fix</text>
   <g transform="translate(64,248)">
     <rect width="176" height="36" rx="18" fill="#10B981" fill-opacity="0.94"/>
     <text x="88" y="24" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700" fill="#021626" text-anchor="middle">750ms FAST START</text>

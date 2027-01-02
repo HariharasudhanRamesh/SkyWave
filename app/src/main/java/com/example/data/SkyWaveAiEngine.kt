@@ -283,4 +283,189 @@ object SkyWaveAiEngine {
             else -> "${diffSec / 86_400L}d ago"
         }
     }
+
+    enum class AiActionType {
+        RELOAD_STREAM,
+        OPEN_EQ,
+        OPEN_STATS,
+        OPEN_WIDGETS,
+        OPEN_BACKUP,
+        OPEN_LYRICS,
+        SEARCH_QUERY,
+        GENERATE_MOOD
+    }
+
+    data class AiQuickAction(
+        val label: String,
+        val type: AiActionType,
+        val payload: String = ""
+    )
+
+    data class AiAppContext(
+        val currentTrack: TrackItem? = null,
+        val activePlaylistTitle: String = "",
+        val activePlaylistCount: Int = 0,
+        val queueCount: Int = 0,
+        val likedCount: Int = 0,
+        val playlistCount: Int = 0,
+        val downloadCount: Int = 0,
+        val streamQualityLabel: String = "",
+        val stats: ListeningStats = ListeningStats(),
+        val primaryLanguage: String = "Tamil"
+    )
+
+    data class AiAnswer(
+        val text: String,
+        val actions: List<AiQuickAction> = emptyList()
+    )
+
+    /**
+     * Answers ANY user question offline-instantly inside SkyWave AI Assistant
+     * using real live playback, library, stats, playlist, and troubleshooting context.
+     */
+    fun answerQuestion(rawQuestion: String, ctx: AiAppContext): AiAnswer {
+        val q = rawQuestion.trim()
+        val low = q.lowercase(Locale.ROOT)
+        val insights = computeInsights(ctx.stats)
+        val moodMatch = AiMoodPreset.entries.firstOrNull { preset ->
+            preset.keywords.any { low.contains(it) } || low.contains(preset.title.lowercase(Locale.ROOT))
+        }
+
+        return when {
+            low.isBlank() -> AiAnswer(
+                text = "Ask me anything about your music, current song, playlists, stats, streaming fixes, cloud backup, widgets, or tell me your mood!",
+                actions = listOf(
+                    AiQuickAction("My Stats", AiActionType.OPEN_STATS),
+                    AiQuickAction("Fix Stream", AiActionType.RELOAD_STREAM),
+                    AiQuickAction("Late Night Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.LATE_NIGHT.name)
+                )
+            )
+
+            low.contains("stream") || low.contains("buffer") || low.contains("error") || low.contains("403") ||
+                low.contains("issue") || low.contains("not playing") || low.contains("stuck") || low.contains("fix") ||
+                low.contains("reload") || low.contains("lag") -> AiAnswer(
+                text = "SkyWave v4.5.2 automatically checks signed URL expiry (25m safe cache), retries up to 3 times on HTTP 403/410/timeout, and rotates codecs (OPUS → AAC → HLS). Tap below to force a clean fresh stream URL right now!",
+                actions = listOf(
+                    AiQuickAction("Reload Fresh Stream", AiActionType.RELOAD_STREAM),
+                    AiQuickAction("Open EQ / Audio", AiActionType.OPEN_EQ)
+                )
+            )
+
+            low.contains("swipe") || low.contains("recent") || low.contains("background") || low.contains("stop") || low.contains("kill") -> AiAnswer(
+                text = "SkyWave uses stopWithTask=\"true\", full onTaskRemoved() + onDestroy() cleanup, AND a 1.5s appTasks watcher. Pressing Home or Locking the screen keeps music playing smoothly, while swiping SkyWave away from Recent Apps stops playback and clears notifications immediately on Vivo OriginOS and all Android phones.",
+                actions = listOf(
+                    AiQuickAction("Open Widgets", AiActionType.OPEN_WIDGETS)
+                )
+            )
+
+            low.contains("backup") || low.contains("cloud") || low.contains("restore") || low.contains("supabase") || low.contains("uninstall") || low.contains("sync") -> AiAnswer(
+                text = "Your profile photo, liked songs (${ctx.likedCount}), playlists (${ctx.playlistCount}), history (${ctx.stats.totalPlays} plays), searches, and EQ settings auto-sync to your RLS-protected Supabase Cloud account. Reinstall or switch phones, sign in with the same email, and everything restores automatically!",
+                actions = listOf(
+                    AiQuickAction("Open Cloud Backup", AiActionType.OPEN_BACKUP)
+                )
+            )
+
+            low.contains("widget") || low.contains("home screen") || low.contains("shortcut") -> AiAnswer(
+                text = "SkyWave includes 10 real Android Home Screen widgets with live visual previews inside Widgets Studio (Player, Large Card, Mini Pill, Search, Moods, Stats, Ambient, Dock, Jump Back, EQ & Sleep). Tap below to open and pin any widget in 1 tap!",
+                actions = listOf(
+                    AiQuickAction("Open Widgets Studio", AiActionType.OPEN_WIDGETS)
+                )
+            )
+
+            low.contains("lyric") || low.contains("sing") -> {
+                val track = ctx.currentTrack
+                AiAnswer(
+                    text = if (track != null) {
+                        "I can open synced live lyrics for \"${track.title}\" by ${track.artist}. Use the -0.25s / +0.25s sync buttons or tap any lyric line to jump straight there!"
+                    } else {
+                        "Play any song and tap Lyrics to view real-time synced lyrics from LRCLIB with glow highlight, blur depth & adjustable sync offset."
+                    },
+                    actions = listOf(AiQuickAction("Open Lyrics", AiActionType.OPEN_LYRICS))
+                )
+            }
+
+            low.contains("eq") || low.contains("bass") || low.contains("loud") || low.contains("volume") || low.contains("sound") || low.contains("audio") -> AiAnswer(
+                text = "SkyWave has a 5/10/15-band Equalizer, Bass Boost, Treble Shelf, Stereo Balance (L/R), Spatial Virtualizer, and up to +9 dB Loudness Amplifier. Open EQ to tune or save your custom preset!",
+                actions = listOf(AiQuickAction("Open 15-Band EQ", AiActionType.OPEN_EQ))
+            )
+
+            low.contains("stat") || low.contains("top") || low.contains("wrapped") || low.contains("artist") || low.contains("genre") || low.contains("insight") || low.contains("history") -> {
+                val topArtist = ctx.stats.topArtists.firstOrNull()?.first ?: "None yet"
+                val topGenre = insights.topGenres.firstOrNull()?.name ?: "Mixed"
+                val topSong = ctx.stats.topTracks.firstOrNull()?.first?.title ?: "None yet"
+                AiAnswer(
+                    text = "Your Live SkyWave Stats:\n• Total Plays: ${ctx.stats.totalPlays} (${ctx.stats.totalMinutes} min)\n• Top Artist: $topArtist (${insights.artistLoyaltyPct}% loyalty)\n• Top Song: $topSong\n• Top Genre: $topGenre\n• Discovery Score: ${insights.discoveryScore}/100 • Peak Day: ${insights.peakDayLabel}\n• ${ctx.likedCount} liked • ${ctx.playlistCount} playlists • ${ctx.downloadCount} offline",
+                    actions = listOf(
+                        AiQuickAction("Open Full Stats", AiActionType.OPEN_STATS),
+                        AiQuickAction("Play $topArtist Hits", AiActionType.SEARCH_QUERY, "$topArtist hits")
+                    )
+                )
+            }
+
+            low.contains("this song") || low.contains("current") || low.contains("playing") || low.contains("about") || low.contains("who sang") -> {
+                val track = ctx.currentTrack
+                if (track != null) {
+                    val qualityInfo = ctx.streamQualityLabel.ifBlank { "Adaptive HD" }
+                    AiAnswer(
+                        text = "Now Playing: \"${track.title}\"\nArtist: ${track.artist.ifBlank { "Unknown" }}\nAlbum: ${track.album.ifBlank { "Single / Live" }}\nQuality: $qualityInfo • Queue: ${ctx.queueCount} tracks\nTip: Swipe left/right on the artwork or video card to skip tracks, or use A–B Loop to repeat your favorite part!",
+                        actions = listOf(
+                            AiQuickAction("More by ${track.artist.take(16)}", AiActionType.SEARCH_QUERY, "${track.artist} best songs"),
+                            AiQuickAction("Open Lyrics", AiActionType.OPEN_LYRICS),
+                            AiQuickAction("Reload Stream", AiActionType.RELOAD_STREAM)
+                        )
+                    )
+                } else {
+                    AiAnswer(
+                        text = "Nothing is playing right now. Tap a mood below or search any song, artist, or vibe to start!",
+                        actions = listOf(
+                            AiQuickAction("Trending ${ctx.primaryLanguage}", AiActionType.SEARCH_QUERY, "latest ${ctx.primaryLanguage} trending hits"),
+                            AiQuickAction("Create Chill Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.RAINY_CHILL.name)
+                        )
+                    )
+                }
+            }
+
+            low.contains("playlist") && ctx.activePlaylistTitle.isNotBlank() -> AiAnswer(
+                text = "Viewing \"${ctx.activePlaylistTitle}\" (${ctx.activePlaylistCount} tracks). Tip: Tap the target icon next to Play to jump to the active or spotlight song, tap the Lock icon to unlock ↑/↓ track reordering, swipe right on any row for Play Next, or swipe left to queue!",
+                actions = listOf(
+                    AiQuickAction("Similar Mix", AiActionType.SEARCH_QUERY, "${ctx.activePlaylistTitle} similar songs"),
+                    AiQuickAction("AI Mood Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.FEEL_GOOD.name)
+                )
+            )
+
+            moodMatch != null -> {
+                val smartQ = buildMoodPlaylistQuery(moodMatch, ctx.primaryLanguage)
+                AiAnswer(
+                    text = "${moodMatch.emoji} Got it — ${moodMatch.title} vibe! I can instantly generate a playable \"${moodMatch.title}\" playlist mixing your listening history, likes & live ${ctx.primaryLanguage} tracks, or search fresh hits right now.",
+                    actions = listOf(
+                        AiQuickAction("Generate ${moodMatch.title}", AiActionType.GENERATE_MOOD, moodMatch.name),
+                        AiQuickAction("Search Hits", AiActionType.SEARCH_QUERY, smartQ)
+                    )
+                )
+            }
+
+            low.contains("hi") || low.contains("hello") || low.contains("hey") || low.contains("vanakkam") -> AiAnswer(
+                text = "Vanakkam! I'm SkyWave AI. Ask me about the current song, your stats & top genres, mood playlists, streaming fixes, widgets, cloud backup, or search any song/artist/lyric!",
+                actions = listOf(
+                    AiQuickAction("My Stats", AiActionType.OPEN_STATS),
+                    AiQuickAction("Workout Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.WORKOUT.name),
+                    AiQuickAction("Focus Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.DEEP_FOCUS.name)
+                )
+            )
+
+            else -> {
+                val interpreted = interpretSmartSearch(q, ctx.primaryLanguage)
+                val queryOut = interpreted.optimizedQuery.ifBlank { q }
+                val note = if (interpreted.badgeText.isNotBlank()) " (${interpreted.badgeText})" else ""
+                AiAnswer(
+                    text = "I can search YouTube Music right away for \"$queryOut\"$note, build a custom mood playlist, or help with playback, EQ, widgets & cloud backup. Pick an action below!",
+                    actions = listOf(
+                        AiQuickAction("Search \"$queryOut\"", AiActionType.SEARCH_QUERY, queryOut),
+                        AiQuickAction("Create Feel-Good Mix", AiActionType.GENERATE_MOOD, AiMoodPreset.FEEL_GOOD.name),
+                        AiQuickAction("Reload Stream", AiActionType.RELOAD_STREAM)
+                    )
+                )
+            }
+        }
+    }
 }
