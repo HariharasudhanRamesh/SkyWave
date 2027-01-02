@@ -358,4 +358,18 @@ class SkyWaveCoreTest {
         assertTrue(formatted.contains("IllegalStateException: Source error"))
         assertTrue(formatted.contains("IOException: Response code: 403"))
     }
+
+    @Test
+    fun bestPartAnalyzer_neverCrashesOnShortDurations() {
+        // Exact crash duration was 30_000ms (max 10000 < min 12000) — sweep edge cases!
+        val durations = listOf(0L, 500L, 10_000L, 11_000L, 15_000L, 25_000L, 30_000L, 32_000L, 35_000L, 60_000L, 180_000L)
+        for (d in durations) {
+            val t = com.example.model.TrackItem(id = "short_$d", title = "Clip $d", artist = "Test", durationSec = d / 1000L)
+            val res = com.example.playback.BestPartAnalyzer.analyze(t, lyrics = null, durationMs = d)
+            assertTrue("pos=${res.positionMs} must be >= 0 for d=$d", res.positionMs >= 0L)
+            if (d > 0L) {
+                assertTrue("pos=${res.positionMs} must be <= $d (or default) for d=$d", res.positionMs <= maxOf(d, 180_000L))
+            }
+        }
+    }
 }
