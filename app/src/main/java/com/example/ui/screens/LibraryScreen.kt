@@ -183,34 +183,62 @@ fun LibraryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Library",
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Surface(
+                        color = glass.accent.copy(alpha = 0.18f),
+                        shape = RoundedCornerShape(50),
+                        border = androidx.compose.foundation.BorderStroke(0.75.dp, glass.accentBright.copy(alpha = 0.55f))
+                    ) {
+                        Text(
+                            text = "${playlists.size} PL",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = glass.accentBright,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
                 Text(
-                    text = "Library",
-                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "${playlists.size} Playlists • $totalLibraryTracks Tracks",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "$totalLibraryTracks Tracks • ${downloads.size} Offline • 20 Soundscapes",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(
-                onClick = {
-                    importError = null
-                    importStatus = ""
-                    importProgress = 0f
-                    showUrlImportDialog = true
-                },
-                modifier = Modifier.testTag("import_url_playlist_button")
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(glass.glassSurfaceStrong)
+                    .border(0.75.dp, glass.accentBright.copy(alpha = 0.45f), CircleShape)
+                    .clickable {
+                        importError = null
+                        importStatus = ""
+                        importProgress = 0f
+                        showUrlImportDialog = true
+                    }
+                    .testTag("import_url_playlist_button"),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.UploadFile, contentDescription = "Import Spotify or YouTube playlist", tint = glass.accentBright)
+                Icon(Icons.Filled.UploadFile, contentDescription = "Import Spotify or YouTube playlist", tint = glass.accentBright, modifier = Modifier.size(17.dp))
             }
-            IconButton(
-                onClick = { showCreateDialog = true },
-                modifier = Modifier.testTag("create_playlist_button")
+            Spacer(Modifier.width(6.dp))
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(glass.glassSurfaceStrong)
+                    .border(0.75.dp, glass.glassBorder, CircleShape)
+                    .clickable { showCreateDialog = true }
+                    .testTag("create_playlist_button"),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.Add, contentDescription = "Create playlist", tint = MaterialTheme.colorScheme.onBackground)
+                Icon(Icons.Filled.Add, contentDescription = "Create playlist", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(18.dp))
             }
+            Spacer(Modifier.width(6.dp))
             Surface(
                 onClick = {
                     val all = PlaylistSort.entries

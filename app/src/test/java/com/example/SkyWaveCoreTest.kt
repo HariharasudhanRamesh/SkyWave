@@ -140,4 +140,40 @@ class SkyWaveCoreTest {
         assertEquals("https://e/aac128", ordered[2].url)
         assertEquals("https://e/stream.m3u8", ordered[3].url)
     }
+
+    @Test
+    fun trackMatchValidator_preventsWrongSongMismatch() {
+        assertTrue(
+            com.example.data.remote.TrackMatchValidator.isConfidentMatch(
+                requestedTitle = "Naa Ready (From \"Leo\")",
+                requestedArtist = "Anirudh Ravichander",
+                candidateTitle = "Naa Ready - Leo",
+                candidateArtist = "Anirudh Ravichander, Thalapathy Vijay",
+                requestedDurationSec = 248L,
+                candidateDurationSec = 249L
+            )
+        )
+        assertFalse(
+            com.example.data.remote.TrackMatchValidator.isConfidentMatch(
+                requestedTitle = "Tu Hi Haqeeqat",
+                requestedArtist = "Javed Ali",
+                candidateTitle = "Arabic Kuthu",
+                candidateArtist = "Anirudh Ravichander"
+            )
+        )
+        assertFalse(
+            com.example.data.remote.TrackMatchValidator.isConfidentMatch(
+                requestedTitle = "Kesariya",
+                requestedArtist = "Arijit Singh",
+                candidateTitle = "Tum Hi Ho",
+                candidateArtist = "Arijit Singh"
+            )
+        )
+    }
+
+    @Test
+    fun auddClient_ignoresMalformedJsonSafely() {
+        assertEquals(null, com.example.data.remote.AudDClient.parseAudDResponse(""))
+        assertEquals(null, com.example.data.remote.AudDClient.parseAudDResponse("not-json"))
+    }
 }

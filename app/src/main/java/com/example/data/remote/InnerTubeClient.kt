@@ -1319,12 +1319,25 @@ class InnerTubeClient(
             "$cleanTitle $artist".trim()
         ).distinct()
         for (q in queries) {
-            val found = searchWithContinuation(q, SearchFilter.VIDEOS).getOrNull()?.items.orEmpty()
-                .firstOrNull { it.id.length in 8..16 && !it.id.startsWith("saavn_") && !it.id.startsWith("local_") }
-            if (found != null) return@withContext found.id
-            val npFound = runCatching { NewPipeBridge.search(okHttpClient, q, SearchFilter.VIDEOS) }.getOrNull().orEmpty()
-                .firstOrNull { it.id.length in 8..16 && !it.isLive }
-            if (npFound != null) return@withContext npFound.id
+            val candidates = searchWithContinuation(q, SearchFilter.VIDEOS).getOrNull()?.items.orEmpty()
+                .filter { it.id.length in 8..16 && !it.id.startsWith("saavn_") && !it.id.startsWith("local_") && !it.isLive }
+            val best = candidates
+                .map { it to TrackMatchValidator.scoreCandidate(cleanTitle, artist, it.title, it.artist) }
+                .filter { (item, score) ->
+                    score >= 0.48 && TrackMatchValidator.isConfidentMatch(cleanTitle, artist, item.title, item.artist)
+                }
+                .maxByOrNull { it.second }?.first
+            if (best != null) return@withContext best.id
+
+            val npCandidates = runCatching { NewPipeBridge.search(okHttpClient, q, SearchFilter.VIDEOS) }.getOrNull().orEmpty()
+                .filter { it.id.length in 8..16 && !it.isLive }
+            val npBest = npCandidates
+                .map { it to TrackMatchValidator.scoreCandidate(cleanTitle, artist, it.title, it.artist) }
+                .filter { (item, score) ->
+                    score >= 0.48 && TrackMatchValidator.isConfidentMatch(cleanTitle, artist, item.title, item.artist)
+                }
+                .maxByOrNull { it.second }?.first
+            if (npBest != null) return@withContext npBest.id
         }
         null
     }
@@ -1407,7 +1420,7 @@ class InnerTubeClient(
             }
 
             if (trySaavnFirst && titleHint.isNotBlank()) {
-                val saavn = resolveSaavnByQuery("$titleHint $artistHint".trim(), audioQuality)
+                val saavn = resolveSaavnByQuery("$titleHint $artistHint".trim(), audioQuality, expectedTitle = titleHint, expectedArtist = artistHint)
                 if (saavn != null) {
                     bestAudio = saavn
                     fallbackAudios.add(saavn)
@@ -1499,10 +1512,10 @@ class InnerTubeClient(
                 }
             }
 
-            // Saavn 320k AAC fallback (Guarantees instant unblocked audio playback!)
+            // Saavn 320k AAC fallback — strictly match-validated so the RIGHT song plays!
             if (!trySaavnFirst && titleHint.isNotBlank()) {
-                val saavn = resolveSaavnByQuery("$titleHint $artistHint".trim(), audioQuality)
-                    ?: resolveSaavnByQuery(cleanTrackTitle(titleHint), audioQuality)
+                val saavn = resolveSaavnByQuery("$titleHint $artistHint".trim(), audioQuality, expectedTitle = titleHint, expectedArtist = artistHint)
+                    ?: resolveSaavnByQuery(cleanTrackTitle(titleHint), audioQuality, expectedTitle = titleHint, expectedArtist = artistHint)
                 if (saavn != null) {
                     fallbackAudios.add(saavn)
                     if (bestAudio == null) {
@@ -2079,10 +2092,15 @@ class InnerTubeClient(
         }.getOrNull()
     }
 
-    private suspend fun fetchDirectSaavnSong(queryOrId: String, isId: Boolean, quality: AudioQuality): StreamFormat? =
+    private suspend fun fetchDirectSaavnSong(
+        queryOrId: String,
+        isId: Boolean,
+        quality: AudioQuality,
+        expectedTitle: String = "",
+        expectedArtist: String = ""
+    ): StreamFormat? =
         withContext(Dispatchers.IO) {
             runCatching {
-                // Step 1: If searching by query, use live-verified autocomplete.get (search.getResults returns empty)
                 val targetPid = if (isId) {
                     queryOrId
                 } else {
@@ -2101,14 +2119,35 @@ class InnerTubeClient(
                     }
                     if (autoBody.isBlank()) return@runCatching null
                     val autoJson = JSONObject(autoBody)
-                    val songId = autoJson.optJSONObject("songs")?.optJSONArray("data")?.optJSONObject(0)?.optString("id").orEmpty()
-                    val albumPid = autoJson.optJSONObject("albums")?.optJSONArray("data")?.optJSONObject(0)
-                        ?.optJSONObject("more_info")?.optString("song_pids")?.substringBefore(",")?.trim().orEmpty()
-                    val topPid = autoJson.optJSONObject("topquery")?.optJSONArray("data")?.optJSONObject(0)
-                        ?.optJSONObject("more_info")?.optString("song_pids")?.substringBefore(",")?.trim().orEmpty()
-                    val topSongId = autoJson.optJSONObject("topquery")?.optJSONArray("data")?.optJSONObject(0)
-                        ?.takeIf { it.optString("type") == "song" }?.optString("id").orEmpty()
-                    listOf(songId, topSongId, albumPid, topPid).firstOrNull { it.isNotBlank() }.orEmpty()
+                    val songsArr = autoJson.optJSONObject("songs")?.optJSONArray("data")
+                    val reqTitle = expectedTitle.ifBlank { queryOrId }
+                    // Strictly score ALL candidate songs instead of blindly picking index 0 (fixes wrong-song bug!)
+                    var bestPid = ""
+                    var bestScore = 0.0
+                    if (songsArr != null) {
+                        for (i in 0 until songsArr.length()) {
+                            val o = songsArr.optJSONObject(i) ?: continue
+                            val id = o.optString("id").ifBlank { continue }
+                            val cTitle = decodeHtml(o.optString("title").ifBlank { o.optString("song") })
+                            val cArtist = decodeHtml(o.optString("more_info").let { o.optJSONObject("more_info")?.optString("primary_artists").orEmpty() }.ifBlank { o.optString("description") })
+                            val score = TrackMatchValidator.scoreCandidate(reqTitle, expectedArtist, cTitle, cArtist)
+                            if (score > bestScore && TrackMatchValidator.isConfidentMatch(reqTitle, expectedArtist, cTitle, cArtist, minScore = 0.45)) {
+                                bestScore = score
+                                bestPid = id
+                            }
+                        }
+                    }
+                    if (bestPid.isBlank()) {
+                        val topObj = autoJson.optJSONObject("topquery")?.optJSONArray("data")?.optJSONObject(0)
+                        if (topObj != null && topObj.optString("type") == "song") {
+                            val tTitle = decodeHtml(topObj.optString("title"))
+                            val tArtist = decodeHtml(topObj.optString("description"))
+                            if (TrackMatchValidator.isConfidentMatch(reqTitle, expectedArtist, tTitle, tArtist, minScore = 0.45)) {
+                                bestPid = topObj.optString("id")
+                            }
+                        }
+                    }
+                    bestPid
                 }
                 if (targetPid.isBlank()) {
                     StreamDiagnosticsLog.record("", queryOrId, "SAAVN_AUTO", "jiosaavn.com", 200, "No song PID matched", false)
@@ -2212,8 +2251,13 @@ class InnerTubeClient(
         }.getOrDefault(emptyList())
     }
 
-    internal suspend fun resolveSaavnByQuery(query: String, quality: AudioQuality): StreamFormat? =
-        fetchDirectSaavnSong(query, isId = false, quality = quality)
+    internal suspend fun resolveSaavnByQuery(
+        query: String,
+        quality: AudioQuality,
+        expectedTitle: String = "",
+        expectedArtist: String = ""
+    ): StreamFormat? =
+        fetchDirectSaavnSong(query, isId = false, quality = quality, expectedTitle = expectedTitle, expectedArtist = expectedArtist)
 
     internal suspend fun resolveSaavnById(saavnId: String, quality: AudioQuality): StreamFormat? =
         fetchDirectSaavnSong(saavnId, isId = true, quality = quality)

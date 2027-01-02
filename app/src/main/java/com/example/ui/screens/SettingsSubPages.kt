@@ -446,7 +446,6 @@ fun PlaybackSettingsSection(prefs: PlayerPreferences, cb: SettingsCallbacks) {
                 SettingToggleRow("Gapless Playback", checked = prefs.gaplessPlayback, onCheckedChange = cb.onGaplessChange)
                 SettingToggleRow("Volume Normalization (LUFS)", checked = prefs.normalizeVolume, onCheckedChange = cb.onNormalizeChange)
                 SettingToggleRow("Skip Silence", checked = prefs.skipSilence, onCheckedChange = cb.onSkipSilenceChange)
-                SettingToggleRow("Stop Playback on Task Clear", checked = prefs.stopOnTaskClear, onCheckedChange = cb.onStopOnClearChange)
                 TextButton(onClick = cb.onOpenEqualizer) {
                     Icon(Icons.Filled.GraphicEq, null, tint = glass.accent)
                     Spacer(Modifier.width(6.dp))

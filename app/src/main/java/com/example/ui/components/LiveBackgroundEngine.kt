@@ -90,7 +90,15 @@ val BUNDLED_VIDEO_WALLPAPERS: List<BundledVideoWallpaper> = listOf(
     BundledVideoWallpaper("video_anime_rasengan", "Rasengan Vortex", "anime_rasengan", "Anime Energy"),
     BundledVideoWallpaper("video_anime_shadow_monarch", "Shadow Monarch", "anime_shadow_monarch", "Anime Energy"),
     BundledVideoWallpaper("video_anime_hollow_purple", "Hollow Purple", "anime_hollow_purple", "Anime Energy"),
-    BundledVideoWallpaper("video_anime_sakura_breeze", "Sakura Breeze", "anime_sakura_breeze", "Anime Energy")
+    BundledVideoWallpaper("video_anime_sakura_breeze", "Sakura Breeze", "anime_sakura_breeze", "Anime Energy"),
+    BundledVideoWallpaper("video_prisma_aurora", "Prisma Aurora", "prisma_aurora", "2027 Neon Glass"),
+    BundledVideoWallpaper("video_velvet_gold", "Velvet Gold", "velvet_gold", "2027 Neon Glass"),
+    BundledVideoWallpaper("video_arctic_pulse", "Arctic Pulse", "arctic_pulse", "2027 Neon Glass"),
+    BundledVideoWallpaper("video_crimson_echo", "Crimson Echo", "crimson_echo", "2027 Neon Glass"),
+    BundledVideoWallpaper("video_neon_lotus", "Neon Lotus", "neon_lotus", "2027 Neon Glass"),
+    BundledVideoWallpaper("video_midnight_synth", "Midnight Synth", "midnight_synth", "2027 Neon Glass"),
+    BundledVideoWallpaper("video_plasma_mist", "Plasma Mist", "plasma_mist", "2027 Neon Glass"),
+    BundledVideoWallpaper("video_ocean_abyss", "Ocean Abyss", "ocean_abyss", "2027 Neon Glass")
 )
 
 enum class LiveBgPattern { WAVE, ORB, PARTICLES, LIGHTNING, PORTAL, SLASH }

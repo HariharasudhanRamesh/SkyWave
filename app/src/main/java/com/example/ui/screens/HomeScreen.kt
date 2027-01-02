@@ -163,7 +163,15 @@ fun HomeScreen(
                 Surface(
                     shape = CircleShape,
                     color = glass.glassSurfaceStrong,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier
+                        .size(40.dp)
+                        .border(
+                            width = 1.6.dp,
+                            brush = Brush.linearGradient(
+                                listOf(glass.accentBright, Color(0xFF34D399), Color(0xFF818CF8))
+                            ),
+                            shape = CircleShape
+                        )
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_skywave_fg),
@@ -174,15 +182,29 @@ fun HomeScreen(
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Surface(
+                            color = Color(0xFF10B981).copy(alpha = 0.22f),
+                            shape = RoundedCornerShape(50),
+                            border = androidx.compose.foundation.BorderStroke(0.75.dp, Color(0xFF34D399).copy(alpha = 0.65f))
+                        ) {
+                            Text(
+                                text = "● 2027",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color(0xFF6EE7B7),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = personalized?.let { "${it.greeting} • ${it.vibeTitle}" } ?: "2027 Studio • v4.2.0",
+                        text = personalized?.let { "${it.greeting} • ${it.vibeTitle}" } ?: "2027 Ultimate • v4.4.0",
                         style = MaterialTheme.typography.bodySmall,
-                        color = glass.accent,
+                        color = glass.accentBright,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

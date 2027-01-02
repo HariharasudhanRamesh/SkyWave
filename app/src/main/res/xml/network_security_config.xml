@@ -1,17 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Enforce HTTPS across all endpoints and reject cleartext traffic -->
+    <!-- Enforce strict HTTPS / TLS 1.2+ across all endpoints; reject cleartext traffic everywhere -->
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
 
-    <!-- Explicit domain policy for Supabase Cloud and GitHub Releases -->
+    <!-- Explicit HTTPS/SSL policy for Supabase, GitHub, AudD, LRCLIB & Streaming CDNs -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">supabase.co</domain>
         <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
         <domain includeSubdomains="true">lrclib.net</domain>
+        <domain includeSubdomains="true">api.audd.io</domain>
+        <domain includeSubdomains="true">jiosaavn.com</domain>
+        <domain includeSubdomains="true">saavncdn.com</domain>
+        <domain includeSubdomains="true">youtube.com</domain>
+        <domain includeSubdomains="true">googlevideo.com</domain>
+        <domain includeSubdomains="true">googleapis.com</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

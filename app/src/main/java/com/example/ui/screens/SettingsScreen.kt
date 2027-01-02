@@ -132,8 +132,8 @@ private data class SettingsSearchEntry(
 private val SETTINGS_SEARCH_INDEX = listOf(
     SettingsSearchEntry("Theme Mode (Midnight, OLED, Daylight)", "Appearance", SettingsCategory.APPEARANCE),
     SettingsSearchEntry("Signature Sky Blue Accent", "Appearance", SettingsCategory.APPEARANCE),
-    SettingsSearchEntry("Offline Ambient & Focus Soundscapes (14)", "Ambient & Focus Studio", SettingsCategory.AMBIENT_STUDIO),
-    SettingsSearchEntry("12 HD Offline Video Wallpapers (MP4)", "Appearance", SettingsCategory.APPEARANCE),
+    SettingsSearchEntry("Offline Ambient & Focus Soundscapes (20)", "Ambient & Focus Studio", SettingsCategory.AMBIENT_STUDIO),
+    SettingsSearchEntry("20 HD Offline Video Wallpapers (MP4)", "Appearance", SettingsCategory.APPEARANCE),
     SettingsSearchEntry("Pin Home Screen Shortcuts & Widget", "Shortcuts & Palette", SettingsCategory.SHORTCUTS),
     SettingsSearchEntry("10 Android Home Screen Widgets Gallery", "Widgets Studio (10)", SettingsCategory.WIDGETS_STUDIO),
     SettingsSearchEntry("Quick Command Palette", "Shortcuts & Palette", SettingsCategory.SHORTCUTS),

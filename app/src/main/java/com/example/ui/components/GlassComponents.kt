@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -650,6 +651,12 @@ fun FloatingMiniPlayer(
                     }
                 )
             }
+            .shadow(
+                elevation = if (playerState.isPlaying) 24.dp else 14.dp,
+                shape = capsuleShape,
+                ambientColor = glass.accent,
+                spotColor = if (playerState.isPlaying) Color(0xFF22D3EE) else glass.accentBright
+            )
             .clip(capsuleShape)
             .background(
                 if (glass.isDark) {

@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.3.0) — Ultimate 2027 Edition, Bulletproof Streaming, Full Cleanup &amp; R8 41.4 MB" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.4.0) — Neon Glow Studio, AudD AI, Right-Song Validator, Hard Swipe Stop &amp; 20 Soundscapes + 20 HD Videos" />
 
 <br/>
 
@@ -10,7 +10,7 @@
 
 # **SkyWave 🌊✨**
 ### **The Next-Gen Colourful Liquid Glass Music & Video Player for Android**
-*10 Android Home Screen Widgets · Per-User Personalization · 14 Offline Soundscapes · 12 HD Video Loops · Command Palette · +9 dB EQ*
+*10 Android Home Screen Widgets · 20 Offline Soundscapes · 20 HD Video Loops · AudD AI · TrackMatchValidator · Neon Glow 2027*
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.3.0 • 41.4 MB R8 Ultimate)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.3.0/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.4.0 • 68.3 MB Neon Glow 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.4.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -34,41 +34,41 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🎨 **v4.3.0 Android Ultimate 2027 Showcase**
+## 🎨 **v4.4.0 Neon Glow Studio Showcase**
 
-<img src="./assets/skywave-v43-hero.jpg" width="100%" alt="SkyWave v4.3.0 — Android Ultimate 2027 Edition (41.4 MB R8 APK)" />
+<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.4.0 — Neon Glow Studio Edition (68.3 MB APK, 20 Soundscapes & 20 HD Video Loops)" />
 
 <br/>
 
-| 🎵 Bulletproof Streaming & Full Cleanup | 🎚️ Pro EQ, Downloads & AES-256 Security |
+| ✨ 2027 Glowing Liquid Glass UI | ⚡ Right Song, Fast Start & Hard Stop |
 | :---: | :---: |
-| <img src="./assets/skywave-v43-streaming.jpg" width="440" alt="SkyWave v4.3.0 — Multi-Codec Fallback, 15s Watchdog & Full Task Cleanup" /> | <img src="./assets/skywave-v43-pro.jpg" width="440" alt="SkyWave v4.3.0 — Hardware EQ, Balance, Treble, Pause/Resume & R8 41.4 MB" /> |
-| 🧩 **10 Real Home Screen Widgets** | 🎧 **14 Offline Ambient Soundscapes** |
-| <img src="./assets/skywave-v42-widgets.jpg" width="440" alt="SkyWave — 10 Android Home Screen Widgets" /> | <img src="./assets/skywave-v42-ambient.jpg" width="440" alt="SkyWave — Ambient & Focus Studio" /> |
-| 🎬 **12 Bundled HD Video Wallpapers** | 🎯 **Per-User Personalization & Live Stats** |
-| <img src="./assets/skywave-v42-wallpapers.jpg" width="440" alt="SkyWave — 12 HD Looping Video Wallpapers" /> | <img src="./assets/skywave-v42-personal.jpg" width="440" alt="SkyWave — Personalized Feed & Stats" /> |
+| <img src="./assets/skywave-v44-glow.jpg" width="440" alt="SkyWave v4.4.0 — Neon Play Card, Glowing Mini Player & Compact Search" /> | <img src="./assets/skywave-v44-engine.jpg" width="440" alt="SkyWave v4.4.0 — TrackMatchValidator, 750ms Start, AudD AI & Hard Swipe Stop" /> |
+| 🎚️ **Pro EQ, Downloads & AES-256 Security** | 🧩 **10 Real Home Screen Widgets** |
+| <img src="./assets/skywave-v43-pro.jpg" width="440" alt="SkyWave — Hardware EQ, Balance, Treble & Pause/Resume" /> | <img src="./assets/skywave-v42-widgets.jpg" width="440" alt="SkyWave — 10 Android Home Screen Widgets" /> |
+| 🎧 **20 Offline Ambient Soundscapes** | 🎬 **20 Bundled HD Video Wallpapers** |
+| <img src="./assets/skywave-v42-ambient.jpg" width="440" alt="SkyWave — 20 Offline Ambient Soundscapes" /> | <img src="./assets/skywave-v42-wallpapers.jpg" width="440" alt="SkyWave — 20 HD Looping Video Wallpapers" /> |
 
 <br/>
 
-### **🎬 Watch the Official v4.3.0 AI-Narrated Demo Video (61s HD)**
-[![Watch SkyWave v4.3.0 AI Demo Video](./assets/skywave-v43-hero.jpg)](https://skywave-app.vercel.app/#demo-video)
+### **🎬 Watch the Official v4.4.0 AI-Narrated Demo Video**
+[![Watch SkyWave v4.4.0 AI Demo Video](./assets/skywave-v44-hero.jpg)](https://skywave-app.vercel.app/#demo-video)
 
-[**▶ Play on Website (61s HD + AI Voice-Over)**](https://skywave-app.vercel.app/#demo-video) &nbsp;•&nbsp; [**⬇ Direct MP4 Download (GitHub Pages)**](https://hariharasudhanramesh.github.io/SkyWave/videos/skywave-demo.mp4) &nbsp;•&nbsp; [**📦 MP4 on Release v4.3.0**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.3.0/SkyWave-v4.3.0-Demo.mp4)
+[**▶ Play on Website (HD + AI Voice-Over)**](https://skywave-app.vercel.app/#demo-video) &nbsp;•&nbsp; [**⬇ Direct MP4 Download (GitHub Pages)**](https://hariharasudhanramesh.github.io/SkyWave/videos/skywave-demo.mp4) &nbsp;•&nbsp; [**📦 MP4 on Release v4.4.0**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.4.0/SkyWave-v4.4.0-Demo.mp4)
 
 </div>
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.3.0` — Android Ultimate 2027 Edition!**
+## 🚀 **What's New in SkyWave `v4.4.0` — Neon Glow Studio Edition!**
 
 | Fix / Upgrade | Details |
 |---|---|
-| **🎵 Bulletproof Streaming & Multi-Codec Fallback** | Ordered automatic fallback (**OPUS/WebM → AAC/M4A High → AAC/M4A Medium → Progressive**), **15s endless-buffering watchdog**, automatic fresh URL re-fetch on HTTP `403`/`404`/`410`/`416`/timeout/decoder errors, transient `502`/`503`/`504` OkHttp retry, instant error clearing on recovery, and **100% local media bypass** (`content://`, `file://`, `/storage/`, `local_*`). |
-| **🛑 Complete Background Cleanup on Swipe-Away** | `android:stopWithTask="true"` + full `onTaskRemoved()` teardown stops & clears **ExoPlayer**, releases **wake locks**, stops **Ambient Studio + sleep timer**, abandons **AudioFocus**, releases **`MediaSession` / `MediaController`**, cancels **all notifications (`cancelAll()`)**, cancels active coroutines, and calls `stopSelf()`. Pressing **Home** or **locking the screen** keeps normal playback running! |
-| **🎚️ Hardware Pro EQ, Balance & Treble** | Real device capability detection (`AudioEffectsCapabilities`), zero-allocation PCM **Stereo L/R Balance** (`StereoBalanceAudioProcessor`), **Treble Shelf (`-6..+6 dB`)**, **5 / 10 / 15-Band switcher**, and **Save/Load/Delete Custom EQ Presets**. |
-| **⬇️ Downloads Queue, Pause/Resume & Storage** | True HTTP `Range` **Pause / Resume** (safe `200 OK` restart), bounded **queue (`maxConcurrent = 2`)**, **Retry Failed**, and `DownloadStorageInfo` orphan `.part` cleanup. |
-| **🔒 AES-256-GCM Security & Supabase RLS Fix** | Android Keystore **AES-256-GCM** encrypted Supabase tokens (`SecureTokenStorage`), fixed **`playlist_activity` RLS tautology leak**, `24` optimized `(select auth.uid())` policies, `25` new FK indexes & Android Auto descriptor (`automotive_app_desc.xml`). |
-| **⚡ R8 Shrunk to `41.4 MiB` (−24.8%)** | Enabled **R8 + `shrinkResources`** and **WebP theme compression (−73.9%)** — slashing `classes*.dex` from `59.01 MB` → **`10.38 MB` (−82.4%)** with zero feature loss! |
+| **🎯 Zero Wrong-Song Bug (`TrackMatchValidator`)** | Scores **every** JioSaavn / Official Video fallback candidate by normalized title, artist, and duration before accepting it — permanently eliminating mismatches where Song A's title plays Song B! |
+| **🎤 AudD 5s Audio Fingerprint AI** | Identify playing songs right inside Search using real **`AudDClient`** (`https://api.audd.io/`), loaded securely from gitignored `.env` (`AUDD_API_TOKEN`) — zero secrets committed to GitHub! |
+| **🛑 Permanent Hard Stop on Swipe-Away** | Removed the "Stop Playback on Task Clear" toggle completely, switched `SkyWavePlaybackService` to **`START_NOT_STICKY`**, added **`releasePlayerForTaskRemoval()`**, `AmbientSoundscapeEngine.stopAll()`, `abandonAudioFocusSafely()`, `nm.cancelAll()`, `mediaSession.release()`, and clean PID exit on `onTaskRemoved()` (Home button & Lock Screen playback remain uninterrupted!). |
+| **⚡ 750ms Fast-Start & Zero-Lag Engine** | Added a **10-connection OkHttp keep-alive pool**, shorter `8s/15s` probe timeouts, **`750ms` playback start buffer**, and **`8s` buffering watchdog** so dead/slow streams rotate immediately! |
+| **✨ 2027 Neon Glow UI + Compact Micro-Icons** | Upgraded **Now Playing** (glowing cyan-mint-violet art & dock rim), **Mini Player** (ambient luminous shadow), **Feed Header** (glowing logo halo + `● 2027` pill), **Library** (compact glowing icon buttons), and **Search** (sleek `14–16dp` compact recent search rows). |
+| **🎧 20 Offline Soundscapes + 20 HD Video Loops** | Expanded from `14 → 20` stereo 48 kHz 192 kbps AAC soundscapes and `12 → 20` silky 24 fps H.264 Neon Liquid Glass video loops (bringing the full R8-optimized APK cleanly to **`65.2 MiB` / `68.3 MB`** with zero fake padding!). |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 

@@ -115,9 +115,10 @@ object SkyWaveMediaEngine {
         synchronized(this) {
             cachedHttpClient?.let { return it }
             return OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(25, TimeUnit.SECONDS)
-                .writeTimeout(15, TimeUnit.SECONDS)
+                .connectionPool(okhttp3.ConnectionPool(10, 5, TimeUnit.MINUTES))
+                .connectTimeout(8, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .writeTimeout(12, TimeUnit.SECONDS)
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .retryOnConnectionFailure(true)
@@ -229,8 +230,8 @@ object SkyWaveMediaEngine {
             .setBufferDurationsMs(
                 bufferPreset.minBufferMs,
                 bufferPreset.maxBufferMs,
-                bufferPreset.playBufferMs,
-                (bufferPreset.playBufferMs * 2).coerceAtMost(5_000)
+                750, // Fast instant start!
+                1_500 // Snappy rebuffer recovery!
             )
             .build()
 
@@ -279,6 +280,20 @@ object SkyWaveMediaEngine {
     fun stopServiceAndDismiss(context: Context) {
         OriginIslandManager.dismiss(context.applicationContext)
         activeService?.stopForegroundAndSelf()
+    }
+
+    fun releasePlayerForTaskRemoval() {
+        runCatching {
+            sharedPlayer?.let { p ->
+                p.setWakeMode(C.WAKE_MODE_NONE)
+                p.playWhenReady = false
+                p.pause()
+                p.stop()
+                p.clearMediaItems()
+                p.release()
+            }
+        }
+        sharedPlayer = null
     }
 
     fun releaseAll() {
@@ -546,11 +561,13 @@ class SkyWavePlaybackService : MediaSessionService() {
                 // Ignore OEM/background FGS restriction; Media3 promotes once audio plays.
             }
         }
-        return try {
+        // Return START_NOT_STICKY so Android / Vivo / Xiaomi / Samsung NEVER auto-restarts playback after swipe-away!
+        try {
             super.onStartCommand(intent, flags, startId)
         } catch (_: Throwable) {
-            START_NOT_STICKY
+            // Keep START_NOT_STICKY even if Media3 start fails
         }
+        return START_NOT_STICKY
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
@@ -558,24 +575,10 @@ class SkyWavePlaybackService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // FULL CLEANUP when the user swipes SkyWave away from Recent Apps / Taskbar.
-        // Note: pressing Home or locking the screen does NOT invoke onTaskRemoved,
-        // so normal background audio/video playback continues uninterrupted.
+        // PERMANENT FULL TEARDOWN when swiped from Recent Apps / Taskbar.
+        // Home button & Lock Screen do NOT trigger onTaskRemoved(), so normal background playback stays intact!
         if (isStoppingForTaskRemoval) return
         isStoppingForTaskRemoval = true
-        runCatching {
-            val player = mediaSession?.player
-            (player as? androidx.media3.exoplayer.ExoPlayer)?.setWakeMode(C.WAKE_MODE_NONE)
-            player?.playWhenReady = false
-            player?.pause()
-            player?.stop()
-            player?.clearMediaItems()
-        }
-        runCatching { com.example.playback.AmbientSoundscapeEngine.stopAll() }
-        runCatching { SkyWaveMediaEngine.onStopCloseRequested?.invoke() }
-        runCatching { abandonAudioFocusSafely() }
-        runCatching { OriginIslandManager.dismiss(this) }
-        runCatching { com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(this) }
         runCatching {
             mediaSession?.run {
                 player.removeListener(servicePlayerListener)
@@ -583,6 +586,12 @@ class SkyWavePlaybackService : MediaSessionService() {
                 mediaSession = null
             }
         }
+        runCatching { SkyWaveMediaEngine.releasePlayerForTaskRemoval() }
+        runCatching { com.example.playback.AmbientSoundscapeEngine.stopAll() }
+        runCatching { SkyWaveMediaEngine.onStopCloseRequested?.invoke() }
+        runCatching { abandonAudioFocusSafely() }
+        runCatching { OriginIslandManager.dismiss(this) }
+        runCatching { com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(this) }
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         runCatching {
             val nm = getSystemService(NotificationManager::class.java)
@@ -592,6 +601,10 @@ class SkyWavePlaybackService : MediaSessionService() {
         runCatching { SkyWaveMediaEngine.registerService(null) }
         runCatching { stopSelf() }
         super.onTaskRemoved(rootIntent)
+        // Guarantee zero lingering Running Services / audio threads on aggressive OEM ROMs (Vivo/MIUI/OneUI)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            runCatching { android.os.Process.killProcess(android.os.Process.myPid()) }
+        }, 200L)
     }
 
     private fun abandonAudioFocusSafely() {

@@ -593,7 +593,7 @@ class PlayerController(
         val track = _state.value.currentTrack ?: return
         if (StreamResolver.isLocalMediaUri(track.localPath, track.id)) return
         bufferingWatchdogJob = scope.launch {
-            delay(15_000L)
+            delay(8_000L)
             if (!isActive) return@launch
             val st = _state.value
             if (st.currentTrack?.id == track.id && st.isBuffering && _exoPlayer.playWhenReady && !_exoPlayer.isPlaying) {
@@ -602,7 +602,7 @@ class PlayerController(
                     trackTitle = track.title,
                     stage = "BUF_TIMEOUT",
                     source = st.activeStreamFormat?.sourceName ?: "ExoPlayer",
-                    detail = "Stalled >15s in BUFFERING — auto-rotating fallback",
+                    detail = "Stalled >8s in BUFFERING — auto-rotating fallback",
                     isSuccess = false
                 )
                 val fallbacks = StreamResolver.orderFallbackFormats(

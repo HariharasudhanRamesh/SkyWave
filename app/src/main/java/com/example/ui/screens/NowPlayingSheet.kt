@@ -499,18 +499,35 @@ fun NowPlayingSheet(
                                                     )
                                                 }
                                                 .shadow(
-                                                    elevation = if (prefs.playerVisualStyle == PlayerVisualStyle.STUDIO_FLAT) 8.dp else 30.dp,
+                                                    elevation = if (prefs.playerVisualStyle == PlayerVisualStyle.STUDIO_FLAT) 10.dp else if (playerState.isPlaying) 38.dp else 26.dp,
                                                     shape = artShape,
-                                                    ambientColor = glass.accent,
-                                                    spotColor = glass.accent
+                                                    ambientColor = glass.accentBright,
+                                                    spotColor = if (playerState.isPlaying) Color(0xFF22D3EE) else glass.accent
                                                 )
                                                 .then(
                                                     if (isVinyl) {
                                                         Modifier
                                                             .border(6.dp, Color(0xFF0A1424), CircleShape)
+                                                            .border(
+                                                                width = 2.dp,
+                                                                brush = Brush.linearGradient(
+                                                                    listOf(glass.accentBright, Color(0xFF34D399), Color(0xFFA78BFA))
+                                                                ),
+                                                                shape = CircleShape
+                                                            )
                                                             .rotate(if (playerState.isPlaying) vinylAngle else 0f)
                                                     } else {
-                                                        Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), artShape)
+                                                        Modifier.border(
+                                                            width = if (playerState.isPlaying) 1.8.dp else 1.dp,
+                                                            brush = Brush.linearGradient(
+                                                                listOf(
+                                                                    glass.accentBright.copy(alpha = 0.78f),
+                                                                    Color.White.copy(alpha = 0.28f),
+                                                                    Color(0xFFA78BFA).copy(alpha = 0.45f)
+                                                                )
+                                                            ),
+                                                            shape = artShape
+                                                        )
                                                     }
                                                 ),
                                             contentAlignment = Alignment.Center
@@ -1028,11 +1045,30 @@ fun NowPlayingSheet(
                 }
             }
 
-            // LastWave Frosted Pill Bottom Dock: Lyrics | Queue | EQ | Sleep | More
+            // 2027 Glowing Frosted Pill Bottom Dock: Lyrics | Queue | EQ | Sleep | More
             LiquidGlassCard(
                 shape = RoundedCornerShape(26.dp),
                 strong = true,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+                    .shadow(
+                        elevation = 18.dp,
+                        shape = RoundedCornerShape(26.dp),
+                        ambientColor = glass.accent,
+                        spotColor = glass.accentBright
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.horizontalGradient(
+                            listOf(
+                                glass.accentBright.copy(alpha = 0.55f),
+                                Color.White.copy(alpha = 0.22f),
+                                Color(0xFF34D399).copy(alpha = 0.42f)
+                            )
+                        ),
+                        shape = RoundedCornerShape(26.dp)
+                    )
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp),

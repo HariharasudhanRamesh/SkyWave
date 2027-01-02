@@ -16,14 +16,19 @@ android {
     applicationId = "com.aistudio.skywave.mkrxqz"
     minSdk = 24
     targetSdk = 37
-    versionCode = 430
-    versionName = "4.3.0"
+    versionCode = 440
+    versionName = "4.4.0"
 
     buildConfigField("String", "SUPABASE_URL", "\"https://ocksvrocgkmncsvfqgwg.supabase.co\"")
     buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_vach6tYYjThyAfbvChskgg_wCF43hzR\"")
     buildConfigField("String", "GITHUB_REPO_URL", "\"https://github.com/HariharasudhanRamesh/SkyWave\"")
     buildConfigField("String", "GITHUB_DOWNLOAD_URL", "\"https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk\"")
     buildConfigField("String", "WEBSITE_URL", "\"https://skywave-app.vercel.app\"")
+    val auddTokenEnv = System.getenv("AUDD_API_TOKEN")
+      ?: rootProject.file(".env").takeIf { it.exists() }?.readLines()
+        ?.firstOrNull { it.startsWith("AUDD_API_TOKEN=") }?.substringAfter("=")?.trim()
+      ?: ""
+    buildConfigField("String", "AUDD_API_TOKEN", "\"${auddTokenEnv.replace("\"", "")}\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

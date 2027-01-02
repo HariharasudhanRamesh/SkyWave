@@ -76,7 +76,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -497,17 +502,17 @@ fun SearchScreen(
                                         .padding(horizontal = 14.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Filled.Search, contentDescription = null, tint = glass.accent, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(12.dp))
+                                    Icon(Icons.Filled.Search, contentDescription = null, tint = glass.accent, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(10.dp))
                                     Text(
                                         text = s,
-                                        style = MaterialTheme.typography.bodyLarge,
+                                        style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.weight(1f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Icon(Icons.Filled.NorthWest, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Filled.NorthWest, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
                                 }
                                 if (idx < suggestions.lastIndex) {
                                     HorizontalDivider(
@@ -585,10 +590,16 @@ fun SearchScreen(
                                 }
                             }
                             LiquidGlassCard(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(22.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(
+                                        width = 0.65.dp,
+                                        color = glass.accentBright.copy(alpha = 0.24f),
+                                        shape = RoundedCornerShape(18.dp)
+                                    ),
+                                shape = RoundedCornerShape(18.dp)
                             ) {
-                                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                Column(modifier = Modifier.padding(vertical = 2.dp)) {
                                     recentSearches.take(10).forEachIndexed { idx, q ->
                                         Row(
                                             modifier = Modifier
@@ -597,27 +608,35 @@ fun SearchScreen(
                                                     keyboard?.hide()
                                                     onSearchSubmit(q)
                                                 }
-                                                .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                                                .padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(Icons.Filled.History, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(22.dp))
-                                            Spacer(Modifier.width(12.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(26.dp)
+                                                    .clip(CircleShape)
+                                                    .background(glass.accent.copy(alpha = 0.14f)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(Icons.Filled.History, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(14.dp))
+                                            }
+                                            Spacer(Modifier.width(10.dp))
                                             Text(
                                                 text = q,
-                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.weight(1f),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                            IconButton(onClick = { onRemoveRecentSearch(q) }, modifier = Modifier.size(38.dp)) {
-                                                Icon(Icons.Filled.Close, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                            IconButton(onClick = { onRemoveRecentSearch(q) }, modifier = Modifier.size(30.dp)) {
+                                                Icon(Icons.Filled.Close, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
                                             }
                                         }
                                         if (idx < recentSearches.take(10).lastIndex) {
                                             HorizontalDivider(
-                                                color = glass.glassBorder.copy(alpha = 0.25f),
-                                                modifier = Modifier.padding(horizontal = 14.dp)
+                                                color = glass.glassBorder.copy(alpha = 0.16f),
+                                                modifier = Modifier.padding(horizontal = 12.dp)
                                             )
                                         }
                                     }
@@ -883,6 +902,9 @@ fun SearchScreen(
     }
 
     if (showIdentifyDialog) {
+        val idScope = rememberCoroutineScope()
+        val audDClient = remember { com.example.data.remote.AudDClient() }
+        var isAudDScanning by remember { mutableStateOf(false) }
         val pulseTransition = rememberInfiniteTransition(label = "sonar_pulse")
         val ringScale by pulseTransition.animateFloat(
             initialValue = 0.85f,
@@ -949,6 +971,85 @@ fun SearchScreen(
                         label = opt.label,
                         selected = opt == selectedVoiceLang,
                         onClick = { selectedVoiceLang = opt }
+                    )
+                }
+            }
+            if (audDClient.isConfigured) {
+                Button(
+                    onClick = {
+                        if (isAudDScanning) return@Button
+                        val hasPerm = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.RECORD_AUDIO
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (!hasPerm) {
+                            recordAudioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            return@Button
+                        }
+                        runCatching { speechRecognizer?.stopListening(); speechRecognizer?.cancel() }
+                        isListeningIdentify = false
+                        isAudDScanning = true
+                        identifyStatus = "Recording 5s audio sample for AudD AI…"
+                        idScope.launch {
+                            val sample = java.io.File(context.cacheDir, "audd_sample.m4a")
+                            var recorder: android.media.MediaRecorder? = null
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    recorder = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                                        android.media.MediaRecorder(context)
+                                    } else {
+                                        @Suppress("DEPRECATION")
+                                        android.media.MediaRecorder()
+                                    }.apply {
+                                        setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+                                        setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+                                        setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+                                        setAudioSamplingRate(44100)
+                                        setAudioEncodingBitRate(96000)
+                                        setOutputFile(sample.absolutePath)
+                                        prepare()
+                                        start()
+                                    }
+                                }
+                                delay(5000L)
+                                withContext(Dispatchers.IO) {
+                                    runCatching { recorder?.stop() }
+                                    runCatching { recorder?.release() }
+                                    recorder = null
+                                }
+                                identifyStatus = "Matching audio fingerprint via AudD…"
+                                val res = audDClient.identifyAudioFile(sample)
+                                res.onSuccess { match ->
+                                    if (match != null) {
+                                        identifyTranscript = "${match.title} — ${match.artist}"
+                                        showIdentifyDialog = false
+                                        onSearchSubmit(match.searchQuery)
+                                    } else {
+                                        identifyStatus = "No exact fingerprint match. Try closer to speaker or use lyrics mic."
+                                    }
+                                }.onFailure { err ->
+                                    identifyStatus = "AudD lookup error: ${err.message?.take(48) ?: "try again"}"
+                                }
+                            } catch (e: Exception) {
+                                identifyStatus = "Mic capture failed: ${e.message?.take(44) ?: "error"}"
+                            } finally {
+                                runCatching { recorder?.release() }
+                                runCatching { sample.delete() }
+                                isAudDScanning = false
+                            }
+                        }
+                    },
+                    enabled = !isAudDScanning,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF10B981),
+                        contentColor = Color(0xFF021626)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        if (isAudDScanning) "Listening & Matching via AudD…" else "Identify via AudD Audio Fingerprint (5s)",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold)
                     )
                 }
             }

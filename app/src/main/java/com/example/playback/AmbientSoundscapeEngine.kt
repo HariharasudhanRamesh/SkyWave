@@ -60,7 +60,13 @@ object AmbientSoundscapeEngine {
         SoundscapeTrack("binaural_focus", "40 Hz Gamma Focus", "200/240 Hz binaural pad (headphones)", "soundscapes/binaural_focus.m4a", 0xFF2DD4BF, "Focus"),
         SoundscapeTrack("sleep_brown", "Velvet Brown Noise", "Ultra-smooth deep sleep blanket", "soundscapes/sleep_brown.m4a", 0xFF64748B, "Sleep"),
         SoundscapeTrack("mountain_stream", "Mountain Stream", "Crisp flowing alpine river waters", "soundscapes/mountain_stream.m4a", 0xFF38BDF8, "Nature"),
-        SoundscapeTrack("soft_chimes", "528 Hz Wind Chimes", "Gentle shimmering resonant chimes", "soundscapes/soft_chimes.m4a", 0xFFE879F9, "Meditation")
+        SoundscapeTrack("soft_chimes", "528 Hz Wind Chimes", "Gentle shimmering resonant chimes", "soundscapes/soft_chimes.m4a", 0xFFE879F9, "Meditation"),
+        SoundscapeTrack("bamboo_zen", "Bamboo Zen Garden", "Calm resonant wooden chimes & air", "soundscapes/bamboo_zen.m4a", 0xFF10B981, "Meditation"),
+        SoundscapeTrack("summer_meadow", "Summer Meadow", "Warm afternoon breeze & field glow", "soundscapes/summer_meadow.m4a", 0xFF84CC16, "Nature"),
+        SoundscapeTrack("celestial_choir", "Celestial Choir", "Ethereal harmonic ambient voices", "soundscapes/celestial_choir.m4a", 0xFFA78BFA, "Sleep"),
+        SoundscapeTrack("deep_sub_warm", "Deep Sub Warmth", "Low-frequency grounding sub bass", "soundscapes/deep_sub_warm.m4a", 0xFF6366F1, "Sleep"),
+        SoundscapeTrack("city_rain_drive", "City Rain Drive", "Late night highway hum & soft rain", "soundscapes/city_rain_drive.m4a", 0xFF06B6D4, "Travel"),
+        SoundscapeTrack("tibetan_drone", "Tibetan Temple Drone", "Deep 108 Hz resonant meditation drone", "soundscapes/tibetan_drone.m4a", 0xFFF59E0B, "Meditation")
     )
 
     val PRESETS: List<AmbientPreset> = listOf(
