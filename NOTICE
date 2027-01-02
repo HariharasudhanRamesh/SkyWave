@@ -1,0 +1,14 @@
+SkyWave (Android App & Official Website)
+Copyright 2026-2027 HariharasudhanRamesh
+Effective Date: January 2, 2027 (2027-01-02)
+
+This product includes software and web assets developed by HariharasudhanRamesh:
+- Android Application: SkyWave (package: com.aistudio.skywave.mkrxqz)
+- Official Website: https://skywave-app.vercel.app/
+- Mirror Website: https://hariharasudhanramesh.github.io/SkyWave/
+- Source Repository: https://github.com/HariharasudhanRamesh/SkyWave
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+Third-party libraries (AndroidX, Jetpack Compose, Media3 ExoPlayer, OkHttp, Coil,
+Room, NewPipeExtractor) remain copyright of their respective authors under their
+respective open-source licenses.

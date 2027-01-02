@@ -964,6 +964,7 @@ fun DiagnosticsSettingsSection(
                     Column {
                         Text("SkyWave v${com.example.BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleLarge)
                         Text("Sky Blue Liquid Glass Edition", style = MaterialTheme.typography.bodySmall, color = glass.accent)
+                        Text("© 2026–2027 HariharasudhanRamesh (2027-01-02)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("License: Apache-2.0 • Open Source", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
