@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SkyWave 2027 (v4.5.0) &mdash; Compact AI Studio, Last.fm Stats &amp; Auto Cloud Backup</title>
+  <title>SkyWave 2027 (v4.5.1) &mdash; Swipe-Away Stop Fix, Compact AI Studio &amp; Auto Cloud Backup</title>
   <meta name="description" content="Download SkyWave v4.5.0 APK for Android &mdash; sleek compact UI overhaul, on-device AI Mood Playlists &amp; Smart Search, Last.fm insights &amp; scrobbles, Spotify Quick Picks, Apple Music track summaries, plus automatic Supabase Cloud Backup." />
   <meta name="keywords" content="SkyWave 2027, SkyWave v4.2.1, SkyWave APK, Android swipe stop MediaSessionService, Ambient Soundscapes Android, Offline Video Wallpapers, Pure Liquid Glass 2027, Android music player, YouTube Music Android" />
   <meta name="author" content="HariharasudhanRamesh" />
@@ -14,11 +14,11 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="SkyWave" />
   <meta property="og:url" content="https://skywave-app.vercel.app/" />
-  <meta property="og:title" content="SkyWave 2027 Compact AI Studio (v4.5.0) &mdash; Sleek UI &amp; Smart AI" />
+  <meta property="og:title" content="SkyWave 2027 Compact AI Studio (v4.5.1) &mdash; Sleek UI &amp; Smart AI" />
   <meta property="og:description" content="Compact UI overhaul, on-device AI Mood Playlists &amp; Smart Search, Last.fm insights &amp; scrobbles, Spotify Quick Picks &amp; automatic Supabase Cloud Backup." />
   <meta property="og:image" content="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v44-hero.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="SkyWave 2027 Compact AI Studio (v4.5.0) &mdash; Sleek UI &amp; Smart AI" />
+  <meta name="twitter:title" content="SkyWave 2027 Compact AI Studio (v4.5.1) &mdash; Sleek UI &amp; Smart AI" />
   <meta name="twitter:description" content="Compact UI overhaul, on-device AI Mood Playlists, Last.fm insights &amp; automatic Supabase Cloud Backup." />
   <meta name="twitter:image" content="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v44-hero.jpg" />
   <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-logo.png" />
@@ -32,7 +32,7 @@
     "image": "https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v44-hero.jpg",
     "operatingSystem": "Android 10-16 (API 24+)",
     "applicationCategory": "MultimediaApplication",
-    "softwareVersion": "4.5.0",
+    "softwareVersion": "4.5.1",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "downloadUrl": "https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk",
@@ -829,7 +829,7 @@
     <!-- Hero Section -->
     <header class="hero">
       <div>
-        <div class="pill glass"><span class="dot"></span><span id="liveBadge">SkyWave v4.5.0 &bull; Compact AI Studio &amp; Last.fm Insights</span></div>
+        <div class="pill glass"><span class="dot"></span><span id="liveBadge">SkyWave v4.5.1 &bull; Swipe-Away Stop Fix &amp; Compact AI Studio</span></div>
         <h1>Music &amp; Video,<br />Liquid Glass Pure.</h1>
         <p class="hero-sub">Sleek compact Android Music &amp; Video player inspired by Apple Music, Spotify &amp; Last.fm &mdash; featuring on-device AI Mood Playlists &amp; Smart Search, Quick Picks grid, Genre Breakdown &amp; Scrobbles, lazy high-speed scrolling, and automatic Supabase Cloud Backup.</p>
         <div class="cta-row">
@@ -838,7 +838,7 @@
           <button class="btn btn-glass" type="button" id="openQrBtn">Scan QR</button>
         </div>
         <div class="meta-pills">
-          <span class="meta-pill" id="metaVersion">v4.5.0</span>
+          <span class="meta-pill" id="metaVersion">v4.5.1</span>
           <span class="meta-pill" id="metaSize">68.3 MB APK</span>
           <span class="meta-pill">Android 10&ndash;16 Compatible</span>
           <span class="meta-pill">Free &amp; Open Source</span>
@@ -850,7 +850,7 @@
           <div class="phone-screen">
             <img class="media-cc" src="https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v44-hero.jpg" alt="SkyWave v4.5.0 Compact AI Studio Edition Preview" />
             <div class="phone-caption">
-              <span><strong>SkyWave 2027</strong> &bull; v4.5.0 (Compact AI Studio)</span>
+              <span><strong>SkyWave 2027</strong> &bull; v4.5.1 (Compact AI Studio)</span>
               <span style="color:#7dd3fc;">&#x25CF; Live</span>
             </div>
           </div>
@@ -882,7 +882,7 @@
             <option value="2">2x</option>
           </select>
           <button class="v-btn" type="button" id="vLightboxBtn">Fullscreen</button>
-          <a class="v-btn" href="./videos/skywave-demo.mp4" download="SkyWave-v4.5.0-Demo.mp4" style="text-decoration:none;">Download MP4</a>
+          <a class="v-btn" href="./videos/skywave-demo.mp4" download="SkyWave-v4.5.1-Demo.mp4" style="text-decoration:none;">Download MP4</a>
         </div>
         <div class="chapters">
           <button class="chip" type="button" data-seek="0">1. Neon Glow 2027</button>
@@ -991,8 +991,8 @@
     <section id="releases" class="reveal">
       <div class="release-box glass">
         <div style="flex:1;min-width:260px;">
-          <h3 id="releaseTitle" style="font-size:1.55rem;color:#fff;margin-bottom:6px;">SkyWave v4.5.0 &mdash; Compact AI Studio Edition</h3>
-          <p id="releaseSummary" style="color:#cfe8ff;max-width:600px;">Complete compact UI overhaul inspired by Apple Music, Spotify &amp; Last.fm: scaled-down typography, icons, search bar &amp; dock; on-device AI Mood Playlists &amp; Smart Search; Genre Breakdown &amp; Recent Scrobbles timeline; Quick Picks 2-column grid; lazy keyed Search recycling; plus automatic Supabase Cloud Backup &amp; 20+20 Studio.</p>
+          <h3 id="releaseTitle" style="font-size:1.55rem;color:#fff;margin-bottom:6px;">SkyWave v4.5.1 &mdash; Definitive Swipe-Away Stop Fix</h3>
+          <p id="releaseSummary" style="color:#cfe8ff;max-width:600px;">Fixed swipe-away playback &amp; notification cleanup on Vivo OriginOS / Android 12-16: clean ordered teardown in onTaskRemoved() and onDestroy() (with stopWithTask=true), zero notification re-posts, and notification Close button keeps the in-app player reusable. Includes all v4.5.0 Compact AI Studio &amp; Cloud Backup features.</p>
           <div class="stats-row">
             <span class="stat-pill" id="statStars">&#x2605; GitHub Repo</span>
             <span class="stat-pill" id="statDate">Latest Release</span>
@@ -1098,10 +1098,10 @@
     const APK_LATEST = 'https://github.com/HariharasudhanRamesh/SkyWave/releases/latest/download/SkyWave.apk';
     const REPO_API = 'https://api.github.com/repos/HariharasudhanRamesh/SkyWave';
     let liveRelease = {
-      tag: 'v4.5.0',
+      tag: 'v4.5.1',
       sizeMb: '68.4 MB',
       url: APK_LATEST,
-      notes: 'SKYWAVE v4.5.0 (COMPACT AI STUDIO EDITION):\n- Complete Compact UI Overhaul: Scaled-down typography, icons, search bar (48dp), chips, dock (20dp), mini player (40dp art) & shelf cards (132dp) for a sleek Apple Music / Spotify density\n- On-Device AI Engine (zero API keys): 1-tap AI Mood Playlist Generator (8 vibes inside Library), Smart Search mood/vibe/lyrics detection pill, intelligent Next-Up ranking & Apple Music-style Track Summary badges\n- Last.fm Stats & Scrobbles: AI Listening Insights (Loyalty %, Discovery Score, Peak Day), inferred Genre Breakdown bars & live Recent Scrobbles timeline with relative timestamps\n- Speed & Bug Fixes: Spotify-style 2-column Quick Picks grid on Home, fixed hardcoded version label bug, keyed lazy Search recycling & memoized chips\n- Includes all v4.4.1 features: Automatic Supabase Cloud Backup & Cross-Device Restore, TrackMatchValidator, AudD 5s AI, hard swipe-away stop, 20 soundscapes & 20 HD video loops'
+      notes: 'SKYWAVE v4.5.1 (SWIPE-AWAY SERVICE STOP FIX):\n- Definitive Swipe-Away Stop: Reordered SkyWavePlaybackService teardown across BOTH onTaskRemoved() and onDestroy() (android:stopWithTask=true) so Vivo OriginOS & Android 12-16 stop audio, clear media items, release MediaSession, remove notification & exit Running Services immediately\n- Zero Notification Re-Post: Blocked onUpdateNotification() during teardown & detached listeners first\n- Home & Lock Screen Preserved: Pressing Home or locking the screen keeps background playback & lock screen controls intact\n- Notification Close (X) Fix: Dismisses notification cleanly without breaking the live in-app player\n- Includes all v4.5.0 Compact AI Studio, Last.fm Insights & Automatic Supabase Cloud Backup features'
     };
 
     const GALLERY_ITEMS = [
@@ -1463,4 +1463,4 @@
   </script>
 </body>
 </html>
-<!-- SkyWave v4.5.0 Compact AI Studio 2027 production deploy -->
+<!-- SkyWave v4.5.1 Swipe-Away Stop Fix 2027 production deploy -->

@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-**Only the latest signed release** (`v4.5.0` Compact AI Studio Edition, `versionCode 450`, R8-optimized APK with Compact UI Overhaul, On-Device AI Engine, Last.fm Insights, Automatic Supabase Cloud Backup & Cross-Device Restore, 20 Soundscapes + 20 HD Video Loops built with permanent keystore `my-upload-key.jks`, SHA-256: `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`) is supported and available for download. All older versions have been retired and removed from GitHub Releases and Supabase.
+**Only the latest signed release** (`v4.5.1` Compact AI Studio Edition, `versionCode 451`, R8-optimized APK with Definitive Swipe-Away Service Stop Fix, Compact UI Overhaul, On-Device AI Engine, Last.fm Insights, Automatic Supabase Cloud Backup & Cross-Device Restore built with permanent keystore `my-upload-key.jks`, SHA-256: `ba1b6f3554f7599e5acebf1d72f3449a9b77b426df792d6de6b94cab4a812b7e`) is supported and available for download. All older versions have been retired and removed from GitHub Releases and Supabase.
 
 | Version | Supported | Download | Notes |
 | ------- | --------- | -------- | ----- |
-| `4.5.0` (2027 Latest) | :white_check_mark: | [SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.0/SkyWave.apk) | Only supported & downloadable version |
-| `< 4.5.0` (All older versions) | :x: | Removed | Unsupported • No longer downloadable • Upgrade to `4.5.0` |
+| `4.5.1` (2027 Latest) | :white_check_mark: | [SkyWave.apk](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.1/SkyWave.apk) | Only supported & downloadable version |
+| `< 4.5.1` (All older versions) | :x: | Removed | Unsupported • No longer downloadable • Upgrade to `4.5.1` |
 
 ## Security Architecture & Hardening
 

@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.0) — Compact Redesign, On-Device AI Engine, Apple Music + Spotify + Last.fm Polish &amp; Auto Cloud Backup" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.1) — Swipe-Away Service Fix, Compact AI Studio, Last.fm Insights &amp; Auto Cloud Backup" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.5.0 • 68.4 MB AI Compact 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.0/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.5.1 • 68.4 MB Swipe-Stop Fix)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.1/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -34,9 +34,9 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🎨 **v4.5.0 Compact AI Studio Showcase**
+## 🎨 **v4.5.1 Compact AI Studio Showcase**
 
-<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.5.0 — Compact UI Redesign & On-Device AI Engine" />
+<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.5.1 — Swipe-Away Stop Fix & Compact AI Studio" />
 
 <br/>
 
@@ -59,15 +59,13 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.5.0` — Compact Redesign & On-Device AI Studio!**
+## 🚀 **What's New in SkyWave `v4.5.1` — Definitive Swipe-Away Stop Fix!**
 
-| Upgrade | Details |
+| Fix / Upgrade | Details |
 |---|---|
-| **🎛️ Compact UI & Typography Overhaul** | Scaled down icons, search bar (`48dp`), chips, bottom nav (`20dp`), mini player (`40dp` art), cards (`132dp`), and full type scale across **Home, Search, Stats, Library & Now Playing** for a sleek, minimalist Apple Music / Spotify density! |
-| **✨ On-Device AI Engine (`SkyWaveAiEngine`)** | **Zero-API-key, offline-instant AI** powering: **1-tap Smart Mood Playlist Generator** (8 vibes inside Library), **AI Smart Search** (detects mood/vibe/lyrics hints with 1-tap query expansion), **Intelligent Next-Up Ranking**, and **Apple-Music-style Track Summary Badges**! |
-| **📊 Last.fm Stats & Recent Scrobbles** | Added **AI Listening Insights** (Artist Loyalty %, Discovery Score, Peak Day), **Inferred Genre Breakdown Bars**, and a live **Recent Scrobbles Timeline** with relative timestamps (`Just now`, `4m ago`, `2h ago`, `Yesterday`). |
-| **⚡ Spotify Quick Picks & Lazy Search Speed** | Added **2-column Quick Picks Grid** on Home Feed, fixed hardcoded version label bug, and refactored Search `recentSearches` & `results` to **keyed lazy `items(...)`** with memoized chips for zero-jank scrolling! |
-| **☁️ All `v4.4.1` Cloud & Audio Upgrades Included** | Automatic Supabase Cloud Backup & Cross-Device Restore (profile photo, playlists, likes, history, EQ), Auto JWT refresh, `TrackMatchValidator`, AudD 5s AI, hard swipe-away stop, 20 stereo soundscapes, 20 HD video loops & strict SSL. |
+| **🛑 Definitive Swipe-Away Playback & Service Stop** | Fixed the root cause where swiping SkyWave away from Recent Apps / Taskbar could leave audio playing or the notification stuck in Running Services on Vivo OriginOS / Android 12–16! Reordered teardown cleanly inside **`SkyWavePlaybackService`** (`onTaskRemoved()` **and** `onDestroy()` via `android:stopWithTask="true"`): detaches listeners first, blocks `onUpdateNotification()` re-posting, cancels `PlayerController` jobs & releases audio effects while ExoPlayer is valid, calls `pause()`, `stop()`, `clearMediaItems()`, `release()`, stops Ambient Soundscapes, abandons audio focus, releases `MediaSession`, calls `stopForeground(STOP_FOREGROUND_REMOVE)` + `cancelAll()`, `stopSelf()`, and exits PID cleanly. **Home button & Lock Screen playback remain 100% intact!** |
+| **🎛️ Notification Close (`X`) Safety Fix** | Tapping `X` on the notification stops audio and dismisses the notification cleanly **without** releasing the live in-app `ExoPlayer`, so picking another song later inside the open app plays immediately! |
+| **✨ All `v4.5.0` Compact AI Studio Features Included** | Compact Apple Music / Spotify density, `SkyWaveAiEngine` (8 AI Mood Playlists, AI Smart Search pill, Next-Up ranking, Track Summary badges), Last.fm Insights & Genre Breakdown, Recent Scrobbles timeline, Spotify Quick Picks grid, lazy keyed Search, and Automatic Supabase Cloud Backup! |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 

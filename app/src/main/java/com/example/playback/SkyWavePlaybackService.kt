@@ -296,6 +296,12 @@ object SkyWaveMediaEngine {
         sharedPlayer = null
     }
 
+    /**
+     * Checks whether the foreground task has been removed and triggers full stop + notification removal.
+     * Ensures zero zombie audio when Vivo OriginOS / MIUI / OneUI fires onDestroy() directly for stopWithTask="true".
+     */
+    fun getSharedPlayerOrNull(): ExoPlayer? = sharedPlayer
+
     fun releaseAll() {
         runCatching { sharedPlayer?.release() }
         sharedPlayer = null
@@ -345,7 +351,6 @@ class SkyWavePlaybackService : MediaSessionService() {
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
                 ACTION_STOP_CLOSE -> {
-                    SkyWaveMediaEngine.onStopCloseRequested?.invoke()
                     stopForegroundAndSelf()
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
@@ -516,6 +521,7 @@ class SkyWavePlaybackService : MediaSessionService() {
     }
 
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        if (isStoppingForTaskRemoval) return
         try {
             super.onUpdateNotification(session, startInForegroundRequired)
         } catch (t: Throwable) {
@@ -577,34 +583,65 @@ class SkyWavePlaybackService : MediaSessionService() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         // PERMANENT FULL TEARDOWN when swiped from Recent Apps / Taskbar.
         // Home button & Lock Screen do NOT trigger onTaskRemoved(), so normal background playback stays intact!
+        performFullTeardown(releasePlayer = true, killProcess = true)
+    }
+
+    private fun performFullTeardown(releasePlayer: Boolean, killProcess: Boolean) {
         if (isStoppingForTaskRemoval) return
         isStoppingForTaskRemoval = true
+
+        // 1. Detach listener FIRST so no callback re-posts notifications or Origin Island capsules during teardown
+        runCatching { mediaSession?.player?.removeListener(servicePlayerListener) }
+        runCatching { SkyWaveMediaEngine.getSharedPlayerOrNull()?.removeListener(servicePlayerListener) }
+
+        // 2. Stop & clear PlayerController state/jobs/audioEffects FIRST while ExoPlayer instance is still valid
+        runCatching { SkyWaveMediaEngine.onStopCloseRequested?.invoke() }
+
+        // 3. Explicitly pause, stop, clear media items (and release ExoPlayer on task removal / destroy)
         runCatching {
-            mediaSession?.run {
-                player.removeListener(servicePlayerListener)
-                release()
-                mediaSession = null
+            mediaSession?.player?.let { p ->
+                (p as? ExoPlayer)?.setWakeMode(C.WAKE_MODE_NONE)
+                p.playWhenReady = false
+                p.pause()
+                p.stop()
+                p.clearMediaItems()
             }
         }
-        runCatching { SkyWaveMediaEngine.releasePlayerForTaskRemoval() }
+        if (releasePlayer) {
+            runCatching { SkyWaveMediaEngine.releasePlayerForTaskRemoval() }
+        }
+
+        // 4. Stop ambient soundscapes, abandon audio focus & clear Origin Island / widgets
         runCatching { com.example.playback.AmbientSoundscapeEngine.stopAll() }
-        runCatching { SkyWaveMediaEngine.onStopCloseRequested?.invoke() }
         runCatching { abandonAudioFocusSafely() }
         runCatching { OriginIslandManager.dismiss(this) }
         runCatching { com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(this) }
+
+        // 5. Release MediaSession so system media controls & lock screen card disappear immediately
+        runCatching {
+            mediaSession?.release()
+            mediaSession = null
+        }
+
+        // 6. Remove foreground notification & cancel all app notifications
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         runCatching {
             val nm = getSystemService(NotificationManager::class.java)
             nm?.cancel(NOTIFICATION_ID)
             nm?.cancelAll()
         }
+
+        // 7. Unregister service and stopSelf() cleanly
         runCatching { SkyWaveMediaEngine.registerService(null) }
         runCatching { stopSelf() }
-        super.onTaskRemoved(rootIntent)
-        // Guarantee zero lingering Running Services / audio threads on aggressive OEM ROMs (Vivo/MIUI/OneUI)
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            runCatching { android.os.Process.killProcess(android.os.Process.myPid()) }
-        }, 200L)
+
+        // 8. On aggressive OEM ROMs (Vivo OriginOS / ColorOS / MIUI), terminate PID cleanly on swipe-away
+        // so zero lingering "Running Services" entry or audio thread survives.
+        if (killProcess) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                runCatching { android.os.Process.killProcess(android.os.Process.myPid()) }
+            }, 180L)
+        }
     }
 
     private fun abandonAudioFocusSafely() {
@@ -620,32 +657,31 @@ class SkyWavePlaybackService : MediaSessionService() {
     }
 
     fun stopForegroundAndSelf() {
+        // Notification close button: pause/stop/clear & dismiss notification without releasing the live
+        // in-app ExoPlayer so the user can pick another song later without restarting the app.
+        runCatching { SkyWaveMediaEngine.onStopCloseRequested?.invoke() }
         runCatching {
-            val player = mediaSession?.player
-            (player as? androidx.media3.exoplayer.ExoPlayer)?.setWakeMode(C.WAKE_MODE_NONE)
-            player?.playWhenReady = false
-            player?.pause()
-            player?.stop()
-            player?.clearMediaItems()
-            com.example.playback.AmbientSoundscapeEngine.stopAll()
-            abandonAudioFocusSafely()
-            OriginIslandManager.dismiss(this)
-            com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(this)
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
-            stopSelf()
+            mediaSession?.player?.let { p ->
+                (p as? ExoPlayer)?.setWakeMode(C.WAKE_MODE_NONE)
+                p.playWhenReady = false
+                p.pause()
+                p.stop()
+                p.clearMediaItems()
+            }
         }
+        runCatching { com.example.playback.AmbientSoundscapeEngine.stopAll() }
+        runCatching { abandonAudioFocusSafely() }
+        runCatching { OriginIslandManager.dismiss(this) }
+        runCatching { com.example.widget.SkyWaveWidgetsHelper.updateEveryWidget(this) }
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        runCatching { getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
+        runCatching { stopSelf() }
     }
 
     override fun onDestroy() {
-        OriginIslandManager.dismiss(this)
-        SkyWaveMediaEngine.registerService(null)
-        mediaSession?.run {
-            player.removeListener(servicePlayerListener)
-            // Keep shared player alive only if ViewModel still uses it; release session cleanly.
-            release()
-            mediaSession = null
-        }
+        // Guarantee full cleanup if OEM ROM invokes onDestroy() directly for stopWithTask="true"
+        // (Home button & Lock Screen keep the foreground service alive and do NOT call onDestroy()).
+        performFullTeardown(releasePlayer = true, killProcess = false)
         super.onDestroy()
     }
 
