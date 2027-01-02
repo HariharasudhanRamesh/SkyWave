@@ -105,6 +105,7 @@ fun SkyWaveAppRoot(
     val likedTracks by viewModel.likedTracks.collectAsStateWithLifecycle()
     val likedIds by viewModel.likedIds.collectAsStateWithLifecycle()
     val historyTracks by viewModel.historyTracks.collectAsStateWithLifecycle()
+    val historyEntities by viewModel.historyEntities.collectAsStateWithLifecycle()
     val listeningStats by viewModel.listeningStats.collectAsStateWithLifecycle()
     val statsRange by viewModel.statsRange.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
@@ -509,6 +510,7 @@ fun SkyWaveAppRoot(
                                 },
                                 onOpenEqualizer = { showEqualizer = true },
                                 personalized = personalizedProfile,
+                                recentHistoryRows = historyEntities,
                                 onPlayPersonalizedMix = {
                                     val pool = (listeningStats.topTracks.map { it.first } + likedTracks + historyTracks).distinctBy { it.id }
                                     if (pool.isNotEmpty()) {
@@ -599,6 +601,9 @@ fun SkyWaveAppRoot(
                                 onOpenSettings = {
                                     settingsInitialCategory = null
                                     showSettings = true
+                                },
+                                onGenerateAiPlaylist = { preset, onResult ->
+                                    viewModel.generateAiMoodPlaylist(preset, onResult)
                                 }
                             )
                         }
@@ -843,6 +848,7 @@ fun SkyWaveAppRoot(
                         settingsInitialCategory = SettingsCategory.DIAGNOSTICS
                         showSettings = true
                     },
+                    playCount = historyEntities.firstOrNull { it.id == trackId }?.playCount ?: 0,
                     onRetryStream = { viewModel.playerController.retryCurrent() }
                 )
             }

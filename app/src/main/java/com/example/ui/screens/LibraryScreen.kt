@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
@@ -129,6 +130,7 @@ fun LibraryScreen(
     onDeleteDownload: (DownloadedTrackEntity) -> Unit,
     onClearHistory: () -> Unit,
     onOpenSettings: () -> Unit,
+    onGenerateAiPlaylist: ((com.example.data.AiMoodPreset, (Result<String>) -> Unit) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val glass = LocalSkyWaveGlass.current
@@ -136,6 +138,9 @@ fun LibraryScreen(
     var searchQuery by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf(PlaylistSort.RECENT) }
     var showCreateDialog by remember { mutableStateOf(false) }
+    var showAiMoodDialog by remember { mutableStateOf(false) }
+    var isGeneratingAi by remember { mutableStateOf(false) }
+    var aiGenMessage by remember { mutableStateOf("") }
     var showUrlImportDialog by remember { mutableStateOf(false) }
     var importUrlInput by remember { mutableStateOf("") }
     var isImportingUrl by remember { mutableStateOf(false) }
@@ -207,6 +212,24 @@ fun LibraryScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            if (onGenerateAiPlaylist != null) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF10B981).copy(alpha = 0.22f))
+                        .border(0.75.dp, Color(0xFF34D399).copy(alpha = 0.65f), CircleShape)
+                        .clickable {
+                            aiGenMessage = ""
+                            showAiMoodDialog = true
+                        }
+                        .testTag("ai_mood_playlist_button"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.AutoAwesome, contentDescription = "AI Mood Playlist", tint = Color(0xFF6EE7B7), modifier = Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(6.dp))
             }
             Box(
                 modifier = Modifier
@@ -771,6 +794,28 @@ fun LibraryScreen(
             }
         }
     }
+
+    AiMoodPlaylistDialogHost(
+        visible = showAiMoodDialog,
+        isGenerating = isGeneratingAi,
+        message = aiGenMessage,
+        onPickMood = { preset ->
+            val gen = onGenerateAiPlaylist ?: return@AiMoodPlaylistDialogHost
+            isGeneratingAi = true
+            aiGenMessage = "Curating ${preset.title} from your history & YouTube Music…"
+            gen(preset) { res ->
+                isGeneratingAi = false
+                res.onSuccess { msg ->
+                    aiGenMessage = msg
+                    selectedFilter = LibraryFilter.ALL
+                    showAiMoodDialog = false
+                }.onFailure { err ->
+                    aiGenMessage = err.message ?: "Failed to generate playlist"
+                }
+            }
+        },
+        onDismiss = { showAiMoodDialog = false }
+    )
 }
 
 @Composable
@@ -860,6 +905,75 @@ private fun EmptyLibraryCard(
             Icon(icon, contentDescription = null, tint = glass.accentBright, modifier = Modifier.size(38.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+fun AiMoodPlaylistDialogHost(
+    visible: Boolean,
+    isGenerating: Boolean,
+    message: String,
+    onPickMood: (com.example.data.AiMoodPreset) -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (!visible) return
+    val glass = LocalSkyWaveGlass.current
+    com.example.ui.components.LiquidGlassDialog(onDismiss = { if (!isGenerating) onDismiss() }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color(0xFF34D399), modifier = Modifier.size(20.dp))
+            Text(
+                "AI Mood Playlist",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = Color.White
+            )
+        }
+        Text(
+            "Pick a vibe — SkyWave mixes your history, likes & live YouTube Music tracks into a playable playlist saved to your Library.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Color(0xFFCFE8FF)
+        )
+        if (isGenerating) {
+            LinearProgressIndicator(color = Color(0xFF34D399), modifier = Modifier.fillMaxWidth())
+        }
+        if (message.isNotBlank()) {
+            Text(message, style = MaterialTheme.typography.labelSmall, color = Color(0xFF6EE7B7))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            com.example.data.AiMoodPreset.entries.chunked(2).forEach { pair ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { preset ->
+                        val tint = Color(preset.accentHex)
+                        Surface(
+                            onClick = { if (!isGenerating) onPickMood(preset) },
+                            shape = RoundedCornerShape(14.dp),
+                            color = tint.copy(alpha = 0.22f),
+                            border = androidx.compose.foundation.BorderStroke(0.8.dp, tint.copy(alpha = 0.55f)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(preset.emoji, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    preset.title,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onDismiss, enabled = !isGenerating) {
+                Text("Close", color = glass.accentBright, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

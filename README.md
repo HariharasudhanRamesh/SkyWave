@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Colourful Animated Gradient Hero Banner -->
-<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.4.1) — Automatic Supabase Cloud Backup, Cross-Device Restore, Neon Glow Studio &amp; 20 Soundscapes + 20 HD Videos" />
+<img src="./assets/skywave-banner.svg" width="100%" alt="SkyWave 2027 (v4.5.0) — Compact Redesign, On-Device AI Engine, Apple Music + Spotify + Last.fm Polish &amp; Auto Cloud Backup" />
 
 <br/>
 
@@ -23,7 +23,7 @@
 
 <br/>
 
-[**⬇ Download SkyWave.apk (v4.4.1 • 68.3 MB Cloud Backup 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.4.1/SkyWave.apk) &nbsp;•&nbsp;
+[**⬇ Download SkyWave.apk (v4.5.0 • 68.4 MB AI Compact 2027)**](https://github.com/HariharasudhanRamesh/SkyWave/releases/download/v4.5.0/SkyWave.apk) &nbsp;•&nbsp;
 [**🌐 Official Website**](https://skywave-app.vercel.app) &nbsp;•&nbsp;
 [**📋 Releases & Changelog**](https://github.com/HariharasudhanRamesh/SkyWave/releases/latest) &nbsp;•&nbsp;
 [**🔒 Security Policy**](./SECURITY.md) &nbsp;•&nbsp;
@@ -34,9 +34,9 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🎨 **v4.4.1 Cloud Backup & Neon Glow Studio Showcase**
+## 🎨 **v4.5.0 Compact AI Studio Showcase**
 
-<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.4.1 — Auto Cloud Backup & Neon Glow Studio Edition" />
+<img src="./assets/skywave-v44-hero.jpg" width="100%" alt="SkyWave v4.5.0 — Compact UI Redesign & On-Device AI Engine" />
 
 <br/>
 
@@ -59,14 +59,15 @@
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 
-## 🚀 **What's New in SkyWave `v4.4.1` — Automatic Cloud Backup & Cross-Device Restore!**
+## 🚀 **What's New in SkyWave `v4.5.0` — Compact Redesign & On-Device AI Studio!**
 
-| Fix / Upgrade | Details |
+| Upgrade | Details |
 |---|---|
-| **☁️ Automatic Supabase Cloud Backup (`CloudSyncManager`)** | Everything tied to your signed-in Gmail/email account — **profile name, handle, badge, avatar photo**, **liked songs**, **all playlists & tracks (including YouTube/Spotify imports)**, **listening history & play counts**, **recent searches**, and **core EQ/theme/language preferences** — automatically backs up to RLS-protected **`public.skywave_cloud_backups`** with 3s debounced sync & SHA-256 deduplication! |
-| **📲 Cross-Device & Post-Uninstall Auto-Restore** | Uninstall SkyWave or switch to a brand-new phone, sign back in with the same email, and your entire library, stats, playlists, and profile photo **automatically restore and smart-merge** without losing newer local tracks! |
-| **🔄 Auto JWT Refresh & Manual Cloud Controls** | Expired Supabase tokens refresh automatically via **`refreshAuthSession()`** (zero silent 401 failures), plus a new **Liquid Glass Cloud Backup Card** inside **Settings → Backup & Storage** with live sync status, **"Backup Now"**, and **"Restore Now"** controls! |
-| **🎯 All `v4.4.0` Neon Glow Studio Upgrades Included** | **`TrackMatchValidator`** (zero wrong songs), **AudD 5s Audio Fingerprint AI**, **permanent hard stop on swipe-away** (`START_NOT_STICKY` + `releasePlayerForTaskRemoval()`), **750ms fast-start engine**, **20 offline stereo soundscapes**, **20 HD 24 fps video loops**, and **strict SSL**. |
+| **🎛️ Compact UI & Typography Overhaul** | Scaled down icons, search bar (`48dp`), chips, bottom nav (`20dp`), mini player (`40dp` art), cards (`132dp`), and full type scale across **Home, Search, Stats, Library & Now Playing** for a sleek, minimalist Apple Music / Spotify density! |
+| **✨ On-Device AI Engine (`SkyWaveAiEngine`)** | **Zero-API-key, offline-instant AI** powering: **1-tap Smart Mood Playlist Generator** (8 vibes inside Library), **AI Smart Search** (detects mood/vibe/lyrics hints with 1-tap query expansion), **Intelligent Next-Up Ranking**, and **Apple-Music-style Track Summary Badges**! |
+| **📊 Last.fm Stats & Recent Scrobbles** | Added **AI Listening Insights** (Artist Loyalty %, Discovery Score, Peak Day), **Inferred Genre Breakdown Bars**, and a live **Recent Scrobbles Timeline** with relative timestamps (`Just now`, `4m ago`, `2h ago`, `Yesterday`). |
+| **⚡ Spotify Quick Picks & Lazy Search Speed** | Added **2-column Quick Picks Grid** on Home Feed, fixed hardcoded version label bug, and refactored Search `recentSearches` & `results` to **keyed lazy `items(...)`** with memoized chips for zero-jank scrolling! |
+| **☁️ All `v4.4.1` Cloud & Audio Upgrades Included** | Automatic Supabase Cloud Backup & Cross-Device Restore (profile photo, playlists, likes, history, EQ), Auto JWT refresh, `TrackMatchValidator`, AudD 5s AI, hard swipe-away stop, 20 stereo soundscapes, 20 HD video loops & strict SSL. |
 
 <img src="./assets/skywave-divider.svg" width="100%" alt="gradient divider" />
 

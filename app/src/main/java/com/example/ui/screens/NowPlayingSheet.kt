@@ -186,6 +186,7 @@ fun NowPlayingSheet(
     onStartMix: (TrackItem) -> Unit = {},
     onVideoQualityChange: (VideoQuality) -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
+    playCount: Int = 0,
     onRetryStream: () -> Unit
 ) {
     val context = LocalContext.current
@@ -879,6 +880,21 @@ fun NowPlayingSheet(
                         text = track.artist.ifBlank { "YouTube Music" },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    val aiSummary = remember(track.id, playCount, isLiked, playerState.lyrics?.isSynced) {
+                        com.example.data.SkyWaveAiEngine.summarizeTrack(
+                            track = track,
+                            playCount = playCount,
+                            isLiked = isLiked,
+                            hasSyncedLyrics = playerState.lyrics?.isSynced == true
+                        )
+                    }
+                    Text(
+                        text = aiSummary,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                        color = glass.accentBright.copy(alpha = 0.88f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

@@ -318,15 +318,15 @@ fun TrackRowItem(
         targetValue = if (isCurrent) glass.accent.copy(alpha = 0.14f) else Color.Transparent,
         label = "row_bg"
     )
-    val artSize = if (compact) 44.dp else 54.dp
+    val artSize = if (compact) 40.dp else 46.dp
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(bg)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = if (compact) 5.dp else 8.dp),
+            .padding(horizontal = 10.dp, vertical = if (compact) 4.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.size(artSize)) {
@@ -334,7 +334,7 @@ fun TrackRowItem(
                 url = track.thumbnailUrl,
                 contentDescription = track.title,
                 modifier = Modifier.fillMaxSize(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(10.dp)
             )
             if (isCurrent) {
                 Box(
@@ -405,13 +405,13 @@ fun TrackRowItem(
         if (onMoreClick != null) {
             IconButton(
                 onClick = onMoreClick,
-                modifier = Modifier.testTag("track_more_${track.id}")
+                modifier = Modifier.size(34.dp).testTag("track_more_${track.id}")
             ) {
                 Icon(
                     imageVector = Icons.Filled.MoreVert,
                     contentDescription = stringResource(R.string.cd_more),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -426,10 +426,10 @@ fun MediaShelfCard(
     badgeLabel: String? = null,
     modifier: Modifier = Modifier
 ) {
-    val cardWidth: Dp = if (isVideoStyle) 232.dp else 156.dp
+    val cardWidth: Dp = if (isVideoStyle) 198.dp else 132.dp
     val glass = LocalSkyWaveGlass.current
-    val cardShape = RoundedCornerShape(28.dp)
-    val artShape = if (track.type == MediaItemType.ARTIST) CircleShape else RoundedCornerShape(22.dp)
+    val cardShape = RoundedCornerShape(20.dp)
+    val artShape = if (track.type == MediaItemType.ARTIST) CircleShape else RoundedCornerShape(14.dp)
 
     Box(
         modifier = modifier
@@ -467,7 +467,7 @@ fun MediaShelfCard(
                 shape = cardShape
             )
             .clickable(onClick = onClick)
-            .padding(9.dp)
+            .padding(7.dp)
     ) {
         Column {
             Box(
@@ -537,23 +537,23 @@ fun MediaShelfCard(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(6.dp)
-                            .size(28.dp)
+                            .padding(5.dp)
+                            .size(24.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF0A2440).copy(alpha = 0.76f))
-                            .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape),
+                            .background(Color(0xFF0A2440).copy(alpha = 0.78f))
+                            .border(0.8.dp, Color.White.copy(alpha = 0.45f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = null,
                             tint = glass.accentBright,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -695,15 +695,15 @@ fun FloatingMiniPlayer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 7.dp),
+                    .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .border(
-                            width = if (playerState.isPlaying) 1.5.dp else 1.dp,
+                            width = if (playerState.isPlaying) 1.4.dp else 0.9.dp,
                             color = if (playerState.isPlaying) glass.accentBright.copy(alpha = 0.78f) else glass.glassBorder,
                             shape = CircleShape
                         ),
@@ -716,7 +716,7 @@ fun FloatingMiniPlayer(
                         shape = CircleShape
                     )
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = track.title,
@@ -743,20 +743,20 @@ fun FloatingMiniPlayer(
                         }
                     }
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .background(Brush.linearGradient(listOf(glass.accentBright, glass.accent)))
-                        .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                        .border(0.8.dp, Color.White.copy(alpha = 0.45f), CircleShape)
                         .clickable(onClick = onTogglePlayPause)
                         .testTag("mini_play_pause"),
                     contentAlignment = Alignment.Center
                 ) {
                     if (playerState.isResolving || playerState.isBuffering) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp,
                             color = Color(0xFF021626)
                         )
@@ -767,17 +767,17 @@ fun FloatingMiniPlayer(
                                 if (playerState.isPlaying) R.string.cd_pause else R.string.cd_play
                             ),
                             tint = Color(0xFF021626),
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(if (glass.isDark) Color.White.copy(alpha = 0.12f) else glass.accent.copy(alpha = 0.14f))
-                        .border(1.dp, glass.glassBorder, CircleShape)
+                        .border(0.8.dp, glass.glassBorder, CircleShape)
                         .clickable(onClick = onSkipNext)
                         .testTag("mini_next"),
                     contentAlignment = Alignment.Center
@@ -786,7 +786,7 @@ fun FloatingMiniPlayer(
                         imageVector = Icons.Filled.SkipNext,
                         contentDescription = stringResource(R.string.cd_next),
                         tint = if (glass.isDark) Color.White else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -901,11 +901,11 @@ fun FloatingGlassBottomBar(
     }
 
     val outerPaddingH = if (navbarStyle == NavbarStyle.CLASSIC_M3) 0.dp else 14.dp
-    val outerPaddingV = if (navbarStyle == NavbarStyle.CLASSIC_M3) 0.dp else 8.dp
+    val outerPaddingV = if (navbarStyle == NavbarStyle.CLASSIC_M3) 0.dp else 6.dp
     val corner = when (navbarStyle) {
         NavbarStyle.CLASSIC_M3 -> 0.dp
-        NavbarStyle.COMPACT -> 28.dp
-        NavbarStyle.LIQUID_GLASS -> 38.dp
+        NavbarStyle.COMPACT -> 24.dp
+        NavbarStyle.LIQUID_GLASS -> 30.dp
     }
     val tabCount = SkyWaveTab.entries.size
     var isDraggingLens by remember { mutableStateOf(false) }
@@ -1115,7 +1115,7 @@ fun FloatingGlassBottomBar(
                                     }
                                 )
                                 .testTag(tab.tag)
-                                .padding(vertical = if (navbarStyle == NavbarStyle.COMPACT) 6.dp else 8.dp),
+                                .padding(vertical = if (navbarStyle == NavbarStyle.COMPACT) 4.dp else 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -1124,7 +1124,7 @@ fun FloatingGlassBottomBar(
                                 contentDescription = tabLabel(tab),
                                 tint = tint,
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(20.dp)
                                     .graphicsLayer {
                                         scaleX = iconScale
                                         scaleY = iconScale
@@ -1207,7 +1207,7 @@ fun GlassFilterChip(
                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
             ),
             color = fg,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             maxLines = 1
         )
     }

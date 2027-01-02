@@ -108,6 +108,7 @@ fun StatsScreen(
     onOpenEqualizer: () -> Unit,
     personalized: com.example.data.PersonalizedProfile? = null,
     onPlayPersonalizedMix: () -> Unit = {},
+    recentHistoryRows: List<com.example.data.local.HistoryTrackEntity> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val glass = LocalSkyWaveGlass.current
@@ -268,10 +269,71 @@ fun StatsScreen(
 
         // Overview Metrics Grid
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatMetricCard("Minutes", "${stats.totalMinutes}", Modifier.weight(1f))
                 StatMetricCard("Plays", "${stats.totalPlays}", Modifier.weight(1f))
                 StatMetricCard("Artists", "${stats.uniqueArtists}", Modifier.weight(1f))
+            }
+        }
+
+        // Last.fm-style AI Listening Insights & Inferred Genre Breakdown
+        if (stats.totalPlays > 0) {
+            item(key = "stats_ai_insights") {
+                val aiInsights = remember(stats) {
+                    com.example.data.SkyWaveAiEngine.computeInsights(stats)
+                }
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), strong = true) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color(0xFF34D399), modifier = Modifier.size(15.dp))
+                            Text(
+                                "AI LISTENING INSIGHTS",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color(0xFF6EE7B7)
+                            )
+                        }
+                        Text(
+                            aiInsights.summaryLine,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatMetricCard("Loyalty", "${aiInsights.artistLoyaltyPct}%", Modifier.weight(1f))
+                            StatMetricCard("Discovery", "${aiInsights.discoveryScore}", Modifier.weight(1f))
+                            StatMetricCard("Peak Day", aiInsights.peakDayLabel, Modifier.weight(1f))
+                        }
+                        if (aiInsights.topGenres.isNotEmpty()) {
+                            Spacer(Modifier.height(2.dp))
+                            Text("Genre Breakdown", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                            aiInsights.topGenres.forEach { g ->
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(g.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                                        Text("${g.sharePct}% • ${g.plays} plays", style = MaterialTheme.typography.labelSmall, color = glass.accentBright)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(5.dp)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(glass.accent.copy(alpha = 0.14f))
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth((g.sharePct / 100f).coerceIn(0.05f, 1f))
+                                                .fillMaxHeight()
+                                                .clip(RoundedCornerShape(50))
+                                                .background(Brush.horizontalGradient(listOf(Color(0xFF34D399), glass.accentBright)))
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -426,6 +488,7 @@ fun StatsScreen(
                             track = track,
                             isCurrent = track.id == currentTrackId,
                             isPlaying = isPlaying,
+                            compact = true,
                             onClick = { onPlayTrack(track, topList) },
                             modifier = Modifier.weight(1f)
                         )
@@ -433,6 +496,47 @@ fun StatsScreen(
                             text = "${plays}×",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = glass.accentBright
+                        )
+                    }
+                }
+            }
+
+            // Last.fm-style Recent Scrobbles Timeline with relative timestamps
+            if (recentHistoryRows.isNotEmpty()) {
+                item(key = "stats_recent_scrobbles_header") {
+                    Text(
+                        "Recent Scrobbles",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                val scrobbleTracks = recentHistoryRows.take(12).map {
+                    com.example.model.TrackItem(
+                        id = it.id,
+                        title = it.title,
+                        artist = it.artist,
+                        album = it.album,
+                        thumbnailUrl = it.thumbnailUrl,
+                        durationSec = it.durationSec,
+                        isVideo = it.isVideo
+                    )
+                }
+                itemsIndexed(recentHistoryRows.take(12), key = { _, row -> "scr_${row.id}" }) { idx, row ->
+                    val t = scrobbleTracks[idx]
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TrackRowItem(
+                            track = t,
+                            isCurrent = t.id == currentTrackId,
+                            isPlaying = isPlaying,
+                            compact = true,
+                            onClick = { onPlayTrack(t, scrobbleTracks) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = com.example.data.SkyWaveAiEngine.formatRelativeTime(row.playedAt),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(end = 4.dp)
                         )
                     }
                 }
@@ -457,7 +561,7 @@ private fun StatMetricCard(label: String, value: String, modifier: Modifier = Mo
     val glass = LocalSkyWaveGlass.current
     LiquidGlassCard(modifier = modifier) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(

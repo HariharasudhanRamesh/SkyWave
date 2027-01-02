@@ -130,6 +130,11 @@ fun HomeScreen(
     val glass = LocalSkyWaveGlass.current
     val strings = LocalSkyWaveStrings.current
     val refreshState = rememberPullToRefreshState()
+    val quickPicks = remember(recentlyPlayed, topTracks, sections) {
+        (recentlyPlayed.take(4) + topTracks.take(4) + sections.firstOrNull()?.items.orEmpty().take(6))
+            .distinctBy { it.id }
+            .take(6)
+    }
 
     PullToRefreshBox(
         isRefreshing = isLoading && sections.isNotEmpty(),
@@ -147,26 +152,26 @@ fun HomeScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = 12.dp,
-                bottom = bottomPadding.calculateBottomPadding() + 24.dp
+                top = 8.dp,
+                bottom = bottomPadding.calculateBottomPadding() + 20.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-        // LastWave-style Brand Header with SkyWave Logo (left) and circular Profile Avatar (top-right)
-        item {
+        // Compact Apple Music / Liquid Glass Brand Header
+        item(key = "home_brand_header") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     shape = CircleShape,
                     color = glass.glassSurfaceStrong,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .border(
-                            width = 1.6.dp,
+                            width = 1.4.dp,
                             brush = Brush.linearGradient(
                                 listOf(glass.accentBright, Color(0xFF34D399), Color(0xFF818CF8))
                             ),
@@ -180,42 +185,42 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(
                             text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Surface(
                             color = Color(0xFF10B981).copy(alpha = 0.22f),
                             shape = RoundedCornerShape(50),
-                            border = androidx.compose.foundation.BorderStroke(0.75.dp, Color(0xFF34D399).copy(alpha = 0.65f))
+                            border = androidx.compose.foundation.BorderStroke(0.65.dp, Color(0xFF34D399).copy(alpha = 0.65f))
                         ) {
                             Text(
-                                text = "● 2027",
+                                text = "● AI",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                                 color = Color(0xFF6EE7B7),
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                             )
                         }
                     }
                     Text(
-                        text = personalized?.let { "${it.greeting} • ${it.vibeTitle}" } ?: "2027 Ultimate • v4.4.0",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = personalized?.let { "${it.greeting} • ${it.vibeTitle}" } ?: "SkyWave v${com.example.BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.labelMedium,
                         color = glass.accentBright,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                // Quick Share SkyWave App button (Liquid Glass circle)
+                // Quick Share SkyWave App button (compact Liquid Glass circle)
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(glass.glassSurfaceStrong)
-                        .border(1.dp, glass.accentBright.copy(alpha = 0.45f), CircleShape)
+                        .border(0.8.dp, glass.accentBright.copy(alpha = 0.45f), CircleShape)
                         .springClickable(pressedScale = 0.88f) {
                             ShareCardGenerator.launchShareApp(context)
                         },
@@ -225,14 +230,14 @@ fun HomeScreen(
                         imageVector = Icons.Filled.Share,
                         contentDescription = "Share SkyWave",
                         tint = glass.accentBright,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 // Top-Right Profile Avatar (opens Stats, Wrapped, EQ & Settings modal sheet)
                 Box(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onOpenProfile)
                         .testTag("home_profile_button"),
@@ -240,11 +245,11 @@ fun HomeScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(36.dp)
                             .clip(CircleShape)
                             .background(glass.glassSurfaceStrong)
                             .border(
-                                width = 2.dp,
+                                width = 1.6.dp,
                                 brush = Brush.linearGradient(listOf(glass.accentBright, glass.accent)),
                                 shape = CircleShape
                             ),
@@ -262,7 +267,7 @@ fun HomeScreen(
                                 imageVector = Icons.Filled.Person,
                                 contentDescription = "Profile & Settings",
                                 tint = glass.accentBright,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
@@ -270,8 +275,66 @@ fun HomeScreen(
             }
         }
 
-        // Interactive Wrapped Card directly below Home header (LastWave v5.5.0 style)
-        item {
+        // Spotify-style Compact 2-Column Quick Picks Grid (instant jump back in!)
+        if (quickPicks.size >= 2) {
+            item(key = "home_quick_picks_grid") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    quickPicks.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            pair.forEach { item ->
+                                val isActive = item.id == currentTrackId
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(46.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(
+                                            if (isActive) glass.accent.copy(alpha = 0.24f)
+                                            else glass.glassSurfaceStrong.copy(alpha = 0.72f)
+                                        )
+                                        .border(
+                                            width = 0.65.dp,
+                                            color = if (isActive) glass.accentBright.copy(alpha = 0.6f) else glass.glassBorder.copy(alpha = 0.4f),
+                                            shape = RoundedCornerShape(10.dp)
+                                        )
+                                        .clickable { onItemClick(item, quickPicks) }
+                                        .padding(end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AsyncImage(
+                                        model = item.highResThumbnail.ifBlank { R.drawable.img_album_placeholder },
+                                        contentDescription = item.title,
+                                        placeholder = painterResource(R.drawable.img_album_placeholder),
+                                        error = painterResource(R.drawable.img_album_placeholder),
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(46.dp).clip(RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp))
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = item.title,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = if (isActive) glass.accentBright else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+
+        // Compact Interactive Wrapped Card
+        item(key = "home_wrapped_card_item") {
             val previewPainter = if (LocalInspectionMode.current) {
                 painterResource(R.drawable.img_skywave_hero)
             } else null
@@ -279,9 +342,9 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(144.dp)
-                    .clip(RoundedCornerShape(26.dp))
+                    .padding(horizontal = 14.dp)
+                    .height(114.dp)
+                    .clip(RoundedCornerShape(20.dp))
                     .border(
                         1.dp,
                         Brush.linearGradient(

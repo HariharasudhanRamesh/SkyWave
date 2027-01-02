@@ -113,6 +113,9 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
         .map { list -> list.map { it.toTrackItem() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val historyEntities: StateFlow<List<com.example.data.local.HistoryTrackEntity>> = dao.observeHistory()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private val _statsRange = MutableStateFlow(StatsRange.ALL)
     val statsRange: StateFlow<StatsRange> = _statsRange.asStateFlow()
 
@@ -628,6 +631,65 @@ class SkyWaveViewModel(private val app: SkyWaveApp) : ViewModel() {
     }
 
     fun closeCollection() { playlistObserveJob?.cancel(); _collectionDetail.value = null }
+
+    /**
+     * Generates a real playable Room playlist tailored to a selected AI Mood preset
+     * by combining matching local history/liked songs with live YouTube Music results.
+     * Automatically syncs to Supabase Cloud via CloudSyncManager's Room observer.
+     */
+    fun generateAiMoodPlaylist(
+        preset: com.example.data.AiMoodPreset,
+        onResult: (Result<String>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                runCatching {
+                    val hist = dao.getAllHistorySnapshot().map { it.toTrackItem() }
+                    val liked = dao.getAllLikedSnapshot().map { it.toTrackItem() }
+                    val lang = com.example.data.PersonalizationEngine.analyze(
+                        profileName = preferences.value.profileName,
+                        stats = listeningStats.value,
+                        history = hist,
+                        liked = liked
+                    ).primaryLanguage
+                    val localMatches = com.example.data.SkyWaveAiEngine.filterLocalTracksForMood(preset, hist, liked, maxTracks = 8)
+                    val query = com.example.data.SkyWaveAiEngine.buildMoodPlaylistQuery(preset, lang)
+                    val liveMatches = innerTube.search(query, SearchFilter.SONGS).getOrNull().orEmpty()
+                        .filter { it.type == MediaItemType.SONG || it.type == MediaItemType.VIDEO }
+                        .take(16)
+                    val combined = (localMatches + liveMatches).distinctBy { it.id }.take(20)
+                    if (combined.isEmpty()) error("No tracks found for ${preset.title}")
+                    val plName = "${preset.emoji} ${preset.title}"
+                    val plId = dao.insertPlaylist(
+                        PlaylistEntity(
+                            name = plName,
+                            description = "AI Mood Mix • $lang • ${combined.size} tracks",
+                            coverUrl = combined.firstOrNull()?.thumbnailUrl.orEmpty()
+                        )
+                    )
+                    combined.forEach { t ->
+                        dao.insertPlaylistTrack(
+                            PlaylistTrackEntity(
+                                playlistId = plId,
+                                trackId = t.id,
+                                title = t.title,
+                                artist = t.artist,
+                                album = t.album,
+                                thumbnailUrl = t.thumbnailUrl,
+                                durationSec = t.durationSec,
+                                isVideo = t.isVideo
+                            )
+                        )
+                    }
+                    "Created \"$plName\" with ${combined.size} tracks!"
+                }
+            }
+            res.onSuccess { msg ->
+                Toast.makeText(app, msg, Toast.LENGTH_LONG).show()
+            }
+            onResult(res)
+        }
+    }
 
     fun toggleLike(track: TrackItem) = viewModelScope.launch {
         val nowLiked = if (dao.isLiked(track.id)) {

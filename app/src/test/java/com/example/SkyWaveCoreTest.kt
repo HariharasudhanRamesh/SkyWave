@@ -205,4 +205,46 @@ class SkyWaveCoreTest {
         assertTrue(com.example.data.CloudSyncManager.isUnauthorizedError(IllegalStateException("JWT expired")))
         assertFalse(com.example.data.CloudSyncManager.isUnauthorizedError(IllegalStateException("Network timeout")))
     }
+
+    @Test
+    fun aiEngine_smartSearchAndRecommendationsWorkAccurately() {
+        val vibe = com.example.data.SkyWaveAiEngine.interpretSmartSearch("gym workout tamil")
+        assertEquals(com.example.data.AiMoodPreset.WORKOUT, vibe.detectedMood)
+        assertEquals("Tamil", vibe.detectedLanguage)
+        assertTrue(vibe.badgeText.contains("Beast Workout"))
+
+        val lyric = com.example.data.SkyWaveAiEngine.interpretSmartSearch("lyrics: why this kolaveri di")
+        assertTrue(lyric.isLyricsHint)
+        assertEquals("AI Lyric Match", lyric.badgeText)
+
+        val relNow = com.example.data.SkyWaveAiEngine.formatRelativeTime(100_000L, 120_000L)
+        assertEquals("Just now", relNow)
+        assertEquals("5m ago", com.example.data.SkyWaveAiEngine.formatRelativeTime(0L + 1000L, 301_000L))
+        assertEquals("2h ago", com.example.data.SkyWaveAiEngine.formatRelativeTime(1000L, 7_201_000L))
+    }
+
+    @Test
+    fun aiEngine_trackSummaryAndNextUpRanking() {
+        val current = com.example.model.TrackItem(id = "t1", title = "Naa Ready", artist = "Anirudh")
+        val sameArtist = com.example.model.TrackItem(id = "t2", title = "Hukum", artist = "Anirudh")
+        val other = com.example.model.TrackItem(id = "t3", title = "Song X", artist = "Other")
+        val ranked = com.example.data.SkyWaveAiEngine.recommendNextUp(
+            current = current,
+            history = listOf(other, sameArtist, current),
+            liked = listOf(sameArtist)
+        )
+        assertEquals("t2", ranked.first().id)
+        assertFalse(ranked.any { it.id == "t1" })
+
+        val summary = com.example.data.SkyWaveAiEngine.summarizeTrack(
+            track = current,
+            playCount = 4,
+            isLiked = true,
+            hasSyncedLyrics = true
+        )
+        assertTrue(summary.contains("Played 4×"))
+        assertTrue(summary.contains("Liked"))
+        assertTrue(summary.contains("Kollywood"))
+        assertTrue(summary.contains("Synced Lyrics"))
+    }
 }
