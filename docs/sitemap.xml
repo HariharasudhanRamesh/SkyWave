@@ -13,16 +13,22 @@
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <video:video>
-      <video:thumbnail_loc>https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v454-hero.jpg</video:thumbnail_loc>
-      <video:title>SkyWave v4.5.5 Official Feature Demo Video</video:title>
-      <video:description>Official 70-second HD AI-narrated walkthrough of SkyWave for Android covering the global 403 stream fix, ANDROID/IOS InnerTube rotation, mid-file range probe, leak-free HeaderRegistry, exact root-cause diagnostics, Voice AI, 2027 Liquid Glass UI, 10 home screen widgets, and Supabase RLS cloud backup.</video:description>
+      <video:thumbnail_loc>https://raw.githubusercontent.com/HariharasudhanRamesh/SkyWave/main/assets/skywave-v460-hero.jpg</video:thumbnail_loc>
+      <video:title>SkyWave v4.6.0 Official Feature Demo Video</video:title>
+      <video:description>Official 90-second HD AI-narrated walkthrough of SkyWave v4.6.0 for Android covering 100 new real upgrades (810 total live features), login bug fixes, Keystore decrypt cache, zero-jank speed, global 403 stream fix, dedicated watch SEO, Apache-2.0 license, and Supabase RLS cloud backup.</video:description>
       <video:content_loc>https://hariharasudhanramesh.github.io/SkyWave/videos/skywave-demo.mp4</video:content_loc>
       <video:player_loc>https://hariharasudhanramesh.github.io/SkyWave/watch.html</video:player_loc>
-      <video:duration>70</video:duration>
-      <video:publication_date>2027-01-02T05:20:00+05:30</video:publication_date>
+      <video:duration>90</video:duration>
+      <video:publication_date>2027-01-02T09:32:00+05:30</video:publication_date>
       <video:family_friendly>yes</video:family_friendly>
       <video:requires_subscription>no</video:requires_subscription>
       <video:live>no</video:live>
     </video:video>
+  </url>
+  <url>
+    <loc>https://hariharasudhanramesh.github.io/SkyWave/license.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
   </url>
 </urlset>

@@ -279,15 +279,10 @@ class SupabaseClient(
                 val req = baseRequest("$baseUrl/auth/v1/signup?redirect_to=$encodedRedirect")
                     .post(payload.toString().toRequestBody(jsonMediaType))
                     .build()
-                okHttpClient.newCall(req).execute().use { resp ->
+                executeWithRetry(req, maxAttempts = 2).use { resp ->
                     val body = resp.body?.string().orEmpty()
                     if (!resp.isSuccessful) {
-                        val msg = runCatching {
-                            JSONObject(body).optString("msg")
-                                .ifBlank { JSONObject(body).optString("error_description") }
-                                .ifBlank { JSONObject(body).optString("message") }
-                        }.getOrDefault("")
-                        error(msg.ifBlank { "Sign-up failed (HTTP ${resp.code})" })
+                        error(formatAuthErrorMessage(resp.code, body, "Sign-up failed"))
                     }
                     val obj = JSONObject(body)
                     if (obj.optString("access_token").isBlank()) null else parseAuthSession(body)
@@ -325,10 +320,52 @@ class SupabaseClient(
             val parts = clean.split("@")
             return parts.size == 2 && parts[0].isNotBlank() && parts[1].contains(".") && !parts[1].startsWith(".") && !parts[1].endsWith(".")
         }
+
+        /**
+         * Parses encoded query/fragment key=value parameters from `skywave://auth-callback` safely
+         * without breaking `+`, `=`, or `&` inside tokens or error descriptions.
+         */
+        fun parseDeepLinkAuthParams(encodedFragment: String?, encodedQuery: String?): Map<String, String> {
+            val raw = encodedFragment?.takeIf { it.isNotBlank() } ?: encodedQuery.orEmpty()
+            if (raw.isBlank()) return emptyMap()
+            return raw.split("&").mapNotNull { part ->
+                val idx = part.indexOf("=")
+                if (idx <= 0) return@mapNotNull null
+                val k = runCatching { java.net.URLDecoder.decode(part.substring(0, idx), "UTF-8") }.getOrDefault(part.substring(0, idx))
+                val v = runCatching { java.net.URLDecoder.decode(part.substring(idx + 1), "UTF-8") }.getOrDefault(part.substring(idx + 1))
+                k to v
+            }.toMap()
+        }
+
+        /**
+         * Maps raw Supabase GoTrue HTTP error payloads into crisp, user-friendly login messages.
+         */
+        fun formatAuthErrorMessage(httpCode: Int, rawBody: String, fallback: String): String {
+            val lower = rawBody.lowercase()
+            return when {
+                lower.contains("invalid login credentials") || lower.contains("invalid_credentials") ->
+                    "Wrong email or password. Please check and try again."
+                lower.contains("email not confirmed") || lower.contains("email_not_confirmed") ->
+                    "Please verify your email first. Check your inbox or tap Resend Email."
+                lower.contains("already registered") || lower.contains("user_already_exists") ->
+                    "An account with this email already exists. Try signing in instead."
+                lower.contains("password") && (lower.contains("weak") || lower.contains("short") || lower.contains("at least")) ->
+                    "Please choose a stronger password (at least 6 characters)."
+                httpCode == 429 || lower.contains("rate_limit") || lower.contains("too many") ->
+                    "Too many attempts right now. Please wait a minute and try again."
+                httpCode in 500..599 ->
+                    "Auth server is temporarily busy (HTTP $httpCode). Please try again."
+                else -> {
+                    val extracted = Regex("\"(?:msg|error_description|message)\"\\s*:\\s*\"([^\"]+)\"")
+                        .find(rawBody)?.groupValues?.getOrNull(1).orEmpty()
+                    extracted.ifBlank { "$fallback (HTTP $httpCode)" }
+                }
+            }
+        }
     }
 
     /**
-     * Signs in an existing user using Supabase Auth email/password flow.
+     * Signs in an existing user using Supabase Auth email/password flow with transient retry.
      */
     suspend fun signInWithPassword(email: String, password: String): Result<SupabaseAuthSession> =
         withContext(Dispatchers.IO) {
@@ -341,16 +378,66 @@ class SupabaseClient(
                 val req = baseRequest("$baseUrl/auth/v1/token?grant_type=password")
                     .post(payload.toString().toRequestBody(jsonMediaType))
                     .build()
-                okHttpClient.newCall(req).execute().use { resp ->
+                executeWithRetry(req, maxAttempts = 2).use { resp ->
                     val body = resp.body?.string().orEmpty()
                     if (!resp.isSuccessful) {
-                        val msg = runCatching { JSONObject(body).optString("msg").ifBlank { JSONObject(body).optString("error_description") } }.getOrDefault("")
-                        error(msg.ifBlank { "Sign-in failed (HTTP ${resp.code})" })
+                        error(formatAuthErrorMessage(resp.code, body, "Sign-in failed"))
                     }
                     parseAuthSession(body)
                 }
             }
         }
+
+    /**
+     * Sends a password recovery email via Supabase Auth with explicit redirect URL.
+     */
+    suspend fun resetPasswordForEmail(
+        email: String,
+        redirectTo: String = DEFAULT_AUTH_REDIRECT_URL
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+        runCatching {
+            val payload = JSONObject().apply { put("email", email.trim()) }
+            val encodedRedirect = java.net.URLEncoder.encode(redirectTo, "UTF-8")
+            val req = baseRequest("$baseUrl/auth/v1/recover?redirect_to=$encodedRedirect")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            executeWithRetry(req, maxAttempts = 2).use { resp ->
+                if (!resp.isSuccessful) {
+                    val body = resp.body?.string().orEmpty()
+                    error(formatAuthErrorMessage(resp.code, body, "Password reset failed"))
+                }
+                Unit
+            }
+        }
+    }
+
+    /**
+     * Resends the Supabase sign-up verification email if the user hasn't confirmed yet.
+     */
+    suspend fun resendConfirmationEmail(
+        email: String,
+        redirectTo: String = DEFAULT_AUTH_REDIRECT_URL
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured"))
+        runCatching {
+            val payload = JSONObject().apply {
+                put("type", "signup")
+                put("email", email.trim())
+            }
+            val encodedRedirect = java.net.URLEncoder.encode(redirectTo, "UTF-8")
+            val req = baseRequest("$baseUrl/auth/v1/resend?redirect_to=$encodedRedirect")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            executeWithRetry(req, maxAttempts = 2).use { resp ->
+                if (!resp.isSuccessful) {
+                    val body = resp.body?.string().orEmpty()
+                    error(formatAuthErrorMessage(resp.code, body, "Could not resend confirmation email"))
+                }
+                Unit
+            }
+        }
+    }
 
     /**
      * Refreshes an expired Supabase Auth JWT using the stored refresh token.

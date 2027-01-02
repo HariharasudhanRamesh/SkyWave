@@ -374,7 +374,16 @@ object GlassLabActionHandler {
             "a20_quick_tile" -> toast("Pull down Quick Settings -> Edit -> drag SkyWave tile!", true)
 
             else -> {
-                if (!SkyWave2027Catalog.handleAction(
+                if (!SkyWaveV460Upgrades.handleAction(
+                        id = actionId,
+                        context = context,
+                        callbacks = callbacks,
+                        networkStatus = networkStatus,
+                        onQuickSearch = onQuickSearch,
+                        onSetPlaybackSpeed = onSetPlaybackSpeed,
+                        onSetSleepTimer = onSetSleepTimer,
+                        onCloseDialog = onCloseDialog
+                    ) && !SkyWave2027Catalog.handleAction(
                         id = actionId,
                         context = context,
                         callbacks = callbacks,

@@ -17,7 +17,8 @@ data class AuthState(
     val refreshToken: String = "",
     val userId: String = "",
     val email: String = "",
-    val guestSkipped: Boolean = false
+    val guestSkipped: Boolean = false,
+    val isLoaded: Boolean = false
 ) {
     val isSignedIn: Boolean get() = accessToken.isNotBlank() && userId.isNotBlank()
 }
@@ -39,13 +40,21 @@ class AuthRepository(private val context: Context) {
     val authState: Flow<AuthState> = context.authDataStore.data.map { p ->
         val rawAccess = p[Keys.ACCESS_TOKEN].orEmpty()
         val rawRefresh = p[Keys.REFRESH_TOKEN].orEmpty()
-        AuthState(
-            accessToken = SecureTokenStorage.decrypt(rawAccess),
-            refreshToken = SecureTokenStorage.decrypt(rawRefresh),
-            userId = p[Keys.USER_ID].orEmpty(),
-            email = p[Keys.EMAIL].orEmpty(),
-            guestSkipped = p[Keys.GUEST_SKIPPED] ?: false
-        )
+        val decAccess = SecureTokenStorage.decrypt(rawAccess)
+        val decRefresh = SecureTokenStorage.decrypt(rawRefresh)
+        // Guard against half-corrupted Keystore tokens after OS restore: force clean login state
+        if (rawAccess.isNotBlank() && decAccess.isBlank()) {
+            AuthState(guestSkipped = false, isLoaded = true)
+        } else {
+            AuthState(
+                accessToken = decAccess,
+                refreshToken = decRefresh,
+                userId = p[Keys.USER_ID].orEmpty(),
+                email = p[Keys.EMAIL].orEmpty(),
+                guestSkipped = p[Keys.GUEST_SKIPPED] ?: false,
+                isLoaded = true
+            )
+        }
     }
 
     suspend fun saveSession(session: SupabaseAuthSession) {
